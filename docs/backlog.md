@@ -114,8 +114,10 @@ of its own yet.
 - **A count tool**: [editing-scope.md](editing-scope.md), "Measuring" ("Later: count").
 - **Printing with unsaved markups.** The scope says printing, and Save as PDF from the print
   dialog, include them ([editing-scope.md](editing-scope.md), "4. Edit state, undo and saving").
-  Print composition reopens its files by path, and a search of the print code on 26 November
-  found nothing that handles them. Try it first: print a file with a markup not yet saved.
+  They don't, by the code (the full review, 26 November 2026): a print job carries no markups
+  and composition reopens the file from disk. Export pages as images leaves them out too, and
+  on a password-protected file even saved markups don't print
+  ([review-full.md](review-full.md), 8). Not yet tried on a printer.
 - **Set the author in the app.** Markups carry an author (`markup/prefs.ts`) and nothing in
   the app sets one ([editing-phase2-scope.md](editing-phase2-scope.md), "Known problems and
   gaps"). Belongs with the preferences panel.
@@ -187,13 +189,6 @@ of its own yet.
   stamps and signatures, the edit lock, the updater, the reset).
 - **Delete `spikes/annot-writer/`**: the writer moved into the app in phase 2, and
   [editing-scope.md](editing-scope.md) ("Files in play") says to delete the spike once it had.
-- **A full review of the code.** The review before 0.2.0 covered only the code that can damage
-  a file, lose markup, leak a signature or strand installed copies
-  ([review-0.2.0.md](review-0.2.0.md)). Never reviewed: the markup and measuring models, the
-  viewer engine and the components (its tiers 2 to 4), and what its tiers never listed
-  (rendering and image swaps, printing, text and search, the shell, image documents, the build
-  and release tools). Asked for by Matt on 26 November 2026; after 0.2.1 on the roadmap. Needs
-  a brief first.
 - **An easter egg.**
 - **Investigate KillerPDF** (another PDF viewer): what it does, and anything worth learning.
   Definitely wanted (Matt, 26 November 2026); on the roadmap beside 0.2.2.
@@ -249,7 +244,8 @@ Smaller faults found when the code that writes to files was reviewed before 0.2.
 - Save: a `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save; Ctrl+S
   twice isn't guarded; after a failed commit some edited annotations are drawn twice until the
   next save; if the reopen also fails, "Save a copy" does nothing; no finiteness checks on
-  markup numbers (a NaN would block every save with an obscure error; no source found).
+  markup numbers (a NaN would block every save with an obscure error; a source has since been
+  found: [review-full.md](review-full.md), 7).
 - Writer: PDFDocEncoding strings from other apps decoded as Latin-1; a UTF-8 `/NM` fails the
   save; deleting an annotation leaves its `/IRT` replies; a second pop-up can be written; a
   dimension changed in another app loses its own `/Measure`; annotation positions after a
@@ -268,8 +264,25 @@ Smaller faults found when the code that writes to files was reviewed before 0.2.
 - Print: queued title-block reads aren't cancelled when the dialog closes; reads for files
   closed by manual layout still run and warn; N-up ignores "Never enlarge small pages"
   (older bug); the canvas is drawn twice per resize step.
-- Not reviewed at all: the markup and measuring models, the viewer engine, and the components
-  (the review's tiers 2 to 4). See "A full review of the code" under Other.
+
+## From the full review
+
+Everything the 0.2.0 review didn't read was read once on 26 November 2026, and nothing has been
+fixed. The list is [review-full.md](review-full.md): 130 numbered items, each with where it is
+and how sure. It stays there, not copied here; this entry is the pointer.
+
+- **For a patch (items 1 to 20)**: faults that can lose work, change a file, or give a wrong
+  number or sheet. The worst: opening a file re-values its measurements and a save then
+  rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is
+  waiting on the tab in front (2 to 5); an opacity slider dragged back undoing later edits (6);
+  unsaved markups never printing (8); "1:1,000" typed as a scale being read as 1:1 (10).
+- **Small ones (21 to 108)**, by area, for the tweaks patch.
+- **Larger, or needing a decision (69, 109 to 128, 130)**, each with a suggested release. Three
+  are decisions for Matt: whether a release build should close on any panic (111), touch
+  (112), and where the signing key is exposed during a build (109).
+- **Ten things to try in the app**, a minute each, that settle what reading couldn't.
+- Also there: pure maths with no test, dead code, and what page operations will meet in the
+  thumbnail sidebar (for 0.3.0's brief).
 
 ## Look
 

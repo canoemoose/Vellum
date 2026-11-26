@@ -6,6 +6,9 @@ Svelte 5 + TypeScript. Released: 0.2.0 (25 November 2026), from `main`.
 - What isn't built or checked yet: [docs/backlog.md](docs/backlog.md), the one list. Each entry
   links to the scope that covers it. The order, release by release:
   [docs/roadmap.md](docs/roadmap.md) (shape agreed, contents a suggestion).
+- Known faults, not yet fixed: [docs/review-full.md](docs/review-full.md), the full code review
+  of 26 November 2026 (130 numbered items; 1 to 20 are for a patch). Read it before working in
+  an area.
 - The editor's scope, built and unbuilt (page operations and form filling are the unbuilt
   phases): [docs/editing-scope.md](docs/editing-scope.md).
 - How it works: [ARCHITECTURE.md](ARCHITECTURE.md) (not yet caught up with 0.2.0; it says what

@@ -64,6 +64,16 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
 - **Dragging the green box on the mini map** jumps across page boundaries.
 - **The dimension loupe shows the dimension being placed**, covering what you're aiming at.
 
+**From the full review** (a suggestion: run on 26 November 2026, before this patch and not
+after it, so its findings are here to be chosen from)
+
+- **Items 1 to 20 of [review-full.md](review-full.md)**: by rule 1 they belong in a patch. That
+  is a lot for one. A way to split it, if wanted: 0.2.1 takes the ones that change a file or
+  lose work (1 to 9, 19, 20) and the wrong scales (10 to 13); the printing ones (14 to 16) go
+  out once a real printer has been tried; 17 and 18 once each has been seen to happen.
+- **"Printing with unsaved markups" is answered**: they don't print (item 8). What's left of
+  the entry above is the choice between fixing and warning.
+
 **Before it ships**
 
 - **Matt's check list** in the backlog ("For Matt to check"): go through it once, so what it
@@ -71,6 +81,11 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
   duplex and vector output have never been checked on one).
 
 ## After 0.2.1: a full review of the code
+
+**Done early, on 26 November 2026, before 0.2.1 (Matt's choice on the day).** The record is
+[review-full.md](review-full.md) and its brief [review-full-brief.md](review-full-brief.md):
+130 items, none fixed yet. What follows is the section as written before it ran, kept for the
+reasoning.
 
 Not a release: a piece of work whose findings feed the releases after it (Matt, 26 November
 2026). The review before 0.2.0 looked only at the code that can damage a file, lose markup,
