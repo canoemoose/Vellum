@@ -51,6 +51,9 @@ scope file and comes off this list. Last checked against every doc on 26 Novembe
   and shrinks as the view crosses from one page to the next, so the box jumps under the
   pointer mid-drag. Reported by Matt on 25 November 2026, not looked into. One idea (untried):
   hold the map's framing and size still for the length of a drag.
+- **Moving the view in the mini map with a drawing tool out places a markup and resizes it**:
+  the drag that should only move the view also reaches the tool. Reported by Matt on
+  27 November 2026, not looked into.
 
 ## The editor's unbuilt parts
 

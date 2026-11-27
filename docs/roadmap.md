@@ -62,6 +62,7 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
   fix it here if the cause is what he suspects (renders queued and cancelled), else say what
   it is and schedule it.
 - **Dragging the green box on the mini map** jumps across page boundaries.
+- **Moving the view in the mini map with a drawing tool out** places a markup and resizes it.
 - **The dimension loupe shows the dimension being placed**, covering what you're aiming at.
 
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
