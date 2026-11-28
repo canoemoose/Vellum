@@ -25,7 +25,7 @@
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
-  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
+  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, stampTexts, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
@@ -1335,8 +1335,8 @@
    * Before a save writes characters other PDF apps will show as "?": ask, since Vellum itself
    * goes on showing them as typed and nothing else would tell whoever saves. False to cancel.
    */
-  async function agreeToWinAnsi(changes: Parameters<typeof winAnsiWarning>[0]): Promise<boolean> {
-    const warning = winAnsiWarning(changes);
+  async function agreeToWinAnsi(changes: Parameters<typeof winAnsiWarning>[0], t: Tab): Promise<boolean> {
+    const warning = winAnsiWarning(changes, stampTexts(t.marks.markups.filter((m) => t.marks.changed(m))));
     return !warning || (await ask("Some characters won't show in other apps", warning, ["Save anyway", "Cancel"])) === "Save anyway";
   }
 
@@ -1362,7 +1362,7 @@
     const written = t.marks.markups;
     refuseNonFinite(t);
     const changes = saveChanges(t, pendingBake.get(t));
-    if (!agreed && !(await agreeToWinAnsi(changes))) return false;
+    if (!agreed && !(await agreeToWinAnsi(changes, t))) return false;
     let p: Prepared;
     try {
       p = await invoke<Prepared>("annot_prepare", { path: t.path, password: t.password, changes, target: null, expect: expect ? t.stamp : null });
@@ -1482,7 +1482,7 @@
       await ensureFrames(t, v.doc.docId);
       refuseNonFinite(t);
       const changes = saveChanges(t, bake);
-      if (!(await agreeToWinAnsi(changes))) return false;
+      if (!(await agreeToWinAnsi(changes, t))) return false;
       const p = await invoke<Prepared>("annot_prepare", { path: t.path, password: t.password, changes, target: dest, expect: null });
       await invoke("annot_commit", { temp: p.temp, target: p.target });
       notify(`Saved a copy as ${fileName(dest)}`);

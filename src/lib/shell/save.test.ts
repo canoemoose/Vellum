@@ -142,3 +142,26 @@ describe("a dot Shift-resized, and a markup that isn't numbers (review 7)", () =
     expect(nonFiniteMarkup([{ ...dot("ink"), strokes: [[[Infinity, 1]]] } as unknown as Markup])).not.toBeNull();
   });
 });
+
+import { stampTexts } from "./save";
+import { pdfString, wrap } from "../markup/fonts";
+
+describe("text that saves as \"?\" without the warning (review 19)", () => {
+  const meta = { author: "T", created: "2026-11-28T00:00:00Z", modified: "2026-11-28T00:00:00Z" };
+  const stamp = (sub: string) =>
+    ({ id: "s", page: 0, kind: "stamp", rect: [0, 0, 100, 40], content: { type: "text", label: "APPROVED", sub, colour: [0, 0.5, 0] }, style: kindOf("stamp").defaultStyle(), meta }) as unknown as Markup;
+
+  it("names a text stamp's filled-in author in the warning", () => {
+    const changes = [{ op: "add", spec: { subtype: "Stamp", contents: null } }];
+    expect(winAnsiWarning(changes, stampTexts([stamp("Dvořák, 28 Nov 2026")]))).toContain("ř");
+    expect(winAnsiWarning(changes, stampTexts([stamp("Pat, 28 Nov 2026")]))).toBeNull();
+  });
+
+  it("writes a tab or a thin space as a plain space, in the file and on screen, and doesn't warn about it", () => {
+    expect(pdfString("Door\tD01")).toBe("Door D01");
+    expect(pdfString("12\u2009500")).toBe("12 500");
+    expect(pdfString("no\u00a0break")).toBe("no\\240break");
+    expect(wrap("Door\tD01", 1000, 10)).toEqual(["Door D01"]);
+    expect(winAnsiWarning([{ op: "add", spec: { subtype: "FreeText", contents: "Door\tD01 \u2009 \u3000x" } }])).toBeNull();
+  });
+});

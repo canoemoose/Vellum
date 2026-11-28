@@ -153,12 +153,14 @@ const UNDRAWN_TEXT = new Set(["Text", "Highlight", "Underline", "StrikeOut", "Sq
  * saves never sees it (fonts.ts toWinAnsi; docs/review-0.2.0.md, 12). Null when there's
  * nothing to ask.
  */
-export function winAnsiWarning(changes: readonly { op: string; spec?: { subtype: string; contents?: string | null } }[]): string | null {
+export function winAnsiWarning(changes: readonly { op: string; spec?: { subtype: string; contents?: string | null } }[], drawn: readonly string[] = []): string | null {
   const chars: string[] = [];
   for (const c of changes) {
     if ((c.op !== "add" && c.op !== "replace" && c.op !== "bake") || !c.spec?.contents || UNDRAWN_TEXT.has(c.spec.subtype)) continue;
     for (const ch of outsideWinAnsi(c.spec.contents)) if (!chars.includes(ch)) chars.push(ch);
   }
+  // Text drawn with no /Contents to read it from: a text stamp's filled-in fields (stampTexts).
+  for (const s of drawn) for (const ch of outsideWinAnsi(s)) if (!chars.includes(ch)) chars.push(ch);
   if (!chars.length) return null;
   const shown = chars.slice(0, 5).join(" ") + (chars.length > 5 ? " …" : "");
   return `Other PDF apps will show ${shown} as "?" in your markups. Vellum goes on showing ${chars.length > 1 ? "them" : "it"} as typed.`;
@@ -187,4 +189,21 @@ export function nonFiniteMarkup(markups: readonly Markup[]): string | null {
     name = "markup";
   }
   return `A ${name} markup on page ${bad.page + 1} has a size or position that isn't a number, so it can't be saved. Undo the change that made it, or delete it, then save again.`;
+}
+
+/**
+ * The text that text stamps among `markups` draw (their filled-in fields: an author "Dvořák", a
+ * Greek file name), which a stamp writes into its appearance but not into /Contents, for
+ * winAnsiWarning (docs/review-full.md, 19).
+ */
+export function stampTexts(markups: readonly Markup[]): string[] {
+  const out: string[] = [];
+  for (const m of markups) {
+    if (m.kind !== "stamp") continue;
+    const c = (m as { content?: { type?: string; label?: string; sub?: string | null } }).content;
+    if (c?.type !== "text") continue;
+    if (c.label) out.push(c.label);
+    if (c.sub) out.push(c.sub);
+  }
+  return out;
 }
