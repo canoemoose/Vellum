@@ -108,8 +108,9 @@ of its own yet.
   such a save. Not a patch fix: fonts have been left alone on purpose (Matt, 26 November
   2026), so embedding a font that has the glyphs is to be decided as one piece ([roadmap.md](roadmap.md),
   "Fonts"). First, a trial of the standard Symbol font for the engineering characters, which
-  embeds nothing: if it works it can go in a patch (Matt, 26 November 2026). Meanwhile, mark the
-  text box as it's typed (in the style bar) rather than only at the save.
+  embeds nothing: if it works it can go in a patch (Matt, 26 November 2026). Marking the text box
+  as it's typed (a "?" on the properties bar) is done on the `0.2.1` branch
+  ([0.2.1-scope.md](0.2.1-scope.md)), not yet released.
 - **Markup on images** (photos, scans), not an image editor: the same markup tools over an
   image file. Today markups can't be saved into an image.
 - **Snapping, alignment and z-order for annotations**: snap and align markups to each other,
@@ -118,9 +119,11 @@ of its own yet.
 - **Printing with unsaved markups.** The scope says printing, and Save as PDF from the print
   dialog, include them ([editing-scope.md](editing-scope.md), "4. Edit state, undo and saving").
   They don't, by the code (the full review, 26 November 2026): a print job carries no markups
-  and composition reopens the file from disk. Export pages as images leaves them out too, and
-  on a password-protected file even saved markups don't print
-  ([review-full.md](review-full.md), 8). Not yet tried on a printer.
+  and composition reopens the file from disk. Export pages as images leaves them out too
+  ([review-full.md](review-full.md), 8). On the `0.2.1` branch (not yet released): Print asks
+  "Save first?", Export warns, and saved markups print on password-protected files too. Making
+  unsaved markups print, and Export include markups added since the file was opened, is 0.3.0
+  (Matt, 28 November 2026). Not yet tried on a printer.
 - **Set the author in the app.** Markups carry an author (`markup/prefs.ts`) and nothing in
   the app sets one ([editing-phase2-scope.md](editing-phase2-scope.md), "Known problems and
   gaps"). Belongs with the preferences panel.
@@ -244,11 +247,10 @@ Smaller faults found when the code that writes to files was reviewed before 0.2.
 - Recovery: thrown away silently when the file changed since, or when the file's size and date
   couldn't be read; written for the active tab only, a second after a change; two offers on
   one launch may collide in `ask()`.
-- Save: a `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save; Ctrl+S
-  twice isn't guarded; after a failed commit some edited annotations are drawn twice until the
-  next save; if the reopen also fails, "Save a copy" does nothing; no finiteness checks on
-  markup numbers (a NaN would block every save with an obscure error; a source has since been
-  found: [review-full.md](review-full.md), 7).
+- Save: after a failed commit some edited annotations are drawn twice until the next save; if
+  the reopen also fails, "Save a copy" does nothing. (The `.vellum-save-*.tmp` left after a
+  crash, Ctrl+S twice and the missing finiteness checks are fixed on the `0.2.1` branch,
+  [0.2.1-scope.md](0.2.1-scope.md).)
 - Writer: PDFDocEncoding strings from other apps decoded as Latin-1; a UTF-8 `/NM` fails the
   save; deleting an annotation leaves its `/IRT` replies; a second pop-up can be written; a
   dimension changed in another app loses its own `/Measure`; annotation positions after a
@@ -274,8 +276,9 @@ Everything the 0.2.0 review didn't read was read once on 26 November 2026, and n
 fixed. The list is [review-full.md](review-full.md): 130 numbered items, each with where it is
 and how sure. It stays there, not copied here; this entry is the pointer.
 
-- **For a patch (items 1 to 20)**: faults that can lose work, change a file, or give a wrong
-  number or sheet. The worst: opening a file re-values its measurements and a save then
+- **For a patch (items 1 to 20)**: all fixed on the `0.2.1` branch (29 November 2026, not yet
+  released; what's left of 8, 13 and 16 and what Matt should try: [0.2.1-scope.md](0.2.1-scope.md)).
+  Faults that can lose work, change a file, or give a wrong number or sheet. The worst: opening a file re-values its measurements and a save then
   rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is
   waiting on the tab in front (2 to 5); an opacity slider dragged back undoing later edits (6);
   unsaved markups never printing (8); "1:1,000" typed as a scale being read as 1:1 (10).

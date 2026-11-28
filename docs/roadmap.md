@@ -33,7 +33,7 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
 
 **Trust**
 
-- **Say so as it's typed** when a markup has a character other apps will show as "?" (Δ, Ω,
+- **Say so as it's typed** (done on the `0.2.1` branch) when a markup has a character other apps will show as "?" (Δ, Ω,
   ≥ and anything non-Latin), in the style bar, and not only at the save as 0.2.0 does. The
   fix proper is a font question, and fonts have been left alone on purpose (Matt): see
   "Fonts" in 0.4.0.
@@ -44,11 +44,11 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
   holds up, it ships here or in the tweaks patch, whichever is open, and the warning above
   shrinks to the characters Symbol doesn't have. If it doesn't, nothing changes and it stays
   with "Fonts".
-- **Printing with unsaved markups**: check it first. If they don't print, fix it here; if the
-  fix is large, warn before printing and move the fix to 0.3.0.
+- **Printing with unsaved markups**: checked, they don't. On the `0.2.1` branch: Print asks
+  "Save first?", Export warns; making them print is 0.3.0 (Matt, 28 November 2026).
 - From the 0.2.0 review, Save: Ctrl+S pressed twice isn't guarded; a `.vellum-save-*.tmp`
   file is left beside the drawing after a crash mid-save; no checks that a markup's numbers
-  are finite.
+  are finite. All three done on the `0.2.1` branch.
 - The rest of that review's Recovery, Save and Writer groups, sized first. By rule 1, any that
   can lose work or change what's in a file belongs here and not in 0.2.2: recovery thrown
   away silently when the file has changed since, "Save a copy" doing nothing after a failed
@@ -68,7 +68,9 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
 after it, so its findings are here to be chosen from)
 
-- **Items 1 to 20 of [review-full.md](review-full.md)**: by rule 1 they belong in a patch. That
+- **Items 1 to 20 of [review-full.md](review-full.md)**: all fixed on the `0.2.1` branch in the
+  overnight run of 28 November 2026 ([0.2.1-scope.md](0.2.1-scope.md): its "For Matt to try"
+  list, and the parts of 8, 13 and 16 left). By rule 1 they belong in a patch. That
   is a lot for one. A way to split it, if wanted: 0.2.1 takes the ones that change a file or
   lose work (1 to 9, 19, 20) and the wrong scales (10 to 13); the printing ones (14 to 16) go
   out once a real printer has been tried; 17 and 18 once each has been seen to happen.
