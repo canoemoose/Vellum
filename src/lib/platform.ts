@@ -41,8 +41,21 @@ export const memoryStats = () => invoke<MemStats>("memory_stats");
 export const resetMemoryPeak = () => invoke<void>("reset_memory_peak");
 export const writeTextFile = (path: string, contents: string) =>
   invoke<void>("write_text_file", { path, contents });
-export const writeBinaryFile = (path: string, bytes: Uint8Array) =>
-  invoke<void>("write_binary_file", bytes, { headers: { path } });
+/**
+ * A raw body carrying the target path and the bytes (src-tauri/src/ipcbody.rs): the path's
+ * UTF-8 length as four bytes, little-endian, the path, then the bytes. Not a header, which
+ * can't carry a path outside ASCII (docs/review-full.md, 17).
+ */
+export function pathBody(path: string, bytes: Uint8Array): Uint8Array {
+  const p = new TextEncoder().encode(path);
+  const out = new Uint8Array(4 + p.length + bytes.length);
+  new DataView(out.buffer).setUint32(0, p.length, true);
+  out.set(p, 4);
+  out.set(bytes, 4 + p.length);
+  return out;
+}
+
+export const writeBinaryFile = (path: string, bytes: Uint8Array) => invoke<void>("write_binary_file", pathBody(path, bytes));
 export const exitApp = (code = 0) => invoke<void>("exit_app", { code });
 /** Delete the stored page previews, the signature and stamp libraries, or both (Help > About > Reset). */
 export const resetProfile = (previews: boolean, library: boolean) => invoke<void>("reset_profile", { previews, library });

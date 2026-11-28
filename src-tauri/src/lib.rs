@@ -3,6 +3,7 @@ pub mod clipboard; // markups and pictures on the system clipboard
 pub mod docs;
 pub mod errcode;
 pub mod fsutil; // flushing files before they are renamed into place
+pub mod ipcbody; // a raw-body command's path and bytes in one body
 pub mod imagedoc;
 mod memory;
 pub mod pdfium;
@@ -169,18 +170,14 @@ fn write_text_file(path: String, contents: String) -> Result<(), String> {
     std::fs::write(&path, contents).map_err(|e| errcode::io(&e, format!("{path}: {e}")))
 }
 
-/// Raw-body command: the target path travels in the `path` header, bytes in the body.
+/// Raw-body command: the target path and the bytes both travel in the body (ipcbody.rs), so a
+/// path outside ASCII works (docs/review-full.md, 17).
 #[tauri::command]
 fn write_binary_file(request: tauri::ipc::Request) -> Result<(), String> {
-    let path = request
-        .headers()
-        .get("path")
-        .and_then(|v| v.to_str().ok())
-        .ok_or("missing path header")?
-        .to_string();
-    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+    let tauri::ipc::InvokeBody::Raw(body) = request.body() else {
         return Err("expected raw body".into());
     };
+    let (path, bytes) = ipcbody::split_path_body(body)?;
     if let Some(dir) = PathBuf::from(&path).parent() {
         let _ = std::fs::create_dir_all(dir);
     }
