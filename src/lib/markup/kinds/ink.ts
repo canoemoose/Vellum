@@ -46,8 +46,13 @@ export const ink = defineKind<InkMarkup>({
   },
   bounds: (m) => pointsBounds(m.strokes.flat()),
   hits: (m, p, t) => m.strokes.some((s) => distToPolyline(p, s, false) <= t),
-  // Ink scales from its corners only.
-  handles: (m) => boxHandles(pointsBounds(m.strokes.flat()), true),
+  // Ink scales from its corners only. A dot (every point in one place) has nothing to scale:
+  // its size is its line width, so it has no grips (eight on one point read as one that does
+  // nothing).
+  handles(m) {
+    const b = pointsBounds(m.strokes.flat());
+    return b[2] - b[0] < 1e-6 && b[3] - b[1] < 1e-6 ? [] : boxHandles(b, true);
+  },
   dragHandle(m, h, p, constrain, minSize) {
     const old = pointsBounds(m.strokes.flat());
     const r = dragBox(old, h, p, constrain, minSize);

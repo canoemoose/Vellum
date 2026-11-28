@@ -253,3 +253,15 @@ describe("polygon", () => {
     expect(m.vertices[0][1]).toBeCloseTo(200);
   });
 });
+
+describe("pen", () => {
+  it("gives a dot no grips: it has nothing to scale (its size is its line width)", () => {
+    expect(handles(mk("ink", { strokes: [[[100, 100]]] }))).toEqual([]);
+    expect(handles(mk("ink", { strokes: [[[100, 100], [100, 100]]] }))).toEqual([]);
+  });
+
+  it("keeps its corner grips on a stroke with any length, straight ones included", () => {
+    expect(handles(SAMPLES.ink()).length).toBe(4);
+    expect(handles(mk("ink", { strokes: [[[100, 100], [100, 200]]] })).length).toBe(4);
+  });
+});
