@@ -69,6 +69,22 @@ fn dot_or_space_thousands_when_it_gives_a_standard_ratio() {
     assert_eq!(ratios("1:5 0000"), vec![5.0]);
 }
 
+/// docs/review-full.md, 13: a sheet count or a clock time isn't a scale.
+#[test]
+fn sheet_counts_and_clock_times_are_not_scales() {
+    assert_eq!(ratios("SCALE 1:100  SHEET 1/10"), vec![100.0]);
+    assert!(ratios("Plotted 26/11/2026 1:45 PM").is_empty());
+    assert!(ratios("Plotted 1:45pm").is_empty());
+    assert!(ratios("printed 1:30 a.m.").is_empty());
+    assert!(ratios("Sht. 1/10").is_empty());
+    assert!(ratios("Page: 1/20").is_empty());
+    assert!(ratios("drawing 1 of 1/10").is_empty());
+    // Not fooled by words that only start or end the same way.
+    assert_eq!(ratios("Scale 1:50 pmt"), vec![50.0]);
+    assert_eq!(ratios("Worksheet plan 1:200"), vec![200.0]);
+    assert_eq!(ratios("Proof 1:500"), vec![500.0]);
+}
+
 fn cand(ratio: f64, x: f64, y: f64, labelled: bool) -> RawCandidate {
     RawCandidate { ratio, text: format!("1:{ratio}"), bbox: [x, y, x + 20.0, y + 8.0], labelled, sheet: None }
 }

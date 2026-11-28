@@ -222,12 +222,57 @@ fn match_at(chars: &[char], start: usize) -> Option<ScaleMatch> {
     if matches!(chars.get(i), Some(':') | Some('/') | Some('\u{2236}')) {
         return None;
     }
+    // A clock time ("1:45 PM") or a count ("SHEET 1/10", "page 1 of 3"): docs/review-full.md, 13.
+    if meridiem_after(chars, i) || counter_before(chars, start) {
+        return None;
+    }
     let ratio: f64 = digits.parse().ok()?;
     if slash && (ratio < 10.0 || !STANDARD_RATIOS.contains(&ratio)) {
         return None;
     }
     let text: String = chars[start..i].iter().collect();
     Some(ScaleMatch { start, end: i, ratio, text, labelled: labelled(chars, start), sheet: stated_sheet(chars, i) })
+}
+
+/// "am" or "pm" (any case, "a.m." too) after a match ending at `i`: a time, not a scale.
+fn meridiem_after(chars: &[char], i: usize) -> bool {
+    let j = skip_spaces(chars, i, 2);
+    let lower = |k: usize| chars.get(k).map(|c| c.to_ascii_lowercase());
+    if !matches!(lower(j), Some('a' | 'p')) {
+        return false;
+    }
+    let k = if lower(j + 1) == Some('.') { j + 2 } else { j + 1 };
+    if lower(k) != Some('m') {
+        return false;
+    }
+    let end = if lower(k + 1) == Some('.') { k + 2 } else { k + 1 };
+    !chars.get(end).is_some_and(|c| c.is_alphanumeric())
+}
+
+/// "sheet", "sht", "page" or "of" as the word just before a match starting at `start` (with a
+/// "." or ":" after it allowed): a count of sheets or pages, not a scale.
+fn counter_before(chars: &[char], start: usize) -> bool {
+    let mut j = start;
+    let mut spaces = 0;
+    while j > 0 && is_space(chars[j - 1]) && spaces < 2 {
+        j -= 1;
+        spaces += 1;
+    }
+    if j > 0 && matches!(chars[j - 1], '.' | ':' | '#') {
+        j -= 1;
+        while j > 0 && is_space(chars[j - 1]) {
+            j -= 1;
+        }
+    }
+    let end = j;
+    while j > 0 && chars[j - 1].is_alphabetic() {
+        j -= 1;
+    }
+    if j == end {
+        return false;
+    }
+    let word: String = chars[j..end].iter().collect::<String>().to_lowercase();
+    matches!(word.as_str(), "sheet" | "sht" | "page" | "of")
 }
 
 /// A dot or a space at `i` read as a thousands separator ("1:5.000", "1:5 000", "1:2.500", as
