@@ -249,8 +249,9 @@ fn meridiem_after(chars: &[char], i: usize) -> bool {
     !chars.get(end).is_some_and(|c| c.is_alphanumeric())
 }
 
-/// "sheet", "sht", "page" or "of" as the word just before a match starting at `start` (with a
-/// "." or ":" after it allowed): a count of sheets or pages, not a scale.
+/// "sheet", "sht" or "page" as the word just before a match starting at `start` (with a "." or
+/// ":" after it allowed), or "of" after a number ("1 of 1/10"): a count of sheets or pages, not
+/// a scale. "of" after a word is the opposite: "at a scale of 1:1250".
 fn counter_before(chars: &[char], start: usize) -> bool {
     let mut j = start;
     let mut spaces = 0;
@@ -272,7 +273,14 @@ fn counter_before(chars: &[char], start: usize) -> bool {
         return false;
     }
     let word: String = chars[j..end].iter().collect::<String>().to_lowercase();
-    matches!(word.as_str(), "sheet" | "sht" | "page" | "of")
+    if word == "of" {
+        // Only a count when a number comes before it.
+        while j > 0 && is_space(chars[j - 1]) {
+            j -= 1;
+        }
+        return j > 0 && chars[j - 1].is_ascii_digit();
+    }
+    matches!(word.as_str(), "sheet" | "sht" | "page")
 }
 
 /// A dot or a space at `i` read as a thousands separator ("1:5.000", "1:5 000", "1:2.500", as

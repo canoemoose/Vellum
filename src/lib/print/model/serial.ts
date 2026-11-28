@@ -119,12 +119,13 @@ export function layoutPaths(s: SavedLayout): string[] {
 
 /**
  * Build a layout from a saved one. `resolve(path)` gives the open document for a file (id,
- * page count) or null if it couldn't be opened; items whose file or page is gone are
- * dropped and reported.
+ * page count, and its password if it needed one) or null if it couldn't be opened; items whose
+ * file or page is gone are dropped and reported. The password goes onto the pages so the
+ * composer can reopen a protected file (docs/review-full.md, 8); a layout never stores one.
  */
 export function restore(
   s: SavedLayout,
-  resolve: (path: string) => { docId: number; numPages: number; sizes?: Size[] } | null,
+  resolve: (path: string) => { docId: number; numPages: number; sizes?: Size[]; password?: string | null } | null,
 ): { layout: ManualLayout; missing: string[] } {
   let next = 1;
   const missing = new Set<string>();
@@ -143,6 +144,7 @@ export function restore(
         docId: doc.docId,
         page: it.source.page,
         path: it.source.path,
+        ...(doc.password ? { password: doc.password } : {}),
         kind: it.source.kind === "image" ? "image" : "pdf",
         title: it.source.title,
         w: size.w,

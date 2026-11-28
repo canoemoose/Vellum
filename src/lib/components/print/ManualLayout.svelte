@@ -1039,7 +1039,7 @@
     for (const p of layoutPaths(parsed.layout)) docs.set(p, await openFile(p));
     const res = restore(parsed.layout, (p) => {
       const d = docs.get(p);
-      return d ? { docId: d.docId, numPages: d.info.numPages, sizes: d.info.sizes } : null;
+      return d ? { docId: d.docId, numPages: d.info.numPages, sizes: d.info.sizes, password: d.password } : null;
     });
     if (how === "restored") baseline = res.layout;
     layout = res.layout;

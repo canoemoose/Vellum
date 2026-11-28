@@ -85,6 +85,16 @@ fn sheet_counts_and_clock_times_are_not_scales() {
     assert_eq!(ratios("Proof 1:500"), vec![500.0]);
 }
 
+/// "of" only counts after a number ("1 of 1/10"): "scale of 1:100" is a scale.
+#[test]
+fn scale_of_is_still_a_scale() {
+    assert_eq!(ratios("SCALE OF 1:100"), vec![100.0]);
+    assert_eq!(ratios("Location plan at a scale of 1:1250"), vec![1250.0]);
+    assert_eq!(ratios("Scale of: 1:50"), vec![50.0]);
+    assert!(ratios("drawing 1 of 1/10").is_empty());
+    assert!(ratios("Sheet 2 of 1/20").is_empty());
+}
+
 fn cand(ratio: f64, x: f64, y: f64, labelled: bool) -> RawCandidate {
     RawCandidate { ratio, text: format!("1:{ratio}"), bbox: [x, y, x + 20.0, y + 8.0], labelled, sheet: None }
 }

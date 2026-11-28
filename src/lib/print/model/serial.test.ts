@@ -83,4 +83,14 @@ describe("save and load", () => {
     expect(it.ref).toMatchObject({ kind: "pdf", drawingScale: null });
     expect(r.layout.sheets[1].items).toEqual([]);
   });
+
+  it("gives a restored page its file's password, and never writes one into a layout", () => {
+    const parsed = parseLayout(serialise(sample()));
+    if (!parsed.ok) throw new Error("parse");
+    const r = restore(parsed.layout, (p) => ({ docId: 1, numPages: 5, password: p.endsWith(".pdf") ? "s3cret" : null }));
+    // The composer reopens a protected file with it, so its saved markups print (docs/review-full.md, 8).
+    expect(r.layout.sheets[0].items[0].ref.password).toBe("s3cret");
+    expect(r.layout.sheets[1].items[0].ref.password).toBeUndefined();
+    expect(serialise(r.layout)).not.toContain("s3cret");
+  });
 });

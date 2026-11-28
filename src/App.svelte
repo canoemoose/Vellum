@@ -1877,7 +1877,10 @@
    * or an export. Files arriving meanwhile wait (docs/review-full.md, 2 to 5).
    */
   function busyNow(): boolean {
-    return !!(choice || passwordFor || dialog || calib || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || settling > 0 || exportState.progress);
+    // Calibrate's dialog only while its tab is in front: on another tab it's hidden, and a
+    // hidden dialog must not hold arriving files for good.
+    const calibrating = !!calib && calib.tabId === tabs.activeId;
+    return !!(choice || passwordFor || dialog || calibrating || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || settling > 0 || exportState.progress);
   }
 
   /** The crash-recovery check after each open (afterOpenMarkups), by tab id: a file arriving waits for it. */
@@ -2011,6 +2014,7 @@
     const t = tabById(id);
     if (!t) return;
     if (passwordFor?.tabId === id) passwordFor = null;
+    if (calib?.tabId === id) calib = null; // its dialog goes with the tab
     const wasActive = id === tabs.activeId;
     if (wasActive && t.status === "open") rememberActive();
     const closingDoc = wasActive ? (v.doc?.docId ?? null) : (t.info?.docId ?? null);
