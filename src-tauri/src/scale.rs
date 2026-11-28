@@ -201,6 +201,9 @@ fn match_at(chars: &[char], start: usize) -> Option<ScaleMatch> {
             && !chars.get(i + 4).is_some_and(char::is_ascii_digit)
         {
             i += 1; // thousands separator
+        } else if let Some(n) = dot_or_space_thousands(chars, i, &digits) {
+            digits.push_str(&n);
+            i += 4;
         } else if c == '.'
             && !digits.is_empty()
             && !digits.contains('.')
@@ -225,6 +228,34 @@ fn match_at(chars: &[char], start: usize) -> Option<ScaleMatch> {
     }
     let text: String = chars[start..i].iter().collect();
     Some(ScaleMatch { start, end: i, ratio, text, labelled: labelled(chars, start), sheet: stated_sheet(chars, i) })
+}
+
+/// A dot or a space at `i` read as a thousands separator ("1:5.000", "1:5 000", "1:2.500", as
+/// German and French sheets write them): the three digits after it, when exactly three follow,
+/// the number with them is a standard ratio, and reading the dot as a decimal point isn't
+/// plausible (not a standard ratio, or a decimal ending in a zero, which no one writes). A space
+/// ends the number otherwise. "1:12.5" stays 12.5. docs/review-full.md, 12.
+fn dot_or_space_thousands(chars: &[char], i: usize, digits: &str) -> Option<String> {
+    let c = *chars.get(i)?;
+    if !(c == '.' || is_space(c)) || digits.is_empty() || digits.contains('.') {
+        return None;
+    }
+    let g = chars.get(i + 1..i + 4)?;
+    if !g.iter().all(char::is_ascii_digit) || chars.get(i + 4).is_some_and(char::is_ascii_digit) {
+        return None;
+    }
+    let group: String = g.iter().collect();
+    let joined: f64 = format!("{digits}{group}").parse().ok()?;
+    if !STANDARD_RATIOS.contains(&joined) {
+        return None;
+    }
+    if c == '.' {
+        let decimal: f64 = format!("{digits}.{group}").parse().ok()?;
+        if STANDARD_RATIOS.contains(&decimal) && g[2] != '0' {
+            return None;
+        }
+    }
+    Some(group)
 }
 
 /// "@A3", "@ A3", "at A3" (any case) right after a ratio ending at `i`: the A number (0 to 5).

@@ -52,6 +52,23 @@ fn thousands_separator_needs_three_digits() {
     assert_eq!(ratios("1:2,5000"), vec![2.0]);
 }
 
+/// docs/review-full.md, 12: German and French sheets write thousands with a dot or a space.
+#[test]
+fn dot_or_space_thousands_when_it_gives_a_standard_ratio() {
+    assert_eq!(ratios("M 1:5.000"), vec![5000.0]);
+    assert_eq!(ratios("1:5 000"), vec![5000.0]);
+    assert_eq!(ratios("1:2.500"), vec![2500.0]);
+    assert_eq!(ratios("Echelle 1:10\u{a0}000"), vec![10000.0]);
+    assert_eq!(ratios("1:1.250"), vec![1250.0]);
+    // Decimals stay decimals.
+    assert_eq!(ratios("1:12.5"), vec![12.5]);
+    assert_eq!(ratios("1:1.5"), vec![1.5]);
+    // Not a standard ratio with the group: the dot is a decimal point, the space ends it.
+    assert_eq!(ratios("1:1.125"), vec![1.125]);
+    assert_eq!(ratios("1:100 200"), vec![100.0]);
+    assert_eq!(ratios("1:5 0000"), vec![5.0]);
+}
+
 fn cand(ratio: f64, x: f64, y: f64, labelled: bool) -> RawCandidate {
     RawCandidate { ratio, text: format!("1:{ratio}"), bbox: [x, y, x + 20.0, y + 8.0], labelled, sheet: None }
 }
