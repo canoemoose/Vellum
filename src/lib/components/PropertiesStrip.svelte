@@ -16,6 +16,7 @@
   import { FILL_COLOURS, LINE_COLOURS } from "../markup/palette";
   import StampLikeness from "./signature/StampLikeness.svelte";
   import PopChoice from "./PopChoice.svelte";
+  import { onMount } from "svelte";
   import { DASHES, dashOption } from "../markup/dash";
   import { outFrom } from "../shell/popout";
   import { type Bar, barFor, endChoices } from "../markup/bar";
@@ -217,6 +218,30 @@
     el.addEventListener("pointermove", move);
     el.addEventListener("pointerup", up);
   }
+
+  // The opacity sliders settle on pointer-up as the weight slider does: a slider let go where it
+  // started sends no change event, which left the preview hanging (docs/review-full.md, 6).
+  let liveOpacity: { set: (o: number, live?: boolean) => void; o: number } | null = null;
+  function slideOpacity(set: (o: number, live?: boolean) => void, o: number) {
+    liveOpacity = { set, o };
+    set(o, true);
+  }
+  function settleOpacity() {
+    const l = liveOpacity;
+    liveOpacity = null;
+    if (l) l.set(l.o);
+  }
+  onMount(() => {
+    // Let the slider's own change event go first; then whatever is left is set.
+    const up = () => {
+      if (liveOpacity) setTimeout(settleOpacity, 0);
+    };
+    window.addEventListener("pointerup", up, true);
+    return () => {
+      window.removeEventListener("pointerup", up, true);
+      settleOpacity();
+    };
+  });
 </script>
 
 <div
@@ -549,8 +574,11 @@
     aria-valuetext="{pct}%"
     title="{name}: {pct}%"
     style:--c={colour ? css(colour) : "var(--tx3)"}
-    oninput={(e) => set(Number((e.currentTarget as HTMLInputElement).value) / 100, true)}
-    onchange={(e) => set(Number((e.currentTarget as HTMLInputElement).value) / 100)}
+    oninput={(e) => slideOpacity(set, Number((e.currentTarget as HTMLInputElement).value) / 100)}
+    onchange={(e) => {
+      liveOpacity = null;
+      set(Number((e.currentTarget as HTMLInputElement).value) / 100);
+    }}
     onkeydown={(e) => e.stopPropagation()}
   />
 {/snippet}

@@ -196,6 +196,9 @@ export class MarkupTool {
   /** Record a new state of the markups as one undo step. */
   private commit(next: Markup[]): void {
     if (!this.doc) return;
+    // A preview left hanging (a slider let go with no final call) is dropped, never replayed
+    // over this step later (docs/review-full.md, 6).
+    this.previewBase = null;
     this.doc.history.push(next);
     this.pruneSelection();
     this.redraw();
@@ -219,6 +222,7 @@ export class MarkupTool {
   select(ids: string[], add = false): void {
     const d = this.doc;
     if (!d) return;
+    this.previewBase = null; // a hanging preview is dropped (docs/review-full.md, 6)
     if (!add) d.selection.clear();
     // docs/edit-lock-brief.md, 2: what came with the file can be picked while the file is locked
     // (a click on it, its row in the Markups list), though not changed: every change below skips
@@ -271,6 +275,7 @@ export class MarkupTool {
   }
 
   clearSelection(): void {
+    this.previewBase = null;
     if (this.doc?.selection.size) {
       this.doc.selection.clear();
       this.redraw();
@@ -302,6 +307,7 @@ export class MarkupTool {
 
   undo(): void {
     this.finishText();
+    this.previewBase = null; // a hanging preview is dropped (docs/review-full.md, 6)
     if (this.doc?.history.undo()) {
       this.pruneSelection();
       this.redraw();
@@ -310,6 +316,7 @@ export class MarkupTool {
 
   redo(): void {
     this.finishText();
+    this.previewBase = null;
     if (this.doc?.history.redo()) {
       this.pruneSelection();
       this.redraw();
@@ -637,6 +644,7 @@ export class MarkupTool {
       return true;
     }
     if (mods.shift) {
+      this.previewBase = null;
       if (this.doc.selection.has(hit.id)) this.doc.selection.delete(hit.id);
       else this.doc.selection.add(hit.id);
       this.redraw();

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakes, openViewer } from "./testkit";
 import { MarkupTool, type Mods } from "./markupTool";
 import { MarkupDoc } from "./markupDoc";
-import { defaultStyle, DEFAULT_TEXT, type Markup } from "../markup/types";
+import { defaultStyle, DEFAULT_TEXT, type Markup, type MarkupOf } from "../markup/types";
 import type { Viewer } from "./viewer";
 
 beforeEach(installFakes);
@@ -221,6 +221,28 @@ describe("selecting and editing", () => {
     expect(only(doc, "rect").style.opacity).toBe(0.5);
     t.undo();
     expect(only(doc, "rect").style.opacity).toBe(before);
+  });
+
+  it("drops a preview left hanging: a move after it survives the next restyle (review 6)", async () => {
+    const { v, doc, t } = await withRect();
+    click(t, v, [100, 120]);
+    const before = only(doc, "rect");
+    // An opacity slider dragged away and back: previews, then no final call.
+    t.preview({ opacity: 0.5 });
+    t.preview({ opacity: before.style.opacity });
+    // Then the markup is moved, and a colour clicked.
+    drag(t, v, [100, 120], [140, 160]);
+    const moved = (only(doc, "rect") as MarkupOf<"rect">).rect;
+    expect(moved).not.toEqual((before as MarkupOf<"rect">).rect);
+    expect(t.restyle({ stroke: [0, 0, 1] })).toBe(true);
+    expect((only(doc, "rect") as MarkupOf<"rect">).rect).toEqual(moved);
+    expect(only(doc, "rect").style.stroke).toEqual([0, 0, 1]);
+    // One step for the colour, one for the move: undo goes back through each.
+    t.undo();
+    expect(only(doc, "rect").style.stroke).toEqual(before.style.stroke);
+    expect((only(doc, "rect") as MarkupOf<"rect">).rect).toEqual(moved);
+    t.undo();
+    expect((only(doc, "rect") as MarkupOf<"rect">).rect).toEqual((before as MarkupOf<"rect">).rect);
   });
 
   it("paints without errors, selection and drafts included", async () => {
