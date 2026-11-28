@@ -44,3 +44,23 @@ export function limiter(n: number): Limit {
   };
   return add;
 }
+
+/**
+ * `f`, but a call while an earlier one is still running gets that one's result instead of
+ * starting another: Ctrl+S pressed twice is one save, not two writing over each other (the
+ * roadmap's "Ctrl+S pressed twice isn't guarded"). Only for entry points (a key, a menu): a
+ * call from inside `f` itself would wait for itself.
+ */
+export function single<T>(f: () => Promise<T>): () => Promise<T> {
+  let running: Promise<T> | null = null;
+  return () => {
+    if (running) return running;
+    const p = Promise.resolve()
+      .then(f)
+      .finally(() => {
+        if (running === p) running = null;
+      });
+    running = p;
+    return p;
+  };
+}

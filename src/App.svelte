@@ -112,7 +112,7 @@
   import type { Menu, MenuItem } from "./lib/shell/menuNav";
   import { cursorText, pageSizeText } from "./lib/shell/paper";
   import { formatRatio, pickDetectedScale, rememberScale, type DocScale } from "./lib/shell/scale";
-  import { limiter } from "./lib/shell/limiter";
+  import { limiter, single } from "./lib/shell/limiter";
   import { addRecent, formatZoom } from "./lib/shell/format";
   import { navHint } from "./lib/shell/shortcuts";
   import { resolveTheme, type ThemePref } from "./lib/shell/theme";
@@ -1460,6 +1460,10 @@
     return false;
   }
 
+  /** Ctrl+S and File > Save: pressed again while a save is under way, it's that same save. */
+  const saveOnce = single(saveActive);
+  const saveCopyOnce = single(() => saveCopy());
+
   /** Save the markups into a copy of the file, staying on the original (Ctrl+Shift+S). */
   async function saveCopy(): Promise<boolean> {
     const t = active;
@@ -2232,8 +2236,8 @@
           docItem("Export pages as images…", () => void openExport()),
           docItem("Show in Explorer", () => active && showInExplorer(active.path)),
           { separator: true },
-          { label: "Save", shortcut: "Ctrl+S", disabled: !pdfDoc || !active?.marks.dirty, action: () => void saveActive() },
-          { label: "Save a copy…", shortcut: "Ctrl+Shift+S", disabled: !pdfDoc, action: () => void saveCopy() },
+          { label: "Save", shortcut: "Ctrl+S", disabled: !pdfDoc || !active?.marks.dirty, action: () => void saveOnce() },
+          { label: "Save a copy…", shortcut: "Ctrl+Shift+S", disabled: !pdfDoc, action: () => void saveCopyOnce() },
           { separator: true },
           docItem("Print…", openPrint, "Ctrl+P"),
           docItem("Document properties", () => (dialog = "properties"), "Ctrl+D"),
@@ -2425,7 +2429,7 @@
     // Save is ours too (Ctrl+S is also a WebView2 accelerator).
     if (ctrl && !e.altKey && k === "s") {
       e.preventDefault();
-      if (!e.repeat && pdfDoc) void (e.shiftKey ? saveCopy() : saveActive());
+      if (!e.repeat && pdfDoc) void (e.shiftKey ? saveCopyOnce() : saveOnce());
       return;
     }
     if (e.key === "F3" && !ctrl) {
