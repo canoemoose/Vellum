@@ -71,9 +71,42 @@ pub fn apply(bytes: Vec<u8>, password: &str, changes: &[Change]) -> Result<Vec<u
     w.save()
 }
 
+/// How old a temporary file left beside a drawing must be before a save clears it: older than
+/// any save takes, so one under way is never touched.
+pub const STALE_TEMP_AGE: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// Remove temporary files a crash left in `dir` mid-save (".<name>.vellum-save-<pid>.tmp", and
+/// Save as PDF's ".vellum-write-<pid>-<n>.tmp"): another process's, older than `max_age`. Never
+/// this process's own. Returns how many went. The roadmap's 0.2.1 list: "a .vellum-save-*.tmp
+/// file is left beside the drawing after a crash mid-save".
+pub fn clear_stale_temps(dir: &Path, max_age: std::time::Duration) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
+    let own = std::process::id();
+    let mut n = 0;
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let pid = name
+            .strip_suffix(".tmp")
+            .and_then(|s| s.rsplit_once(".vellum-save-").map(|(_, p)| p.to_string()).or_else(|| s.strip_prefix(".vellum-write-").and_then(|r| r.split('-').next()).map(str::to_string)));
+        let Some(pid) = pid.and_then(|p| p.parse::<u32>().ok()) else { continue };
+        if pid == own || !name.starts_with('.') {
+            continue;
+        }
+        let old = e.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_some_and(|age| age > max_age);
+        if old && std::fs::remove_file(e.path()).is_ok() {
+            eprintln!("[save] removed a temporary file left by an earlier crash: {name}");
+            n += 1;
+        }
+    }
+    n
+}
+
 /// Write `bytes` to the temporary file for `target`.
 pub fn write_temp(target: &Path, bytes: &[u8]) -> Result<PathBuf, String> {
     let tmp = temp_path(target);
+    if let Some(dir) = target.parent() {
+        clear_stale_temps(dir, STALE_TEMP_AGE);
+    }
     // Flushed, so the rename in `commit` never puts an unwritten file over the original.
     crate::fsutil::write_flushed(&tmp, bytes).map_err(|e| crate::errcode::coded(crate::errcode::io_code(&e), format!("Couldn't write beside {}: {e}", target.display())))?;
     Ok(tmp)
