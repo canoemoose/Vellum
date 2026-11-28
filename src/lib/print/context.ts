@@ -13,6 +13,8 @@ export interface PrintDoc {
   /** File name shown in the UI. */
   title: string;
   info: DocInfo;
+  /** Its password, if it needed one: the composer reopens it privately (docs/review-full.md, 8). */
+  password?: string | null;
   /**
    * Page `page`'s drawing scale N in 1:N, or null when not known. Pages of a set can each be at
    * their own scale (a 1:5000 site plan, then 1:100 sheets). The shell's answer can change

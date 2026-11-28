@@ -96,6 +96,7 @@ fn item_bounds_follow_crop_rotation_and_scale() {
         doc_id: 1,
         page: 0,
         path: None,
+        password: None,
         src_w: 200.0,
         src_h: 100.0,
         crop: Some(Rect::new(0.0, 0.0, 50.0, 20.0)),
@@ -151,7 +152,7 @@ fn validates_jobs() {
     bad.sheets[0].w = 0.0;
     assert!(validate(&bad).is_err());
     let mut bad = ok.clone();
-    bad.sheets[0].items.push(Item { doc_id: 1, page: 0, path: None, src_w: 10.0, src_h: 10.0, crop: None, x: 0.0, y: 0.0, scale: 0.0, rotation: 0 });
+    bad.sheets[0].items.push(Item { doc_id: 1, page: 0, path: None, password: None, src_w: 10.0, src_h: 10.0, crop: None, x: 0.0, y: 0.0, scale: 0.0, rotation: 0 });
     assert!(validate(&bad).is_err());
 }
 

@@ -229,3 +229,52 @@ fn rejects_bad_jobs() {
     .unwrap();
     assert!(jobs().compose(pdfium(), bad).is_err());
 }
+
+/// docs/review-full.md, 8: a password-protected file's saved markups print. The composer's
+/// private reopen is given the password; without it, it fell back to the viewer's handle,
+/// where nothing is flattened.
+#[test]
+fn a_protected_files_saved_markup_prints() {
+    use lopdf::{Dictionary, EncryptionState, EncryptionVersion, Object, Permissions, Stream};
+    let plain = make_pdf(vec![page(100.0, 100.0, &[])]);
+    let mut doc = lopdf::Document::load_mem(&plain).unwrap();
+    // A filled square annotation over user space 20..60, drawn by its appearance stream.
+    let mut ap = Dictionary::new();
+    ap.set("Type", "XObject");
+    ap.set("Subtype", "Form");
+    ap.set("BBox", vec![20.into(), 20.into(), 60.into(), 60.into()]);
+    let ap_id = doc.add_object(Stream::new(ap, b"0 g 20 20 40 40 re f".to_vec()));
+    let mut n = Dictionary::new();
+    n.set("N", Object::Reference(ap_id));
+    let mut annot = Dictionary::new();
+    annot.set("Type", "Annot");
+    annot.set("Subtype", "Square");
+    annot.set("Rect", vec![20.into(), 20.into(), 60.into(), 60.into()]);
+    annot.set("F", 4);
+    annot.set("AP", n);
+    let annot_id = doc.add_object(annot);
+    let page_id = *doc.get_pages().get(&1).unwrap();
+    doc.get_object_mut(page_id).unwrap().as_dict_mut().unwrap().set("Annots", vec![Object::Reference(annot_id)]);
+    let state = EncryptionState::try_from(EncryptionVersion::V2 {
+        document: &doc,
+        owner_password: "owner",
+        user_password: "pw",
+        key_length: 128,
+        permissions: Permissions::all(),
+    })
+    .unwrap();
+    doc.encrypt(&state).unwrap();
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+
+    let path = temp_dir("fixtures").join("protected.pdf");
+    std::fs::write(&path, &bytes).unwrap();
+    assert!(docs().open(pdfium(), &path, None).is_err(), "the fixture needs its password");
+    let id = docs().open(pdfium(), &path, Some("pw")).unwrap().doc_id;
+    let path = path.to_string_lossy().into_owned();
+    let out = compose(json!({ "sheets": [{ "w": 100, "h": 100, "items": [
+        { "docId": id, "page": 0, "path": path, "password": "pw", "srcW": 100, "srcH": 100, "x": 0, "y": 0, "scale": 1 }
+    ]}]}));
+    let bb = ink_bbox_pt(out, 0, 100.0, 100.0).expect("the saved markup is in the output");
+    assert_near(bb, (20.0, 40.0, 60.0, 80.0), TOL, "the markup, flattened");
+}

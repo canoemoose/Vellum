@@ -223,7 +223,9 @@ impl Composer<'_> {
             image_source(b, img, item.src_w, item.src_h)?
         } else {
             // A private copy, so crops and flattening stay out of the viewer's documents.
-            let private = path.map(|p| unsafe { b.FPDF_LoadDocument(p, None) }).filter(|d| !d.is_null());
+            // With its password: without, a protected file fell back to the viewer's handle,
+            // where nothing is flattened and saved markups didn't print (docs/review-full.md, 8).
+            let private = path.map(|p| unsafe { b.FPDF_LoadDocument(p, item.password.as_deref()) }).filter(|d| !d.is_null());
             match private {
                 Some(doc) => Source { doc, private: true, page: None },
                 None => {

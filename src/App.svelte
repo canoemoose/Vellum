@@ -25,7 +25,7 @@
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
-  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, stampTexts, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
+  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
@@ -2117,12 +2117,33 @@
     };
   }
 
-  function openPrint() {
+  /**
+   * Before Print (and Save as PDF from its dialog) or Export pages: unsaved markups aren't in
+   * either, so ask to save first (save.ts saveFirstQuestion). False to stop.
+   */
+  async function saveFirst(action: "print" | "export"): Promise<boolean> {
+    const t = active;
+    const q = saveFirstQuestion(t ? { title: t.title, kind: t.kind, dirty: t.marks.dirty } : null, action);
+    if (!q) return true;
+    const a = await ask("Save first?", q.message, q.canSave ? ["Save", "Carry on without them", "Cancel"] : ["Carry on without them", "Cancel"]);
+    if (a === "Save") return saveActive();
+    return a === "Carry on without them";
+  }
+
+  async function openExport() {
+    if (!(await saveFirst("export"))) return;
+    exportState = { progress: null, result: null, ac: null };
+    dialog = "export";
+  }
+
+  async function openPrint() {
+    if (!hasDoc || !viewer) return;
+    if (!(await saveFirst("print"))) return;
     if (!hasDoc || !viewer) return;
     printContext = {
       docs: tabs.tabs
         .filter((t) => t.status === "open" && t.info)
-        .map((t) => ({ docId: t.info!.docId, path: t.path, title: t.title, info: t.info!, scaleOf: printScaleOf(t.id), scalePending: printScalePending(t.id) })),
+        .map((t) => ({ docId: t.info!.docId, path: t.path, title: t.title, info: t.info!, password: t.password, scaleOf: printScaleOf(t.id), scalePending: printScalePending(t.id) })),
       activeDocId: active?.info?.docId ?? null,
       currentPage: ui.page,
       viewRect: viewRect(),
@@ -2208,7 +2229,7 @@
           { label: "Open…", shortcut: "Ctrl+O", action: openDialog },
           { label: "Open recent", submenu: recent },
           { separator: true },
-          docItem("Export pages as images…", () => { exportState = { progress: null, result: null, ac: null }; dialog = "export"; }),
+          docItem("Export pages as images…", () => void openExport()),
           docItem("Show in Explorer", () => active && showInExplorer(active.path)),
           { separator: true },
           { label: "Save", shortcut: "Ctrl+S", disabled: !pdfDoc || !active?.marks.dirty, action: () => void saveActive() },

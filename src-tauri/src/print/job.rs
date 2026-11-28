@@ -69,6 +69,9 @@ pub struct Item {
     /// For image documents: the file to embed (images are re-read from disk at compose).
     #[serde(default)]
     pub path: Option<String>,
+    /// The file's password, for the private reopen of a protected PDF (docs/review-full.md, 8).
+    #[serde(default)]
+    pub password: Option<String>,
     /// The source page's displayed size in points (after its /Rotate), as DocInfo reports.
     pub src_w: f64,
     pub src_h: f64,

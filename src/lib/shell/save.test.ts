@@ -165,3 +165,27 @@ describe("text that saves as \"?\" without the warning (review 19)", () => {
     expect(winAnsiWarning([{ op: "add", spec: { subtype: "FreeText", contents: "Door\tD01 \u2009 \u3000x" } }])).toBeNull();
   });
 });
+
+import { saveFirstQuestion } from "./save";
+import { jobItem } from "../print/model/job";
+import { pageRef } from "../print/sources";
+
+describe("Save first? before Print, Save as PDF and Export pages (review 8)", () => {
+  it("asks only when the tab in front has unsaved markups", () => {
+    expect(saveFirstQuestion(null, "print")).toBeNull();
+    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: false }, "print")).toBeNull();
+    const q = saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: true }, "print");
+    expect(q?.canSave).toBe(true);
+    expect(q?.message).toContain("A.pdf has unsaved markups");
+    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: true }, "export")?.message).toContain("exported pages");
+    // An image's markups can't be saved: say so, offering no Save.
+    expect(saveFirstQuestion({ title: "B.png", kind: "image", dirty: true }, "print")?.canSave).toBe(false);
+  });
+
+  it("gives a protected file's password to the job, for the composer's private reopen", () => {
+    const info = { kind: "pdf", sizes: [{ w: 100, h: 100 }] } as never;
+    const doc = { docId: 1, path: "C:/a.pdf", title: "a.pdf", info, password: "pw", scaleOf: () => null, scalePending: () => false };
+    expect(jobItem(pageRef(doc, 0), null, 0, 0, 1, 0).password).toBe("pw");
+    expect("password" in jobItem(pageRef({ ...doc, password: null }, 0), null, 0, 0, 1, 0)).toBe(false);
+  });
+});

@@ -207,3 +207,17 @@ export function stampTexts(markups: readonly Markup[]): string[] {
   }
   return out;
 }
+
+/**
+ * Before Print, Save as PDF or Export pages: what to ask when the tab in front has unsaved
+ * markups, which composition and export can't see (they read the file as saved). Null when
+ * there's nothing to ask. `canSave`: whether Save is offered (markups on an image can't be
+ * saved yet). docs/review-full.md, 8; Matt, 28 November: ask, and making unsaved markups print
+ * is for 0.3.0.
+ */
+export function saveFirstQuestion(t: { title: string; kind: "pdf" | "image" | null; dirty: boolean } | null, action: "print" | "export"): { message: string; canSave: boolean } | null {
+  if (!t?.dirty) return null;
+  const what = action === "print" ? "the print" : "the exported pages";
+  if (t.kind !== "pdf") return { message: `Markups on an image can't be saved yet, so they won't be in ${what}.`, canSave: false };
+  return { message: `${t.title} has unsaved markups. Only saved markups are in ${what}. Save first?`, canSave: true };
+}

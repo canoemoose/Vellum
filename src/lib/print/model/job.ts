@@ -10,6 +10,8 @@ export interface PageRef {
   page: number;
   /** File on disk (the composer reopens PDFs privately and reads images from here). */
   path: string;
+  /** The file's password, if it needed one, for that private reopen. Never remembered. */
+  password?: string | null;
   kind: "pdf" | "image";
   /** File name, for labels and the stamp. */
   title: string;
@@ -24,6 +26,8 @@ export interface JobItem {
   docId: number;
   page: number;
   path: string;
+  /** The file's password, so the composer's private reopen (and its flattening) works on a protected file. */
+  password?: string;
   srcW: number;
   srcH: number;
   crop: Box | null;
@@ -62,7 +66,7 @@ export interface Job {
 }
 
 export function jobItem(ref: PageRef, crop: Box | null, x: number, y: number, scale: number, rotation: number): JobItem {
-  return { docId: ref.docId, page: ref.page, path: ref.path, srcW: ref.w, srcH: ref.h, crop, x, y, scale, rotation };
+  return { docId: ref.docId, page: ref.page, path: ref.path, ...(ref.password ? { password: ref.password } : {}), srcW: ref.w, srcH: ref.h, crop, x, y, scale, rotation };
 }
 
 /** Four lines tracing a box (page borders). */

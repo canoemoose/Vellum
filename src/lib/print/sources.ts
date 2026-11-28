@@ -13,6 +13,7 @@ export function pageRef(doc: PrintDoc, page: number): PageRef {
     docId: doc.docId,
     page,
     path: doc.path,
+    ...(doc.password ? { password: doc.password } : {}),
     kind: doc.info.kind,
     title: doc.title,
     w: s.w,
