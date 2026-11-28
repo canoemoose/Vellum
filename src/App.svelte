@@ -25,7 +25,7 @@
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
-  import { type FileInfo, type Stamp, copyName, recoveryKey, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
+  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
@@ -1340,6 +1340,12 @@
     return !warning || (await ask("Some characters won't show in other apps", warning, ["Save anyway", "Cancel"])) === "Save anyway";
   }
 
+  /** A markup that would be written with a number that isn't finite: refuse the save, naming it (save.ts nonFiniteMarkup). */
+  function refuseNonFinite(t: Tab) {
+    const why = nonFiniteMarkup(t.marks.markups.filter((m) => t.marks.changed(m)));
+    if (why) throw new Error(why);
+  }
+
   async function writeSave(t: Tab, v: Viewer, expect: boolean, agreed = false): Promise<boolean> {
     saving++;
     try {
@@ -1354,6 +1360,7 @@
     if (t.marks.reading) await t.marks.reading;
     // What this save writes: edits made while it's under way are not in it and stay unsaved.
     const written = t.marks.markups;
+    refuseNonFinite(t);
     const changes = saveChanges(t, pendingBake.get(t));
     if (!agreed && !(await agreeToWinAnsi(changes))) return false;
     let p: Prepared;
@@ -1473,6 +1480,7 @@
     try {
       if (t.marks.reading) await t.marks.reading; // Existing annotations
       await ensureFrames(t, v.doc.docId);
+      refuseNonFinite(t);
       const changes = saveChanges(t, bake);
       if (!(await agreeToWinAnsi(changes))) return false;
       const p = await invoke<Prepared>("annot_prepare", { path: t.path, password: t.password, changes, target: dest, expect: null });

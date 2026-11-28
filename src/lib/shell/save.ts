@@ -2,6 +2,8 @@
 // docs/editing-scope.md ("Decisions made", 14 November 2026).
 
 import { outsideWinAnsi } from "../markup/fonts";
+import type { Markup } from "../markup/base";
+import { kindOf } from "../markup/kinds";
 
 /** What annot_inspect reports about a file (src-tauri/src/annot/writer.rs, FileInfo). */
 export interface FileInfo {
@@ -160,4 +162,29 @@ export function winAnsiWarning(changes: readonly { op: string; spec?: { subtype:
   if (!chars.length) return null;
   const shown = chars.slice(0, 5).join(" ") + (chars.length > 5 ? " …" : "");
   return `Other PDF apps will show ${shown} as "?" in your markups. Vellum goes on showing ${chars.length > 1 ? "them" : "it"} as typed.`;
+}
+
+/** Whether `v` holds a number that isn't finite (NaN or infinite), anywhere inside it. */
+function holdsNonFinite(v: unknown): boolean {
+  if (typeof v === "number") return !Number.isFinite(v);
+  if (Array.isArray(v)) return v.some(holdsNonFinite);
+  if (v && typeof v === "object") return Object.values(v).some(holdsNonFinite);
+  return false;
+}
+
+/**
+ * Before a save: a markup with a number that isn't finite can't be written. The reason, naming
+ * it, so the save is refused clearly instead of failing obscurely on the way to the file; null
+ * when every one is fine (docs/review-full.md, 7).
+ */
+export function nonFiniteMarkup(markups: readonly Markup[]): string | null {
+  const bad = markups.find((m) => holdsNonFinite(m));
+  if (!bad) return null;
+  let name: string;
+  try {
+    name = kindOf(bad.kind).label.toLowerCase();
+  } catch {
+    name = "markup";
+  }
+  return `A ${name} markup on page ${bad.page + 1} has a size or position that isn't a number, so it can't be saved. Undo the change that made it, or delete it, then save again.`;
 }

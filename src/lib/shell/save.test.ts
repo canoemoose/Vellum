@@ -113,3 +113,32 @@ describe("text other PDF apps can't show (review 0.2.0, 12)", () => {
     expect(winAnsiWarning([add("FreeText", "αβγδεζ")])).toContain("α β γ δ ε …");
   });
 });
+
+import { nonFiniteMarkup } from "./save";
+import { kindOf } from "../markup/kinds";
+import type { Markup } from "../markup/base";
+
+describe("a dot Shift-resized, and a markup that isn't numbers (review 7)", () => {
+  const meta = { author: "T", created: "2026-11-28T00:00:00Z", modified: "2026-11-28T00:00:00Z" };
+  const dot = (kind: "ink" | "highlighter") =>
+    ({ id: "d", page: 2, kind, strokes: [[[100, 100]]], style: kindOf(kind).defaultStyle(), meta }) as unknown as Markup;
+
+  for (const kind of ["ink", "highlighter"] as const) {
+    it(`a one-point ${kind} stroke Shift-dragged by a corner keeps every point finite`, () => {
+      const def = kindOf(kind) as unknown as { dragHandle: (m: Markup, h: string, p: [number, number], c: boolean, min: number) => Markup };
+      for (const h of ["se", "nw", "ne", "sw"]) {
+        const m = def.dragHandle(dot(kind), h, [140, 130], true, 1) as unknown as { strokes: number[][][] };
+        expect(m.strokes.flat(2).every(Number.isFinite)).toBe(true);
+      }
+    });
+  }
+
+  it("refuses a markup holding NaN at save, by name and page", () => {
+    const bad = { ...dot("ink"), strokes: [[[NaN, 100]]] } as unknown as Markup;
+    expect(nonFiniteMarkup([dot("ink")])).toBeNull();
+    const why = nonFiniteMarkup([dot("ink"), bad]);
+    expect(why).toContain("pen markup on page 3");
+    expect(why).toContain("isn't a number");
+    expect(nonFiniteMarkup([{ ...dot("ink"), strokes: [[[Infinity, 1]]] } as unknown as Markup])).not.toBeNull();
+  });
+});

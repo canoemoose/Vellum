@@ -129,7 +129,10 @@ export function dragBox(old: Rect, h: HandleId, p: Pt, constrain: boolean, minSi
   if (h.includes("e")) x1 = p[0];
   if (h.includes("n")) y0 = p[1];
   if (h.includes("s")) y1 = p[1];
-  if (constrain && h.length === 2) {
+  // A box with no width or no height has no proportions to keep (a one-point pen stroke): it
+  // resizes freely, as dividing by its size made every point NaN (docs/review-full.md, 7).
+  const flat = !(old[2] - old[0] > 1e-6) || !(old[3] - old[1] > 1e-6);
+  if (constrain && h.length === 2 && !flat) {
     // Keep the aspect ratio from the opposite corner.
     const ax = h.includes("w") ? old[2] : old[0];
     const ay = h.includes("n") ? old[3] : old[1];
@@ -143,7 +146,8 @@ export function dragBox(old: Rect, h: HandleId, p: Pt, constrain: boolean, minSi
   let r = normRect([x0, y0, x1, y1]);
   if (r[2] - r[0] < minSize) r = [r[0], r[1], r[0] + minSize, r[3]];
   if (r[3] - r[1] < minSize) r = [r[0], r[1], r[2], r[1] + minSize];
-  return r;
+  // Never a rectangle that isn't numbers: the box as it was rather than NaN or infinite.
+  return r.every(Number.isFinite) ? r : normRect(old);
 }
 
 /** Points mapped from box `from` into box `to` (a shape scaled by its box's grips). */
