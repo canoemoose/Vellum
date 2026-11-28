@@ -78,6 +78,18 @@ export function pageScaleStatus(
   }
 }
 
+/**
+ * Whether Calibrate starts on "This page only": when any page has a scale of its own, set for
+ * it or read from its own title block (page 1's is the document's, so it doesn't count).
+ * Calibrating "every page" there would make the ratio the document's hand-set scale, which
+ * beats every sheet's title block and wipes the pages' own. docs/review-full.md, 11.
+ */
+export function calibratePageOnly(pages: PageOverrides | undefined, detected: DetectedPages | undefined, numPages: number): boolean {
+  if (numPages < 2) return false;
+  if (Object.keys(pages ?? {}).length) return true;
+  return Object.entries(detected ?? {}).some(([k, d]) => Number(k) > 0 && typeof d === "number");
+}
+
 /** Overrides with one page's set (or, with null, removed). */
 export function withPageScale(pages: PageOverrides | undefined, page: number, s: DocScale | null): PageOverrides {
   const out: PageOverrides = { ...(pages ?? {}) };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  fromRemembered, pageScaleStatus, pageScaleText, rememberPages, resolvePageScale, revaluedText, sanitiseRememberedPages, scaleForPage, toRemembered,
+  calibratePageOnly, fromRemembered, pageScaleStatus, pageScaleText, rememberPages, resolvePageScale, revaluedText, sanitiseRememberedPages, scaleForPage, toRemembered,
   withPageScale,
 } from "./pageScale";
 
@@ -89,5 +89,21 @@ describe("each page's own title block", () => {
     expect(pageScaleStatus(null, {}, 3, "metric", detected)).toEqual({ text: "Scale not set", warn: true });
     // A page's own title block still counts when page 1 states nothing.
     expect(scaleForPage(null, {}, 1, detected)?.ratio).toBe(2500);
+  });
+});
+
+describe("Calibrate's starting choice (review 11)", () => {
+  it("starts on This page only when any page has a scale of its own", () => {
+    // A set whose sheets have their own title-block scales.
+    expect(calibratePageOnly({}, { 0: 500, 1: 100, 2: null }, 4)).toBe(true);
+    // A page set by hand.
+    expect(calibratePageOnly({ 3: { ratio: 20, source: "manual" } }, { 0: 500 }, 4)).toBe(true);
+  });
+  it("starts on Every page otherwise", () => {
+    // Only page 1's title block (the document's), the others reading none or not yet read.
+    expect(calibratePageOnly({}, { 0: 500, 1: null }, 4)).toBe(false);
+    expect(calibratePageOnly({}, undefined, 4)).toBe(false);
+    // A single sheet: there's no choice to make.
+    expect(calibratePageOnly({ 0: { ratio: 20, source: "manual" } }, { 0: 50 }, 1)).toBe(false);
   });
 });

@@ -52,7 +52,7 @@
   import { type Measurement, hasEnds, relook } from "./lib/markup/measurements";
   import { type DimensionLook, setDimensionLook } from "./lib/markup/dimension";
   import { calibratePaperMm } from "./lib/markup/kinds/measureCalibrate";
-  import { type DetectedPages, type PageOverrides, fromRemembered, pageScaleStatus, rememberPages, resolvePageScale, revaluedText, scaleForPage, withPageScale } from "./lib/shell/pageScale";
+  import { type DetectedPages, type PageOverrides, calibratePageOnly, fromRemembered, pageScaleStatus, rememberPages, resolvePageScale, revaluedText, scaleForPage, withPageScale } from "./lib/shell/pageScale";
 
   // Stamps
   import SignaturesDialog, { type SignaturesView } from "./lib/components/signature/SignaturesDialog.svelte";
@@ -2998,6 +2998,7 @@
       {#if calib && active?.info && calib.tabId === active.id}
         <CalibrateDialog
           paperMm={calib.paperMm} page={calib.page + 1} numPages={active.info.numPages} current={pageMeasure(active, calib.page).ratio}
+          startPageOnly={calibratePageOnly(pagesOf(active), titleBlocks(active), active.info.numPages)}
           onApply={applyCalibration} onClose={calibrationDone} units={settings.units}
         />
       {/if}

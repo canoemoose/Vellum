@@ -14,16 +14,19 @@
     numPages: number;
     /** The scale in force on that page, if any (shown for comparison). */
     current: number | null;
+    /** Start on "This page only" (pageScale.ts calibratePageOnly). */
+    startPageOnly?: boolean;
     onApply: (ratio: number, pageOnly: boolean) => void;
     onClose: () => void;
     /** View > Units (stage 5 [A9]): imperial suggests feet and inches and writes the scale 1/4" = 1'-0". */
     units?: "metric" | "imperial";
   }
-  let { paperMm, page, numPages, current, onApply, onClose, units = "metric" }: Props = $props();
+  let { paperMm, page, numPages, current, startPageOnly = false, onApply, onClose, units = "metric" }: Props = $props();
   const imperial = $derived(units === "imperial");
 
   let text = $state("");
-  let pageOnly = $state(false);
+  // svelte-ignore state_referenced_locally
+  let pageOnly = $state(startPageOnly);
   const real = $derived(parseDistance(text));
   const ratio = $derived(real === null ? null : calibrate(real, paperMm));
 
