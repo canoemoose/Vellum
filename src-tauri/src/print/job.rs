@@ -281,10 +281,25 @@ pub struct Paper {
 pub const MM_PER_PT: f64 = 25.4 / 72.0;
 
 /// The printer paper for a sheet of w x h millimetres: (paper id, landscape). Matches within
-/// 2 mm either way round; the first match in the driver's order wins.
-pub fn match_paper(papers: &[Paper], w_mm: f64, h_mm: f64) -> Option<(i16, bool)> {
+/// 2 mm either way round. The paper chosen (`preferred`) wins whenever its size matches: a
+/// driver often lists two of one size ("A3" and "A3 (borderless)", a roll and a sheet), and
+/// the first in its order has other margins or another tray (docs/review-full.md, 14).
+/// Otherwise the first match in the driver's order.
+pub fn match_paper(papers: &[Paper], w_mm: f64, h_mm: f64, preferred: Option<i16>) -> Option<(i16, bool)> {
     const TOL: f64 = 2.0;
     let near = |a: f64, b: f64| (a - b).abs() <= TOL;
+    let fits = |p: &Paper| {
+        if near(p.w, w_mm) && near(p.h, h_mm) {
+            Some((p.id, false))
+        } else if near(p.w, h_mm) && near(p.h, w_mm) {
+            Some((p.id, true))
+        } else {
+            None
+        }
+    };
+    if let Some(m) = preferred.and_then(|id| papers.iter().find(|p| p.id == id)).and_then(fits) {
+        return Some(m);
+    }
     papers.iter().find_map(|p| {
         if near(p.w, w_mm) && near(p.h, h_mm) {
             Some((p.id, false))

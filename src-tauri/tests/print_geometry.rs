@@ -136,11 +136,28 @@ fn matches_paper_either_way_round() {
         Paper { id: 8, name: "A3".into(), w: 297.0, h: 420.0 },
         Paper { id: 1, name: "Letter".into(), w: 215.9, h: 279.4 },
     ];
-    assert_eq!(match_paper(&papers, 210.0, 297.0), Some((9, false)));
-    assert_eq!(match_paper(&papers, 420.0, 297.0), Some((8, true)));
-    assert_eq!(match_paper(&papers, 296.0, 421.5), Some((8, false)));
-    assert_eq!(match_paper(&papers, 279.4, 215.9), Some((1, true)));
-    assert_eq!(match_paper(&papers, 594.0, 841.0), None);
+    assert_eq!(match_paper(&papers, 210.0, 297.0, None), Some((9, false)));
+    assert_eq!(match_paper(&papers, 420.0, 297.0, None), Some((8, true)));
+    assert_eq!(match_paper(&papers, 296.0, 421.5, None), Some((8, false)));
+    assert_eq!(match_paper(&papers, 279.4, 215.9, None), Some((1, true)));
+    assert_eq!(match_paper(&papers, 594.0, 841.0, None), None);
+}
+
+/// docs/review-full.md, 14: the paper chosen is used whenever its size matches the sheet.
+#[test]
+fn the_chosen_paper_wins_over_another_of_the_same_size() {
+    let papers = vec![
+        Paper { id: 8, name: "A3".into(), w: 297.0, h: 420.0 },
+        Paper { id: 300, name: "A3 (borderless)".into(), w: 297.0, h: 420.0 },
+        Paper { id: 9, name: "A4".into(), w: 210.0, h: 297.0 },
+    ];
+    assert_eq!(match_paper(&papers, 297.0, 420.0, Some(300)), Some((300, false)));
+    assert_eq!(match_paper(&papers, 420.0, 297.0, Some(300)), Some((300, true)));
+    // No choice, or a choice of another size: the first match, as before.
+    assert_eq!(match_paper(&papers, 297.0, 420.0, None), Some((8, false)));
+    assert_eq!(match_paper(&papers, 297.0, 420.0, Some(9)), Some((8, false)));
+    // A choice the driver doesn't list: the first match.
+    assert_eq!(match_paper(&papers, 297.0, 420.0, Some(1234)), Some((8, false)));
 }
 
 #[test]

@@ -485,7 +485,7 @@ pub fn send(
     };
 
     let paper_for = |w: f64, h: f64| -> (Option<i16>, bool) {
-        match job::match_paper(&caps.papers, w * job::MM_PER_PT, h * job::MM_PER_PT) {
+        match job::match_paper(&caps.papers, w * job::MM_PER_PT, h * job::MM_PER_PT, o.paper) {
             Some((id, land)) => (Some(id), land),
             None => (o.paper.or(caps.default_paper), w > h),
         }
