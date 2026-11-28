@@ -304,7 +304,7 @@ export const formatScale = (ratio: number, system: UnitSystem = "metric"): strin
  * ("4,200", "1,000", "12,500,000"), as the title-block reader (scale.rs) reads it; any other
  * comma is a decimal point ("4,2", "1,25"). docs/review-full.md, 10.
  */
-export const THOUSANDS = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+export const THOUSANDS = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/;
 export function typedNumber(s: string): number {
   return Number(THOUSANDS.test(s) ? s.replace(/,/g, "") : s.replace(",", "."));
 }
@@ -316,7 +316,7 @@ export function typedNumber(s: string): number {
  * if it isn't a positive distance.
  */
 export function parseDistance(s: string): number | null {
-  const m = /^\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|[.,]\d+)\s*(mm|cm|m|km)?\s*$/i.exec(s);
+  const m = /^\s*([1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|[.,]\d+)\s*(mm|cm|m|km)?\s*$/i.exec(s);
   let mm: number;
   if (m) {
     const v = typedNumber(m[1]);

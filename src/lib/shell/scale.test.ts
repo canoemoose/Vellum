@@ -70,6 +70,7 @@ describe("parseScaleInput", () => {
     expect(parseScaleInput("1,250")).toBe(1250);
     expect(parseScaleInput("1:12,5")).toBe(12.5);
     expect(parseScaleInput("1:1,25")).toBe(1.25);
+    expect(parseScaleInput("1:0,500")).toBeNull(); // 1:0.5, out of range: not 1:500
   });
   it("rejects nonsense and out-of-range values", () => {
     expect(parseScaleInput("")).toBeNull();

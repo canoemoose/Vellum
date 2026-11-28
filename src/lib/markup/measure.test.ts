@@ -206,6 +206,8 @@ describe("calibration", () => {
     expect(parseDistance("4,2 m")).toBe(4200);
     expect(parseDistance("1,25")).toBe(1.25);
     expect(parseDistance("1,25 m")).toBe(1250);
+    // A leading zero is a decimal, never thousands (found by the 0.2.1 review).
+    expect(parseDistance("0,250 m")).toBe(250);
   });
 
   it("makes the scale real over paper", () => {

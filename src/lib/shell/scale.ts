@@ -81,7 +81,7 @@ export function pickDetectedScale(cands: CandidateLike[], pageW: number, pageH: 
 export function parseScaleInput(s: string): number | null {
   const t = s.trim().replace(/\s+/g, "");
   // A comma before exactly three digits is thousands: "1:1,000" (docs/review-full.md, 10).
-  const m = /^(?:1[:/∶])?(\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?)$/.exec(t);
+  const m = /^(?:1[:/∶])?([1-9]\d{0,2}(?:,\d{3})+|\d+(?:[.,]\d+)?)$/.exec(t);
   const n = m ? typedNumber(m[1]) : s.includes("=") ? parseLengthScale(s) : null;
   if (n === null) return null;
   if (!Number.isFinite(n) || n < MIN_RATIO || n > MAX_RATIO) return null;
