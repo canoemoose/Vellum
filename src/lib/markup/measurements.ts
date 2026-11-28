@@ -124,10 +124,15 @@ export function drawingLine(m: Markup, segment: { from: [number, number]; to: [n
  * measure from `pageOf`, and how many changed value. The same list when none did, so nothing
  * is recorded for no change.
  */
-export function revalue(markups: Markup[], pages: Set<number> | null, pageOf: (page: number) => PageMeasure): { markups: Markup[]; changed: number } {
+export function revalue(
+  markups: Markup[],
+  pages: Set<number> | null,
+  pageOf: (page: number) => PageMeasure,
+  only?: (m: Markup) => boolean,
+): { markups: Markup[]; changed: number } {
   let changed = 0;
   const out = markups.map((m) => {
-    if (!isMeasurement(m) || (pages && !pages.has(m.page))) return m;
+    if (!isMeasurement(m) || (pages && !pages.has(m.page)) || (only && !only(m))) return m;
     const pm = pageOf(m.page);
     if (m.scale === pm.ratio && (m.userUnit ?? 1) === pm.userUnit) return m;
     // An angle doesn't change value with the scale, but it keeps its page's like the rest.
@@ -135,6 +140,50 @@ export function revalue(markups: Markup[], pages: Set<number> | null, pageOf: (p
     return { ...m, scale: pm.ratio, userUnit: pm.userUnit, meta: { ...m.meta, modified: new Date().toISOString() } };
   });
   return { markups: changed || out.some((m, i) => m !== markups[i]) ? out : markups, changed };
+}
+
+/**
+ * What the app remembers, per tab, to tell a scale changed in the session from one that only
+ * arrived (a title block read, a page no longer borrowing page 1's): see followScales.
+ */
+export interface ScaleWatch {
+  /** The hand-set part of the scales (document, per page, cleared) at the last pass. */
+  userSig?: string;
+  /** Each page that had measurements at the last pass, with its ratio then. */
+  ratios: Map<number, number | null>;
+  /** Measurements from the file that follow their page from now on: a scale was changed under them. */
+  released: Set<string>;
+}
+
+export const newScaleWatch = (): ScaleWatch => ({ ratios: new Map(), released: new Set() });
+
+/**
+ * Measurements follow their page's scale, except those that came with the file: those keep the
+ * scale saved with them (Matt, 28 November: never re-valued on open, so opening a file can't
+ * change it) until a scale is changed by hand in this session under them. A change by hand is
+ * `userSig` differing from the last pass; the measurements it releases are those on pages whose
+ * ratio moved since then. Title blocks arriving, a page borrowing page 1's while its own is
+ * read, or a scale remembered on another machine and missing here, release nothing.
+ * docs/review-full.md, 1. `watch` is updated in place.
+ */
+export function followScales(
+  markups: Markup[],
+  watch: ScaleWatch,
+  userSig: string,
+  pageOf: (page: number) => PageMeasure,
+  cameWithFile: (id: string) => boolean,
+): { markups: Markup[]; changed: number } {
+  const ratios = new Map<number, number | null>();
+  for (const m of markups) if (isMeasurement(m) && !ratios.has(m.page)) ratios.set(m.page, pageOf(m.page).ratio);
+  if (watch.userSig !== undefined && watch.userSig !== userSig) {
+    for (const m of markups) {
+      if (!isMeasurement(m) || !watch.ratios.has(m.page)) continue;
+      if (watch.ratios.get(m.page) !== ratios.get(m.page)) watch.released.add(m.id);
+    }
+  }
+  watch.userSig = userSig;
+  for (const [p, r] of ratios) watch.ratios.set(p, r);
+  return revalue(markups, null, pageOf, (m) => !cameWithFile(m.id) || watch.released.has(m.id));
 }
 
 /**

@@ -47,7 +47,7 @@
   import CalibrateDialog from "./lib/components/dialogs/CalibrateDialog.svelte";
   import Loupe from "./lib/components/Loupe.svelte";
   import { type MeasureFormat, type PageMeasure, setMeasureSource } from "./lib/markup/measure";
-  import { drawingLine, isMeasurement, measurementLine, resizeLabels, reformat, resolveAuto, revalue } from "./lib/markup/measurements";
+  import { type ScaleWatch, drawingLine, followScales, isMeasurement, measurementLine, newScaleWatch, resizeLabels, reformat, resolveAuto } from "./lib/markup/measurements";
   // Dimensions (stage 5)
   import { type Measurement, hasEnds, relook } from "./lib/markup/measurements";
   import { type DimensionLook, setDimensionLook } from "./lib/markup/dimension";
@@ -655,18 +655,26 @@
   /**
    * Measurements follow their page's scale: whenever it changes (or an undo brings back older
    * values), re-value them in place, with no undo step of their own, and say how many. Their
-   * units and decimals are each one's own (set from the bar, rule 7).
+   * units and decimals are each one's own (set from the bar, rule 7). Those that came with the
+   * file keep the scale saved with them until a scale is changed by hand under them
+   * (followScales; docs/review-full.md, 1): opening a file never changes it.
    */
   const scaleSeen = new Map<number, string>();
+  const scaleWatch = new Map<number, ScaleWatch>();
   $effect(() => {
     void markVersion;
     const t = active;
     const v = viewer;
     if (!t || t.status !== "open" || !v || !markupTool) return;
     const sig = JSON.stringify([t.scale?.ratio ?? null, settings.measure.pageScales[pathKey(t.path)] ?? null, userUnits[t.id] ?? null, titleBlocks(t) ?? null]);
+    // The hand-set part: what the settings remember for the file, so one remembered from an
+    // earlier session is there from the first pass and doesn't count as a change.
+    const userSig = JSON.stringify([settings.scales[pathKey(t.path)] ?? null, settings.measure.pageScales[pathKey(t.path)] ?? null, t.scaleCleared]);
     const units = settings.units; // Imperial (stage 5 [A9]): Auto follows View > Units
     untrack(() => {
-      const r = revalue(t.marks.markups, null, (p) => pageMeasure(t, p));
+      let watch = scaleWatch.get(t.id);
+      if (!watch) scaleWatch.set(t.id, (watch = newScaleWatch()));
+      const r = followScales(t.marks.markups, watch, userSig, (p) => pageMeasure(t, p), (id) => t.marks.cameWithFile.has(id));
       r.markups = resolveAuto(r.markups, units); // Imperial (stage 5 [A9])
       const before = scaleSeen.get(t.id);
       scaleSeen.set(t.id, sig);
@@ -1579,6 +1587,10 @@
         list = list.map((x, i) => ({ ...x, markup: ms[i] }));
       }
       if (!tabs.tabs.some((x) => x.marks === marks)) return; // closed meanwhile
+      // Auto units resolved to View > Units as they're read, so the file's copy is the same and
+      // a measurement doesn't count as changed for it (docs/review-full.md, 1).
+      const resolved = resolveAuto(list.map((x) => x.markup), settings.units);
+      list = list.map((x, i) => ({ ...x, markup: resolved[i] }));
       marks.adoptFile(list);
       if (active?.marks === marks) {
         liftNow();
