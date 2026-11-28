@@ -443,13 +443,16 @@ pub fn send(
         let driver_copies = copies <= caps.max_copies;
         let f = dm.fields_mut();
         f.dmCopies = if driver_copies { copies as i16 } else { 1 };
+        // Always 100%: a scale left in the driver's settings ("50% of normal size") would print
+        // a 1:100 sheet at 1:200 (docs/review-full.md, 15). Vellum sizes the sheet itself.
+        f.dmScale = 100;
         if o.tray_by_size {
             f.dmDefaultSource = DMBIN_AUTO as i16;
         } else if let Some(b) = o.bin {
             f.dmDefaultSource = b;
         }
         let d = dm.dm_mut();
-        d.dmFields |= DM_COPIES;
+        d.dmFields |= DM_COPIES | DM_SCALE;
         if o.tray_by_size || o.bin.is_some() {
             d.dmFields |= DM_DEFAULTSOURCE;
         }
