@@ -94,6 +94,140 @@ impl ImageInfo {
     }
 }
 
+// ---------- masks (docs/review-full.md, 18) ----------
+//
+// A swap puts a plain bitmap in place of the image (FPDFImageObj_SetBitmap), which drops the
+// image's own /SMask or /Mask: a masked raster underlay was drawn as an opaque block over the
+// linework. PDFium's API can't say whether an image has one (FPDFPageObj_HasTransparency asks
+// only about the graphics state), so the file's image dictionaries are read for it: those of
+// streams, which are never inside object streams, so they're plain in the file even when it is
+// compressed or encrypted. Images of a size some masked image has are never swapped.
+
+/// The sizes of the file's images that have a mask (/SMask, /Mask or /SMaskInData); `unknown`
+/// when a masked image's size couldn't be read (then nothing is swapped).
+#[derive(Default, Debug, PartialEq)]
+pub struct MaskedSizes {
+    pub sizes: std::collections::HashSet<(u32, u32)>,
+    pub unknown: bool,
+}
+
+impl MaskedSizes {
+    pub fn has(&self, w: u32, h: u32) -> bool {
+        self.unknown || self.sizes.contains(&(w, h))
+    }
+}
+
+/// The value after `/Key` in a dictionary's text, if it's a plain number.
+fn dict_number(dict: &[u8], key: &[u8]) -> Option<u32> {
+    let mut i = 0;
+    while let Some(k) = dict[i..].windows(key.len()).position(|w| w == key).map(|p| p + i) {
+        let after = k + key.len();
+        // A whole key: "/Width" not "/WidthX".
+        if dict.get(after).is_some_and(|c| c.is_ascii_alphanumeric()) {
+            i = after;
+            continue;
+        }
+        let rest = &dict[after..];
+        let start = rest.iter().position(|c| !c.is_ascii_whitespace())?;
+        let digits: Vec<u8> = rest[start..].iter().take_while(|c| c.is_ascii_digit()).copied().collect();
+        // "12 0 R" is a reference, not the number itself.
+        let tail = &rest[start + digits.len()..];
+        let tail = &tail[tail.iter().position(|c| !c.is_ascii_whitespace()).unwrap_or(tail.len())..];
+        if digits.is_empty() || (tail.first().is_some_and(u8::is_ascii_digit) && tail.windows(1).take(8).any(|w| w == b"R")) {
+            return None;
+        }
+        return std::str::from_utf8(&digits).ok()?.parse().ok();
+    }
+    None
+}
+
+/// Whether the dictionary's text has `key` as a whole key.
+fn dict_has(dict: &[u8], key: &[u8]) -> bool {
+    dict.windows(key.len()).enumerate().any(|(k, w)| w == key && !dict.get(k + key.len()).is_some_and(|c| c.is_ascii_alphanumeric()))
+}
+
+/// Read the image stream dictionaries in a PDF's bytes for masks. See MaskedSizes.
+pub fn masked_image_sizes(pdf: &[u8]) -> MaskedSizes {
+    let mut out = MaskedSizes::default();
+    let mut i = 0;
+    while let Some(p) = pdf[i..].windows(6).position(|w| w == b"stream").map(|p| p + i) {
+        i = p + 6;
+        // "endstream", or "stream" inside a word: not a stream's start.
+        if p >= 3 && &pdf[p - 3..p] == b"end" {
+            continue;
+        }
+        // The dictionary ends just before, with ">>".
+        let mut e = p;
+        while e > 0 && pdf[e - 1].is_ascii_whitespace() {
+            e -= 1;
+        }
+        if e < 2 || &pdf[e - 2..e] != b">>" {
+            continue;
+        }
+        // Walk back to its "<<", counting nested dictionaries (/DecodeParms << >>).
+        let mut depth = 0i32;
+        let mut k = e;
+        let mut start = None;
+        while k >= 2 {
+            if &pdf[k - 2..k] == b">>" {
+                depth += 1;
+                k -= 2;
+            } else if &pdf[k - 2..k] == b"<<" {
+                depth -= 1;
+                k -= 2;
+                if depth == 0 {
+                    start = Some(k);
+                    break;
+                }
+            } else {
+                k -= 1;
+            }
+            if e - k > 64 * 1024 {
+                break; // no dictionary is that long: give up on this one
+            }
+        }
+        let Some(s) = start else { continue };
+        let dict = &pdf[s..e];
+        let image = dict.windows(6).any(|w| w == b"/Image") && dict_has(dict, b"/Subtype");
+        if !image || dict_has(dict, b"/ImageMask") && !dict_has(dict, b"/SMask") && !dict_has(dict, b"/Mask") {
+            continue;
+        }
+        if dict_has(dict, b"/SMask") || dict_has(dict, b"/Mask") || dict_has(dict, b"/SMaskInData") {
+            match (dict_number(dict, b"/Width"), dict_number(dict, b"/Height")) {
+                (Some(w), Some(h)) => {
+                    out.sizes.insert((w, h));
+                }
+                _ => out.unknown = true,
+            }
+        }
+    }
+    out
+}
+
+/// The masked image sizes of a document, read once per file (and again if its size changes,
+/// as after a save).
+fn masked_sizes_for(reopen: &Reopen) -> Arc<MaskedSizes> {
+    static CACHE: OnceLock<Mutex<HashMap<(std::path::PathBuf, u64), Arc<MaskedSizes>>>> = OnceLock::new();
+    match reopen {
+        Reopen::Memory(m) => Arc::new(masked_image_sizes(m)),
+        Reopen::Path(p) => {
+            let len = std::fs::metadata(p).map(|m| m.len()).unwrap_or(0);
+            let key = (p.clone(), len);
+            let cache = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+            if let Some(m) = cache.lock().unwrap().get(&key) {
+                return m.clone();
+            }
+            let m = Arc::new(match std::fs::read(p) {
+                Ok(bytes) => masked_image_sizes(&bytes),
+                // Can't read it: swap nothing rather than risk dropping a mask.
+                Err(_) => MaskedSizes { unknown: true, ..Default::default() },
+            });
+            cache.lock().unwrap().insert(key, m.clone());
+            m
+        }
+    }
+}
+
 /// Whether swapping this image would pay off.
 pub fn worth_swapping(i: &ImageInfo) -> bool {
     if i.transparent || i.bpp <= 1 || i.w == 0 || i.h == 0 {
@@ -622,9 +756,20 @@ fn evict(b: &dyn PdfiumLibraryBindings, w: &mut Worker) {
 unsafe fn build(b: &dyn PdfiumLibraryBindings, reopen: &Reopen, password: Option<&str>, index: usize, original: FPDF_PAGE) -> Option<Swapped> {
     unsafe {
         let images = image_infos(b, original);
-        let infos: Vec<ImageInfo> = images.iter().map(|(_, i)| i.clone()).collect();
+        let mut infos: Vec<ImageInfo> = images.iter().map(|(_, i)| i.clone()).collect();
+        if pick_swaps(&infos).is_empty() {
+            return None;
+        }
+        // A masked image is never swapped: the swap would drop its mask (see MaskedSizes).
+        let masked = masked_sizes_for(reopen);
+        for i in infos.iter_mut() {
+            if masked.has(i.w, i.h) {
+                i.transparent = true;
+            }
+        }
         let picks = pick_swaps(&infos);
         if picks.is_empty() {
+            eprintln!("[swap] page {}: the images worth swapping have masks, not swapped", index + 1);
             return None;
         }
         let t0 = std::time::Instant::now();

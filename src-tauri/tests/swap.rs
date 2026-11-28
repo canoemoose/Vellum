@@ -455,3 +455,81 @@ fn an_annotation_hidden_in_pdfium_is_hidden_on_a_swapped_page_too() {
     docs().hide_annots(pdfium(), doc, 0, vec!["h".into()], vec![], true).unwrap();
     assert!(!dark(doc), "an annotation hidden before the first render is drawn on the swapped page");
 }
+
+// ---------- masks (docs/review-full.md, 18) ----------
+
+/// One page drawing a JPEG with a lookup-table profile (so it's swapped) that carries a mask:
+/// `mask` is the /SMask or /Mask entry's object, as (dictionary, data).
+fn make_masked(w: u32, h: u32, pw: f64, ph: f64, key: &str, mask: (String, Vec<u8>)) -> Vec<u8> {
+    let stream = |dict: String, data: &[u8]| {
+        let mut o = format!("<<{dict}/Length {}>>\nstream\n", data.len()).into_bytes();
+        o.extend_from_slice(data);
+        o.extend_from_slice(b"\nendstream");
+        o
+    };
+    let objs: Vec<Vec<u8>> = vec![
+        b"<</Type/Catalog/Pages 2 0 R>>".to_vec(),
+        b"<</Type/Pages/Kids[7 0 R]/Count 1>>".to_vec(),
+        stream(format!("/Type/XObject/Subtype/Image/Width {w}/Height {h}/ColorSpace[/ICCBased 4 0 R]/BitsPerComponent 8/Filter/DCTDecode/{key} 5 0 R"), &jpeg(&quadrants(w, h), w, h)),
+        stream("/N 3".into(), &lut_profile()),
+        stream(mask.0, &mask.1),
+        stream(String::new(), format!("q {pw} 0 0 {ph} 0 0 cm /Im0 Do Q\n").as_bytes()),
+        format!("<</Type/Page/Parent 2 0 R/MediaBox[0 0 {pw} {ph}]/Resources<</XObject<</Im0 3 0 R>>>>/Contents 6 0 R>>").into_bytes(),
+    ];
+    let mut out = b"%PDF-1.7\n%\xE2\xE3\xCF\xD3\n".to_vec();
+    let mut offs = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offs.push(out.len());
+        out.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+        out.extend_from_slice(o);
+        out.extend_from_slice(b"\nendobj\n");
+    }
+    let x = out.len();
+    out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+    for o in offs {
+        out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(format!("trailer\n<</Size {}/Root 1 0 R>>\nstartxref\n{x}\n%%EOF\n", objs.len() + 1).as_bytes());
+    out
+}
+
+/// docs/review-full.md, 18: an image with a soft mask (/SMask) or a mask (/Mask) is drawn
+/// through its mask on a swapped page too, never as an opaque block over the linework. Both
+/// masks here hide the whole image, so the page must stay white.
+#[test]
+fn a_masked_image_keeps_its_mask() {
+    let (w, h) = (1000, 600);
+    let (pw, ph) = (500.0, 300.0);
+    // A soft mask of all zeros (fully transparent), as a grey JPEG.
+    let black: Vec<u8> = vec![0; (w * h) as usize];
+    let mut smask = Vec::new();
+    JpegEncoder::new_with_quality(&mut smask, 95).write_image(&black, w, h, image::ExtendedColorType::L8).unwrap();
+    let soft = (format!("/Type/XObject/Subtype/Image/Width {w}/Height {h}/ColorSpace/DeviceGray/BitsPerComponent 8/Filter/DCTDecode"), smask);
+    // A stencil mask of all ones (every sample masked out).
+    let stencil = (format!("/Type/XObject/Subtype/Image/Width {w}/Height {h}/ImageMask true/BitsPerComponent 1"), vec![0xffu8; (w.div_ceil(8) * h) as usize]);
+    for (key, mask, tag) in [("SMask", soft, "swap-smask"), ("Mask", stencil, "swap-mask")] {
+        let (doc, _) = open_fixture(tag, &make_masked(w, h, pw, ph, key, mask));
+        // (Not checked by the swap counters: other tests swap at the same time.)
+        let buf = pdfium().render(doc, RegionArgs { id: 0, page: 0, rs: 1.0, x: 0, y: 0, w: pw as i32, h: ph as i32 }).unwrap().unwrap();
+        for (x, y) in [(125, 75), (375, 75), (125, 225), (375, 225)] {
+            assert_close(rgb_at(&buf, pw as i64, x, y), [255, 255, 255], 8, &format!("/{key}: the masked image is hidden at {x},{y}"));
+        }
+    }
+}
+
+#[test]
+fn finds_masked_images_in_the_file() {
+    let soft = make_masked(1000, 600, 500.0, 300.0, "SMask", ("/Type/XObject/Subtype/Image/Width 1000/Height 600/ColorSpace/DeviceGray/BitsPerComponent 8".into(), vec![0; 600_000]));
+    let m = masked_image_sizes(&soft);
+    assert!(m.has(1000, 600) && !m.unknown, "the image with the soft mask, by its size");
+    assert!(!m.has(999, 600));
+    // The plain images of the other tests have none.
+    let plain = make(&[Pg { w: 1000, h: 600, data: jpeg(&quadrants(1000, 600), 1000, 600), filter: "/Filter/DCTDecode", colour: "/DeviceRGB", icc: None, in_form: false }], 500.0, 300.0);
+    assert_eq!(masked_image_sizes(&plain), MaskedSizes::default());
+    // A size given by reference can't be read: then nothing is swapped.
+    let by_ref = b"1 0 obj\n<</Type/XObject/Subtype/Image/Width 7 0 R/Height 600/SMask 5 0 R/Length 1>>\nstream\nx\nendstream\nendobj".to_vec();
+    assert!(masked_image_sizes(&by_ref).unknown);
+    // Nested dictionaries before the mask key are walked over.
+    let nested = b"<</Subtype/Image/DecodeParms<</Columns 4>>/Width 40/Height 30/Mask[0 10]/Length 1>>stream\nx\nendstream".to_vec();
+    assert!(masked_image_sizes(&nested).has(40, 30));
+}
