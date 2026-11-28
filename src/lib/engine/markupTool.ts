@@ -699,7 +699,12 @@ export class MarkupTool {
         {
           // Only what may change moves. Dragging one the lock keeps asks to unlock instead
           // (brief, 2): the drag ends there, and the markup stays selected.
-          const ids = [...this.changeable()];
+          // Nor what can't move (a text markup stays on its text): it isn't lifted or touched
+          // (docs/review-full.md, 20).
+          const ids = [...this.changeable()].filter((id) => {
+            const m = this.doc!.byId(id);
+            return !!m && moveBy(m, 1, 1) !== m;
+          });
           const held = this.doc!.byId(g.id);
           if (held && this.isLocked(held)) {
             this.gesture = null;
@@ -749,10 +754,20 @@ export class MarkupTool {
         break; // a click on a markup: it's selected
       case "move":
       case "handle": {
+        // A press and release on a grip that never moved changes nothing (docs/review-full.md, 20).
+        if (g.kind === "handle" && !g.lifted) break;
         const final = this.markups;
-        this.doc.history.replace(rebase(g.before, final));
-        const changed = g.kind === "move" ? new Set(g.ids) : new Set([g.id]);
-        this.commit(final.map((m) => (changed.has(m.id) ? touch(settle(m)) : m)));
+        const base = rebase(g.before, final);
+        this.doc.history.replace(base);
+        // Only the markups that moved are touched; the rest stay exactly as they were.
+        const was = new Map(base.map((m) => [m.id, m]));
+        const ids = g.kind === "move" ? new Set(g.ids) : new Set([g.id]);
+        const moved = (m: Markup) => {
+          const b = was.get(m.id);
+          return !b || (b !== m && JSON.stringify(b) !== JSON.stringify(m));
+        };
+        if (!final.some((m) => ids.has(m.id) && moved(m))) break;
+        this.commit(final.map((m) => (!ids.has(m.id) ? m : moved(m) ? touch(settle(m)) : (was.get(m.id) ?? m))));
         break;
       }
       case "marquee": {

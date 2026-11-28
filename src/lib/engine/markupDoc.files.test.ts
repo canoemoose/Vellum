@@ -499,6 +499,35 @@ describe("the file's annotations read in mid-edit (review 0.2.0, 3)", () => {
   });
 });
 
+describe("unlocked, only what changed is touched (review 20)", () => {
+  it("a press and release on a grip, without moving, changes nothing and lifts nothing", async () => {
+    const { doc, t, v, lifted } = await setup();
+    doc.unlocked = true;
+    doc.adoptFile(read([annot(rect("theirs", "Pat"), 0, false)]));
+    click(t, v, [125, 100]);
+    expect([...doc.selection]).toEqual(["theirs"]);
+    click(t, v, [150, 150]); // its corner grip
+    expect(doc.changed(doc.byId("theirs")!)).toBe(false);
+    expect(doc.toLift()).toEqual([]);
+    expect(lifted).toEqual([]);
+    expect(doc.history.canUndo).toBe(false);
+    expect(doc.dirty).toBe(false);
+  });
+
+  it("a drag touches only the markups that moved: a text markup in the selection stays as it came", async () => {
+    const { doc, t, v, lifted } = await setup();
+    doc.unlocked = true;
+    const hl = { id: "hl", page: 0, kind: "textmark", variant: "highlight", quads: [[[300, 300], [400, 300], [300, 310], [400, 310]]], text: "x", style: defaultStyle("textmark"), meta: meta("Pat") } as Markup;
+    doc.adoptFile(read([annot(rect("theirs", "Pat"), 0, false), annot(hl, 1)]));
+    t.select(["theirs", "hl"]);
+    drag(t, v, [100, 112], [120, 132]); // its left edge, between grips
+    expect(doc.changed(doc.byId("theirs")!)).toBe(true);
+    expect(doc.changed(doc.byId("hl")!)).toBe(false);
+    expect(lifted).toEqual([["theirs"]]);
+    expect(doc.changes().map((c) => ("spec" in c ? c.spec.nm : c.nm))).toEqual(["theirs"]);
+  });
+});
+
 describe("phase 7a leftovers", () => {
   it("doesn't copy text markups, and nudging one records no undo step", async () => {
     const { doc, t } = await setup();
