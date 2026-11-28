@@ -551,4 +551,31 @@ describe("reopen (review 0.2.0, 11)", () => {
     expect(e2).not.toBeInstanceOf(ReopenFailed);
     expect(String(e2)).toContain("in_use");
   });
+
+  it("says so when it was overtaken, and leaves the document now shown alone (review 4)", async () => {
+    const { v, r } = await openViewer([{ w: 600, h: 400 }]);
+    expect(await v.reopen(async () => {})).toBe(true);
+    // Another tab's file is opened while the save's commit runs.
+    const got = await v.reopen(async () => {
+      await v.open("other.pdf", undefined, r);
+    });
+    expect(got).toBe(false);
+    expect(v.currentPath).toBe("other.pdf");
+    expect(v.doc).not.toBeNull();
+    // The same when the reopen fails after the switch: no error lands on the other document.
+    const { v: v2, r: r2 } = await openViewer([{ w: 600, h: 400 }]);
+    const open = r2.open.bind(r2);
+    let failNext = false;
+    r2.open = async () => {
+      if (failNext) throw new Error("[open_failed] gone");
+      return open();
+    };
+    const got2 = await v2.reopen(async () => {
+      await v2.open("other.pdf", undefined, r2);
+      failNext = true;
+    });
+    expect(got2).toBe(false);
+    expect(v2.currentPath).toBe("other.pdf");
+    expect(v2.doc).not.toBeNull();
+  });
 });

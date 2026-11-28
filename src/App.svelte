@@ -27,6 +27,8 @@
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
   import { type FileInfo, type Stamp, copyName, recoveryKey, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
+  import { Arrivals } from "./lib/shell/arrivals";
+  import { settleTab as settleTabWith } from "./lib/shell/settle";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
   import EditLock from "./lib/components/EditLock.svelte"; // Existing annotations
   import type { Dock } from "./lib/shell/dock";
@@ -182,6 +184,10 @@
   let contextMenu = $state<{ items: MenuItem[]; x: number; y: number } | null>(null);
   let marquee = $state<((r: PageRect | null) => void) | null>(null);
   let printOpen = $state(false);
+  /** Saves being written (writeSave): files arriving wait for them. */
+  let saving = $state(0);
+  /** A save's reopen of the file in front, while it runs: tab switches wait for it. */
+  let reopening: Promise<void> | null = null;
   let printContext = $state.raw<PrintContext | null>(null);
   let exportState = $state<{ progress: { done: number; total: number } | null; result: string | null; ac: AbortController | null }>({
     progress: null,
@@ -1335,6 +1341,15 @@
   }
 
   async function writeSave(t: Tab, v: Viewer, expect: boolean, agreed = false): Promise<boolean> {
+    saving++;
+    try {
+      return await writeSaveNow(t, v, expect, agreed);
+    } finally {
+      saving--;
+    }
+  }
+
+  async function writeSaveNow(t: Tab, v: Viewer, expect: boolean, agreed: boolean): Promise<boolean> {
     // Existing annotations: positions are the last read's; one under way (after a save) first.
     if (t.marks.reading) await t.marks.reading;
     // What this save writes: edits made while it's under way are not in it and stay unsaved.
@@ -1347,7 +1362,7 @@
     } catch (e) {
       if (!hasCode(e, "changed_on_disk")) throw e;
       const a = await ask("The file has changed", `${t.title} changed on disk since you opened it. Add your markups to it as it is now?`, ["Save", "Save a copy…", "Cancel"]);
-      if (a === "Save") return writeSave(t, v, false, true);
+      if (a === "Save") return writeSaveNow(t, v, false, true);
       if (a === "Save a copy…") return saveCopy();
       return false;
     }
@@ -1355,8 +1370,21 @@
     // What the overlay goes on drawing is hidden again in the reopened file; the file's
     // untouched annotations are PDFium's to draw (MarkupDoc.hideAfterSave).
     const ids = t.marks.hideAfterSave(written);
+    // Tab switches and closes wait until the file is shown again (docs/review-full.md, 4).
+    let release = () => {};
+    reopening = new Promise<void>((r) => (release = r));
     try {
-      await v.reopen(
+      return await reopenAfterSave(t, v, p, ids, written, oldId);
+    } finally {
+      reopening = null;
+      release();
+    }
+  }
+
+  async function reopenAfterSave(t: Tab, v: Viewer, p: Prepared, ids: ReturnType<MarkupDoc["hideAfterSave"]>, written: Markup[], oldId: number): Promise<boolean> {
+    let shown: boolean;
+    try {
+      shown = await v.reopen(
         () => invoke("annot_commit", { temp: p.temp, target: p.target }),
         async (docId) => {
           for (const [page, nms] of ids) await invoke("doc_hide_annots", { docId, page, nms, hidden: true });
@@ -1372,6 +1400,15 @@
       console.warn("saved, but reopening failed:", String(e.message));
       await afterSaved(t, written);
       notify(`Saved ${t.title}, but couldn't show it again: ${userMessage(e.cause, "open it")}`);
+      return true;
+    }
+    if (!shown) {
+      // Overtaken (the viewer shows another document now): the file is saved, but the
+      // viewer's document isn't this tab's, so nothing of it is taken (docs/review-full.md, 4).
+      console.warn("saved, but the viewer moved on before the file was shown again");
+      void rereadFileAnnots(t);
+      await afterSaved(t, written);
+      notify(`Saved ${t.title}`);
       return true;
     }
     t.marks.markSaved(written);
@@ -1454,16 +1491,15 @@
   const dirtyTabs = () => tabs.tabs.filter((t) => t.marks.dirty);
 
   /** Before a tab closes: save, discard or cancel. True to go ahead. */
-  async function settleTab(t: Tab): Promise<boolean> {
-    if (!t.marks.dirty) return true;
-    if (t.id !== tabs.activeId) await activate(t.id);
-    const a = await ask("Unsaved markups", unsavedMessage([t.title]), ["Save", "Don't save", "Cancel"]);
-    if (a === "Save") return saveActive();
-    if (a === "Don't save") {
-      recovery.drop(recoveryKey(pathKey(t.path)));
-      return true;
-    }
-    return false;
+  function settleTab(t: Tab): Promise<boolean> {
+    return settleTabWith(t, {
+      dirty: (x) => x.marks.dirty,
+      activeId: () => tabs.activeId,
+      activate,
+      ask: (x) => ask("Unsaved markups", unsavedMessage([x.title]), ["Save", "Don't save", "Cancel"]),
+      saveActive,
+      discard: (x) => recovery.drop(recoveryKey(pathKey(x.path))),
+    });
   }
 
   /** Before Vellum closes (window close, update): save, discard or cancel. True to go ahead. */
@@ -1755,29 +1791,39 @@
     };
   }
 
-  let openChain: Promise<void> = Promise.resolve();
+  /**
+   * Something is waiting on the tab in front: a question, a dialog, a password prompt, a save
+   * or an export. Files arriving meanwhile wait (docs/review-full.md, 2 to 5).
+   */
+  function busyNow(): boolean {
+    return !!(choice || passwordFor || dialog || calib || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || exportState.progress);
+  }
+
+  /** The crash-recovery check after each open (afterOpenMarkups), by tab id: a file arriving waits for it. */
+  const afterOpen = new Map<number, Promise<void>>();
 
   /**
    * Open files as tabs, one after another; a file that's already open just switches to its
-   * tab. Calls are queued, so files dropped or forwarded while another is opening wait their
-   * turn instead of interrupting it.
+   * tab. Files dropped or forwarded while another is opening, or while something waits on the
+   * tab in front, wait their turn instead of interrupting it (shell/arrivals.ts).
    */
-  function openPaths(paths: string[]): Promise<void> {
-    openChain = openChain.then(() => openPathsNow(paths)).catch((e) => console.error("open failed", e));
-    return openChain;
-  }
-
-  async function openPathsNow(paths: string[]) {
-    for (const path of paths) {
-      const existing = findByPath(tabs, path);
-      if (existing) {
-        await activate(existing.id);
-        continue;
-      }
-      const r = addTab(tabs, newTab(path));
-      tabs = r.list;
-      await activate(r.tab.id);
+  const arrivals = new Arrivals(busyNow, async (path) => {
+    const existing = findByPath(tabs, path);
+    if (existing) {
+      await activate(existing.id);
+      return;
     }
+    const r = addTab(tabs, newTab(path));
+    tabs = r.list;
+    await activate(r.tab.id);
+    await afterOpen.get(r.tab.id);
+  });
+  $effect(() => {
+    if (!busyNow()) untrack(() => arrivals.poke());
+  });
+
+  function openPaths(paths: string[]): Promise<void> {
+    return arrivals.push(paths);
   }
 
   async function openDialog() {
@@ -1787,6 +1833,8 @@
 
   /** Switch to a tab: park the current document, then attach (or open) the target's. */
   async function activate(id: number) {
+    // A save is reopening the file in front: switch once it has (docs/review-full.md, 4).
+    while (reopening) await reopening;
     const v = viewer;
     const target = tabById(id);
     if (!v || !target) return;
@@ -1818,6 +1866,13 @@
   }
 
   async function load(id: number, password?: string) {
+    // Only ever into the tab in front: a background tab's password must not open its file
+    // into the viewer another tab is using (docs/review-full.md, 3).
+    if (tabs.activeId !== id) {
+      const was = tabById(id)?.status;
+      await activate(id);
+      if (tabs.activeId !== id || was === "pending") return; // activate opened it itself
+    }
     const v = viewer;
     const t = tabById(id);
     if (!v || !t) return;
@@ -1860,13 +1915,14 @@
     });
     if (passwordFor?.tabId === id) passwordFor = null;
     readingFollowsDoc();
-    void afterOpenMarkups(id);
+    afterOpen.set(id, afterOpenMarkups(id).catch((e) => console.warn("after open:", String((e as Error)?.message ?? e))));
     settings.recent = addRecent(settings.recent, t.path);
     save();
     detectScale(id, info);
   }
 
   async function closeTab(id: number) {
+    while (reopening) await reopening;
     const v = viewer;
     const first = tabById(id);
     if (!v || !first) return;

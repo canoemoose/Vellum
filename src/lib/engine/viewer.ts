@@ -1110,10 +1110,18 @@ export class Viewer {
    * itself are hidden in PDFium again by `afterOpen` before anything renders. `between` runs
    * once the backend has let go of the file (it moves the saved file into place). If it
    * fails, the original is reopened and the error rethrown.
+   *
+   * False when it was overtaken: something else was opened, attached or closed in this viewer
+   * meanwhile, so the reopened document is not shown and the caller must not take this
+   * viewer's document as the file's (docs/review-full.md, 4). `between`'s own failure is
+   * still thrown.
    */
-  async reopen(between: () => Promise<void>, afterOpen?: (docId: number) => Promise<void>): Promise<void> {
+  async reopen(between: () => Promise<void>, afterOpen?: (docId: number) => Promise<void>): Promise<boolean> {
     const old = this.doc;
-    if (!old) return between();
+    if (!old) {
+      await between();
+      return true;
+    }
     const r = this.renderer;
     this.resetRendering();
     this.thumbnails.cancelDoc(old.docId);
@@ -1131,6 +1139,11 @@ export class Viewer {
       doc = await r.open(this.currentPath, this.password ?? undefined);
       if (afterOpen) await afterOpen(doc.docId);
     } catch (e) {
+      // Overtaken: the viewer shows another document now, which is left alone.
+      if (gen !== this.gen) {
+        if (failure) throw failure;
+        return false;
+      }
       // The file can't be reopened: show it as an error rather than a stale document.
       this.doc = null;
       this.error = String((e as Error)?.message ?? e);
@@ -1140,13 +1153,15 @@ export class Viewer {
     }
     if (gen !== this.gen) {
       r.close(doc.docId).catch(() => {});
-      return;
+      if (failure) throw failure;
+      return false;
     }
     this.doc = { ...doc };
     this.requestFrame();
     this.emitUi();
     this.settleNow();
     if (failure) throw failure;
+    return true;
   }
 
   /** Set (or with null, remove) a named highlight layer and redraw. */
