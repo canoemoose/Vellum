@@ -25,7 +25,7 @@
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
-  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
+  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
@@ -334,6 +334,15 @@
    * also sets (rule 7: with a tool out, the selection is only what it just drew; in Select,
    * restyling a markup changes that markup only).
    */
+  /** What the selected text holds that other PDF apps will show as "?", marked on the bar as it's typed. */
+  /** The text box being typed into, as typed: the bar's "?" mark follows each keystroke. */
+  let typed = $state<string | null>(null);
+  const stripUnshown = $derived.by(() => {
+    void markVersion;
+    void typed;
+    return markupTool ? unshownChars(markupTool.selected()) : [];
+  });
+
   const strip = $derived.by(() => {
     void markVersion;
     const mt = markupTool;
@@ -3053,7 +3062,7 @@
         <!-- Floats over the top of the canvas: showing or hiding it never resizes the canvas,
              so the drawing doesn't move under the pointer. -->
         <PropertiesStrip
-          bar={strip.bar} kinds={strip.kinds} style={strip.style} text={strip.text} label={strip.label}
+          bar={strip.bar} kinds={strip.kinds} style={strip.style} text={strip.text} label={strip.label} unshown={stripUnshown}
           {...measureStrip}
           sides={strip.sides} onSides={stripSides}
           {...dimensionStrip}
@@ -3076,8 +3085,14 @@
           <TextEditor
             x={editor.x} y={editor.y} w={editor.w} h={editor.h} rotation={editor.rotation} scale={editor.scale}
             textStyle={editor.textStyle} pad={editor.pad} text={editor.text}
-            onInput={(s) => markupTool?.setText(s)}
-            onDone={() => markupTool?.finishText()}
+            onInput={(s) => {
+              markupTool?.setText(s);
+              typed = s;
+            }}
+            onDone={() => {
+              markupTool?.finishText();
+              typed = null;
+            }}
           />
         {/key}
       {/if}

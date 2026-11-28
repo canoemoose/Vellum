@@ -221,3 +221,29 @@ export function saveFirstQuestion(t: { title: string; kind: "pdf" | "image" | nu
   if (t.kind !== "pdf") return { message: `Markups on an image can't be saved yet, so they won't be in ${what}.`, canSave: false };
   return { message: `${t.title} has unsaved markups. Only saved markups are in ${what}. Save first?`, canSave: true };
 }
+
+/**
+ * The characters other PDF apps will show as "?" in the text these markups draw (a text box's
+ * or callout's text, a text stamp's lines; not a note's or a text markup's, which aren't
+ * drawn), each once, in order. The properties bar marks a text box with them as it's typed,
+ * so it isn't news at save time (the roadmap's 0.2.1 list: "say so as it's typed").
+ */
+export function unshownChars(markups: readonly Markup[]): string[] {
+  const out: string[] = [];
+  const add = (s: string) => {
+    for (const ch of outsideWinAnsi(s)) if (!out.includes(ch)) out.push(ch);
+  };
+  for (const m of markups) {
+    if (m.kind === "note" || m.kind === "textmark") continue;
+    const text = (m as { text?: unknown }).text;
+    if (typeof text === "string") add(text);
+  }
+  for (const s of stampTexts(markups)) add(s);
+  return out;
+}
+
+/** The properties bar's tip for them: "Other PDF apps will show Δ Ω as "?"". */
+export function unshownTip(chars: readonly string[]): string {
+  const shown = chars.slice(0, 5).join(" ") + (chars.length > 5 ? " …" : "");
+  return `Other PDF apps will show ${shown} as "?". Vellum goes on showing ${chars.length > 1 ? "them" : "it"} as typed.`;
+}

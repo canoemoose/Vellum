@@ -17,6 +17,7 @@
   import StampLikeness from "./signature/StampLikeness.svelte";
   import PopChoice from "./PopChoice.svelte";
   import { onMount } from "svelte";
+  import { unshownTip } from "../shell/save";
   import { DASHES, dashOption } from "../markup/dash";
   import { outFrom } from "../shell/popout";
   import { type Bar, barFor, endChoices } from "../markup/bar";
@@ -87,6 +88,8 @@
      * that opens the stamp grid to swap it for another (Matt's review).
      */
     swap?: { content: import("../markup/stamps").StampContent; title: string; onOpen: (from: DOMRect, out: import("../shell/popout").Out) => void } | null;
+    /** Characters in the selected text that other PDF apps will show as "?" (save.ts unshownChars), marked beside the label. */
+    unshown?: string[];
     /** A text stamp selected: its second line on or off. */
     dateLine?: { on: boolean; onToggle: (on: boolean) => void } | null;
     /** One picture selected (Matt's review): Crop, on while its grips crop it, and its whole picture back. */
@@ -272,6 +275,9 @@
       <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><g fill="currentColor"><circle cx="2" cy="2" r="1.2" /><circle cx="6" cy="2" r="1.2" /><circle cx="2" cy="7" r="1.2" /><circle cx="6" cy="7" r="1.2" /><circle cx="2" cy="12" r="1.2" /><circle cx="6" cy="12" r="1.2" /></g></svg>
     </span>
     <span class="label">{p.label}</span>
+    {#if p.unshown?.length}
+      <span class="unshown" role="img" aria-label={unshownTip(p.unshown)} title={unshownTip(p.unshown)}>?</span>
+    {/if}
   </div>
 
   {#if p.swap}
@@ -751,6 +757,21 @@
     color: var(--tx);
     font-weight: 600;
     white-space: nowrap;
+  }
+  /* A character other apps show as "?": marked as it's typed. */
+  .unshown {
+    display: inline-grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid var(--warn);
+    color: var(--warn);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    flex: none;
+    cursor: help;
   }
   .sep {
     width: 1px;
