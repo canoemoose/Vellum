@@ -624,6 +624,7 @@
 
   /** Set (or with null, clear) one page's own scale, remembered for the file. */
   function setPageScale(t: Tab, page: number, ratio: number | null) {
+    scaleEdited(t);
     const pages = withPageScale(pagesOf(t), page, ratio === null ? null : { ratio, source: "manual" });
     settings.measure = { ...settings.measure, pageScales: rememberPages(settings.measure.pageScales, pathKey(t.path), pages) };
     save();
@@ -675,6 +676,11 @@
    * (followScales; docs/review-full.md, 1): opening a file never changes it.
    */
   const scaleSeen = new Map<number, string>();
+  /** Scale changes made by hand, by tab id (followScales counts them as changes in the session). */
+  let scaleEdits = $state<Record<number, number>>({});
+  function scaleEdited(t: Tab) {
+    scaleEdits = { ...scaleEdits, [t.id]: (scaleEdits[t.id] ?? 0) + 1 };
+  }
   const scaleWatch = new Map<number, ScaleWatch>();
   $effect(() => {
     void markVersion;
@@ -684,7 +690,9 @@
     const sig = JSON.stringify([t.scale?.ratio ?? null, settings.measure.pageScales[pathKey(t.path)] ?? null, userUnits[t.id] ?? null, titleBlocks(t) ?? null]);
     // The hand-set part: what the settings remember for the file, so one remembered from an
     // earlier session is there from the first pass and doesn't count as a change.
-    const userSig = JSON.stringify([settings.scales[pathKey(t.path)] ?? null, settings.measure.pageScales[pathKey(t.path)] ?? null, t.scaleCleared]);
+    // With a count of the scale changes made by hand on the tab: setting the title block's own
+    // ratio by hand, or going back to the title blocks, changes nothing the settings remember.
+    const userSig = JSON.stringify([settings.scales[pathKey(t.path)] ?? null, settings.measure.pageScales[pathKey(t.path)] ?? null, t.scaleCleared, scaleEdits[t.id] ?? 0]);
     const units = settings.units; // Imperial (stage 5 [A9]): Auto follows View > Units
     untrack(() => {
       let watch = scaleWatch.get(t.id);
@@ -2117,6 +2125,7 @@
     if (!t) return;
     settings.scales = rememberScale(settings.scales, pathKey(t.path), null);
     save();
+    scaleEdited(t);
     updateTab(t.id, { scale: t.detected ? { ratio: t.detected, source: "detected" } : null, scaleCleared: false });
     dialog = null;
   }
@@ -2127,6 +2136,7 @@
     const auto = ratio !== null && ratio === t.detected;
     settings.scales = rememberScale(settings.scales, pathKey(t.path), auto ? null : ratio);
     save();
+    scaleEdited(t);
     updateTab(t.id, { scale: ratio === null ? null : { ratio, source: auto ? "detected" : "manual" }, scaleCleared: ratio === null });
     dialog = null;
   }
