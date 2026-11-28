@@ -62,3 +62,20 @@ export function pickSources(
 export function stem(title: string): string {
   return title.replace(/\.[^.\\/]+$/, "");
 }
+
+/**
+ * How many of the pages `refs` places are still waiting for their title block to be read
+ * (each page once). Print waits for them, in auto and in manual layout alike: until its own is
+ * read, a page has page 1's scale (docs/review-full.md, 16).
+ */
+export function pendingScaleReads(refs: readonly { docId: number; page: number }[], docs: readonly Pick<PrintDoc, "docId" | "scalePending">[]): number {
+  const seen = new Set<string>();
+  let n = 0;
+  for (const r of refs) {
+    const k = `${r.docId}:${r.page}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    if (docs.find((d) => d.docId === r.docId)?.scalePending?.(r.page)) n++;
+  }
+  return n;
+}

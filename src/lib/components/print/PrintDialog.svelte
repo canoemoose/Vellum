@@ -21,12 +21,12 @@
   } from "../../print/model/settings";
   import { SheetPainter, applyColourPreview, asItem, drawLines, drawTexts } from "../../print/painter";
   import { type View, fitRect, panBy, screenToWorld, wheelZoomFactor, zoomAt, zoomBy } from "../../view/viewMath";
-  import { activeDoc, pickSources, stem } from "../../print/sources";
+  import { activeDoc, pendingScaleReads, pickSources, stem } from "../../print/sources";
   import {
     loadPresetName, loadPresets, loadSettings, savePresetName, savePresets, saveSettings,
   } from "../../print/store";
-  import ManualLayout, { keptManualLayout, resetManualLayout } from "./ManualLayout.svelte";
-  import { type ManualLayout as ManualLayoutModel, areaOfLayout, itemBox, manualToJob, sheetCount as manualSheetCount } from "../../print/model/manual";
+  import ManualLayout, { keptManualDocs, keptManualLayout, resetManualLayout } from "./ManualLayout.svelte";
+  import { type ManualLayout as ManualLayoutModel, areaOfLayout, itemBox, manualToJob, sheetCount as manualSheetCount, withDrawingScales } from "../../print/model/manual";
   import { printMargin } from "../../print/marginColour";
   import { errorString, hasCode } from "../../shell/messages";
   import CloseButton from "../CloseButton.svelte";
@@ -147,9 +147,23 @@
    * until its own is read, a page has page 1's scale.
    */
   const scalesToRead = $derived.by(() => {
-    if (manualMode || settings.sizing !== "scale" || !context || !picked?.ok) return 0;
-    const docs = context.docs;
-    return picked.sources.filter((s) => docs.find((d) => d.docId === s.ref.docId)?.scalePending?.(s.ref.page)).length;
+    if (!context) return 0;
+    // Manual layout waits for the pages it has placed, as auto does (docs/review-full.md, 16).
+    if (manualMode) {
+      const l = manualLayout;
+      return l ? pendingScaleReads(l.sheets.flatMap((s) => s.items.map((it) => it.ref)), [...context.docs, ...keptManualDocs()]) : 0;
+    }
+    if (settings.sizing !== "scale" || !picked?.ok) return 0;
+    return pendingScaleReads(picked.sources.map((s) => s.ref), context.docs);
+  });
+  // Placed pages follow their scales as title blocks are read while the layout is previewed
+  // here, as they do in the editor (withDrawingScales).
+  $effect(() => {
+    const l = manualLayout;
+    if (!manualMode || !l || !context) return;
+    const docs = [...context.docs, ...keptManualDocs()];
+    const next = withDrawingScales(l, (docId, page) => docs.find((d) => d.docId === docId)?.scaleOf(page));
+    if (next !== l) untrack(() => (manualLayout = next));
   });
   // About the sheet in the preview: pages of a set can each be at their own size and scale.
   const info = $derived(

@@ -15,6 +15,11 @@
     return kept?.layout ?? null;
   }
 
+  /** Documents opened only for the manual layout, while the print dialog is open. */
+  export function keptManualDocs(): PrintDoc[] {
+    return kept?.extra ?? [];
+  }
+
   /** Forget the manual layout; returns documents opened only for it (to close in the backend). */
   export function resetManualLayout(): PrintDoc[] {
     const extra = kept?.extra ?? [];
