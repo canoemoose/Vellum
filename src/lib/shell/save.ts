@@ -215,11 +215,20 @@ export function stampTexts(markups: readonly Markup[]): string[] {
  * saved yet). docs/review-full.md, 8; Matt, 28 November: ask, and making unsaved markups print
  * is for 0.3.0.
  */
-export function saveFirstQuestion(t: { title: string; kind: "pdf" | "image" | null; dirty: boolean } | null, action: "print" | "export"): { message: string; canSave: boolean } | null {
+export function saveFirstQuestion(
+  t: { title: string; kind: "pdf" | "image" | null; dirty: boolean; drawnOver?: boolean } | null,
+  action: "print" | "export",
+): { message: string; canSave: boolean } | null {
+  // Export renders the viewer's own document, where markups drawn by Vellum's overlay (unsaved,
+  // or saved this session) are hidden: saving doesn't bring them in, so Save isn't offered
+  // (found by the 0.2.1 review).
+  if (action === "export") {
+    if (!t?.dirty && !t?.drawnOver) return null;
+    return { message: `Exported pages show ${t.title} as it was opened: markups added or changed since aren't in them, saved or not. To include them, save, then close the file and open it again.`, canSave: false };
+  }
   if (!t?.dirty) return null;
-  const what = action === "print" ? "the print" : "the exported pages";
-  if (t.kind !== "pdf") return { message: `Markups on an image can't be saved yet, so they won't be in ${what}.`, canSave: false };
-  return { message: `${t.title} has unsaved markups. Only saved markups are in ${what}. Save first?`, canSave: true };
+  if (t.kind !== "pdf") return { message: "Markups on an image can't be saved yet, so they won't be in the print.", canSave: false };
+  return { message: `${t.title} has unsaved markups. Only saved markups are in the print. Save first?`, canSave: true };
 }
 
 /**

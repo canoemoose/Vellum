@@ -2188,7 +2188,7 @@
    */
   async function saveFirst(action: "print" | "export"): Promise<boolean> {
     const t = active;
-    const q = saveFirstQuestion(t ? { title: t.title, kind: t.kind, dirty: t.marks.dirty } : null, action);
+    const q = saveFirstQuestion(t ? { title: t.title, kind: t.kind, dirty: t.marks.dirty, drawnOver: t.marks.hidden.size > 0 } : null, action);
     if (!q) return true;
     const a = await ask("Save first?", q.message, q.canSave ? ["Save", "Carry on without them", "Cancel"] : ["Carry on without them", "Cancel"]);
     if (a === "Save") return saveActive();

@@ -177,7 +177,11 @@ describe("Save first? before Print, Save as PDF and Export pages (review 8)", ()
     const q = saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: true }, "print");
     expect(q?.canSave).toBe(true);
     expect(q?.message).toContain("A.pdf has unsaved markups");
-    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: true }, "export")?.message).toContain("exported pages");
+    // Export: saving doesn't bring markups in (they're hidden in the document it renders), so
+    // no Save; asked too when markups saved this session are drawn over the file.
+    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: true }, "export")).toMatchObject({ canSave: false });
+    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: false, drawnOver: true }, "export")?.message).toContain("open it again");
+    expect(saveFirstQuestion({ title: "A.pdf", kind: "pdf", dirty: false, drawnOver: false }, "export")).toBeNull();
     // An image's markups can't be saved: say so, offering no Save.
     expect(saveFirstQuestion({ title: "B.png", kind: "image", dirty: true }, "print")?.canSave).toBe(false);
   });
