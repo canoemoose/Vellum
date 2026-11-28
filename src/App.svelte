@@ -1306,8 +1306,36 @@
     rebuilt: boolean;
   }
 
+  /**
+   * A save, from its first question to the file shown again: tab switches and closes wait for
+   * it, and files arriving are held (busyNow), so nothing changes the tab in front under it
+   * (docs/review-full.md, 2 and 4; found again by the 0.2.1 review: the window was only the
+   * reopen). A save started from inside another (Save a copy from Save) runs within it.
+   */
+  let saveHeld: Promise<void> | null = null;
+  let saveDepth = 0;
+  async function holdSave<T>(f: () => Promise<T>): Promise<T> {
+    if (saveDepth > 0) return f();
+    saveDepth++;
+    saving++;
+    let release = () => {};
+    saveHeld = new Promise<void>((r) => (release = r));
+    try {
+      return await f();
+    } finally {
+      saveDepth--;
+      saving--;
+      saveHeld = null;
+      release();
+    }
+  }
+
   /** Save the active tab's markups into its file (Ctrl+S). True when saved, or nothing to save. */
-  async function saveActive(): Promise<boolean> {
+  function saveActive(): Promise<boolean> {
+    return holdSave(saveActiveNow);
+  }
+
+  async function saveActiveNow(): Promise<boolean> {
     const t = active;
     const v = viewer;
     const mt = markupTool;
@@ -1474,7 +1502,11 @@
   const saveCopyOnce = single(() => saveCopy());
 
   /** Save the markups into a copy of the file, staying on the original (Ctrl+Shift+S). */
-  async function saveCopy(): Promise<boolean> {
+  function saveCopy(): Promise<boolean> {
+    return holdSave(saveCopyNow);
+  }
+
+  async function saveCopyNow(): Promise<boolean> {
     const t = active;
     const v = viewer;
     if (!t || !v || !markupTool || t.status !== "open" || !v.doc) return false;
@@ -1512,7 +1544,18 @@
   const dirtyTabs = () => tabs.tabs.filter((t) => t.marks.dirty);
 
   /** Before a tab closes: save, discard or cancel. True to go ahead. */
-  function settleTab(t: Tab): Promise<boolean> {
+  /** Unsaved markups being settled (settleTab, settleAll): files arriving are held meanwhile. */
+  let settling = $state(0);
+  async function settleTab(t: Tab): Promise<boolean> {
+    settling++;
+    try {
+      return await settleTabNow(t);
+    } finally {
+      settling--;
+    }
+  }
+
+  function settleTabNow(t: Tab): Promise<boolean> {
     return settleTabWith(t, {
       dirty: (x) => x.marks.dirty,
       activeId: () => tabs.activeId,
@@ -1525,6 +1568,15 @@
 
   /** Before Vellum closes (window close, update): save, discard or cancel. True to go ahead. */
   async function settleAll(): Promise<boolean> {
+    settling++;
+    try {
+      return await settleAllNow();
+    } finally {
+      settling--;
+    }
+  }
+
+  async function settleAllNow(): Promise<boolean> {
     const dirty = dirtyTabs();
     if (!dirty.length) return true;
     const a = await ask("Unsaved markups", unsavedMessage(dirty.map((t) => t.title)), [dirty.length > 1 ? "Save all" : "Save", "Don't save", "Cancel"]);
@@ -1817,7 +1869,7 @@
    * or an export. Files arriving meanwhile wait (docs/review-full.md, 2 to 5).
    */
   function busyNow(): boolean {
-    return !!(choice || passwordFor || dialog || calib || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || exportState.progress);
+    return !!(choice || passwordFor || dialog || calib || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || settling > 0 || exportState.progress);
   }
 
   /** The crash-recovery check after each open (afterOpenMarkups), by tab id: a file arriving waits for it. */
@@ -1854,8 +1906,8 @@
 
   /** Switch to a tab: park the current document, then attach (or open) the target's. */
   async function activate(id: number) {
-    // A save is reopening the file in front: switch once it has (docs/review-full.md, 4).
-    while (reopening) await reopening;
+    // A save is under way on the tab in front: switch once it's done (docs/review-full.md, 4).
+    while (saveHeld || reopening) await (saveHeld ?? reopening);
     const v = viewer;
     const target = tabById(id);
     if (!v || !target) return;
@@ -1943,7 +1995,7 @@
   }
 
   async function closeTab(id: number) {
-    while (reopening) await reopening;
+    while (saveHeld || reopening) await (saveHeld ?? reopening);
     const v = viewer;
     const first = tabById(id);
     if (!v || !first) return;
