@@ -198,6 +198,15 @@ describe("calibration", () => {
     expect(parseDistance("-3 m")).toBeNull();
     expect(parseDistance("1:100")).toBeNull();
   });
+  it("reads a comma before exactly three digits as thousands, any other as a decimal point (review 10)", () => {
+    expect(parseDistance("4,200")).toBe(4200);
+    expect(parseDistance("4,200 mm")).toBe(4200);
+    expect(parseDistance("12,500.5")).toBe(12500.5);
+    expect(parseDistance("4,2m")).toBe(4200);
+    expect(parseDistance("4,2 m")).toBe(4200);
+    expect(parseDistance("1,25")).toBe(1.25);
+    expect(parseDistance("1,25 m")).toBe(1250);
+  });
 
   it("makes the scale real over paper", () => {
     expect(calibrate(4200, 42)).toBe(100);

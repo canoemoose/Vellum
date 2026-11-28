@@ -63,6 +63,14 @@ describe("parseScaleInput", () => {
     expect(parseScaleInput("1:2.5")).toBe(2.5);
     expect(parseScaleInput("1:2,5")).toBe(2.5);
   });
+  it("reads a comma before exactly three digits as thousands (review 10)", () => {
+    expect(parseScaleInput("1:1,000")).toBe(1000);
+    expect(parseScaleInput("1:2,500")).toBe(2500);
+    expect(parseScaleInput("1:10,000")).toBe(10000);
+    expect(parseScaleInput("1,250")).toBe(1250);
+    expect(parseScaleInput("1:12,5")).toBe(12.5);
+    expect(parseScaleInput("1:1,25")).toBe(1.25);
+  });
   it("rejects nonsense and out-of-range values", () => {
     expect(parseScaleInput("")).toBeNull();
     expect(parseScaleInput("abc")).toBeNull();

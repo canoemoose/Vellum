@@ -4,6 +4,7 @@
 // held as a ratio.
 
 import { imperialScaleText, parseLengthScale } from "../markup/imperial";
+import { typedNumber } from "../markup/measure";
 import type { Units } from "./paper";
 
 export type ScaleSource = "detected" | "manual";
@@ -79,8 +80,9 @@ export function pickDetectedScale(cands: CandidateLike[], pageW: number, pageH: 
  */
 export function parseScaleInput(s: string): number | null {
   const t = s.trim().replace(/\s+/g, "");
-  const m = /^(?:1[:/∶])?(\d+(?:[.,]\d+)?)$/.exec(t);
-  const n = m ? Number(m[1].replace(",", ".")) : s.includes("=") ? parseLengthScale(s) : null;
+  // A comma before exactly three digits is thousands: "1:1,000" (docs/review-full.md, 10).
+  const m = /^(?:1[:/∶])?(\d{1,3}(?:,\d{3})+|\d+(?:[.,]\d+)?)$/.exec(t);
+  const n = m ? typedNumber(m[1]) : s.includes("=") ? parseLengthScale(s) : null;
   if (n === null) return null;
   if (!Number.isFinite(n) || n < MIN_RATIO || n > MAX_RATIO) return null;
   return n;

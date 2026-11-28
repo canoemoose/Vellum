@@ -300,16 +300,26 @@ export const formatScale = (ratio: number, system: UnitSystem = "metric"): strin
 // ---------------------------------------------------------------- calibration
 
 /**
- * A real distance as typed: "4.2 m", "4200", "4200mm", "420 cm", "4,2m", or in feet and
+ * A number as typed, with a comma before exactly three digits read as a thousands separator
+ * ("4,200", "1,000", "12,500,000"), as the title-block reader (scale.rs) reads it; any other
+ * comma is a decimal point ("4,2", "1,25"). docs/review-full.md, 10.
+ */
+export const THOUSANDS = /^\d{1,3}(?:,\d{3})+(?:\.\d+)?$/;
+export function typedNumber(s: string): number {
+  return Number(THOUSANDS.test(s) ? s.replace(/,/g, "") : s.replace(",", "."));
+}
+
+/**
+ * A real distance as typed: "4.2 m", "4200", "4,200" (thousands), "4200mm", "420 cm", "4,2m", or in feet and
  * inches (12' 4 1/2", 12'-4 1/2", 148.5", 12.38 ft: imperial.ts). A bare number is
  * millimetres, as on metric drawings, whatever the view's units. Returns millimetres, or null
  * if it isn't a positive distance.
  */
 export function parseDistance(s: string): number | null {
-  const m = /^\s*(\d+(?:[.,]\d*)?|[.,]\d+)\s*(mm|cm|m|km)?\s*$/i.exec(s);
+  const m = /^\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|[.,]\d+)\s*(mm|cm|m|km)?\s*$/i.exec(s);
   let mm: number;
   if (m) {
-    const v = Number(m[1].replace(",", "."));
+    const v = typedNumber(m[1]);
     mm = v * { mm: 1, cm: 10, m: 1000, km: 1e6 }[(m[2] ?? "mm").toLowerCase() as "mm" | "cm" | "m" | "km"];
   } else {
     const inches = parseImperial(s);
