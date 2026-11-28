@@ -16,6 +16,31 @@ pub fn write_flushed(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     f.sync_all()
 }
 
+/// Write `bytes` over `path` through a temporary file beside it and a rename, so a failure part
+/// way (a full disk, the file locked) leaves the old file as it was and no temporary file.
+/// docs/review-full.md, 9.
+pub fn write_replacing(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static N: AtomicU64 = AtomicU64::new(0);
+    let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
+    let temp = dir.join(format!(".vellum-write-{}-{}.tmp", std::process::id(), N.fetch_add(1, Ordering::Relaxed)));
+    let r = write_flushed(&temp, bytes).and_then(|_| std::fs::rename(&temp, path));
+    if r.is_err() {
+        let _ = std::fs::remove_file(&temp);
+    }
+    r
+}
+
+/// Whether two paths name the same file as Windows compares them: case and slashes aside, or
+/// the same once resolved.
+pub fn same_path(a: &Path, b: &Path) -> bool {
+    let norm = |p: &Path| p.to_string_lossy().replace('/', "\\").trim_end_matches('\\').to_lowercase();
+    if norm(a) == norm(b) {
+        return true;
+    }
+    matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+}
+
 /// Flush a file already written (a copy, say) to the disk.
 pub fn flush(path: &Path) -> std::io::Result<()> {
     std::fs::OpenOptions::new().write(true).open(path)?.sync_all()

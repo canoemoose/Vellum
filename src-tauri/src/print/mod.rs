@@ -189,11 +189,15 @@ pub async fn print_save_pdf(
 ) -> Result<(), String> {
     let (pdf, jobs) = (pdf.inner().clone(), jobs());
     blocking(move || {
+        // Never over a drawing open in a tab (docs/review-full.md, 9); the dialog checks too.
+        if pdf.is_open(std::path::Path::new(&path)) {
+            return Err(crate::errcode::coded("open_in_vellum", format!("{path} is open in a tab")));
+        }
         let bytes = match options {
             Some(o) if o.colour != job::ColourMode::Colour => jobs.raster_pdf(&pdf, job_id, &o)?,
             _ => jobs.bytes(job_id)?.as_ref().clone(),
         };
-        std::fs::write(&path, &bytes).map_err(|e| crate::errcode::io(&e, format!("Couldn't save {path}: {e}")))
+        crate::fsutil::write_replacing(std::path::Path::new(&path), &bytes).map_err(|e| crate::errcode::io(&e, format!("Couldn't save {path}: {e}")))
     })
     .await
 }

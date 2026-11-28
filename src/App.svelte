@@ -2129,6 +2129,7 @@
       pickRegion,
       renderer: pdfRenderer(),
       theme,
+      openPaths: tabs.tabs.map((t) => t.path),
     };
     printOpen = true;
   }

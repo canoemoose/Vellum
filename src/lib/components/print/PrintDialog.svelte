@@ -8,7 +8,7 @@
   import { PRINT_BOX, floating } from "../floating";
   import { groupPapers } from "../../print/paperOrder";
   import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-  import type { PageRect, PrintContext } from "../../print/context";
+  import { type PageRect, type PrintContext, isOpenPath } from "../../print/context";
   import {
     type Capabilities, type PrinterInfo, cancelPrinting, composeJob, errorText, listPrinters, printFeatures,
     printerCapabilities, printerMargins, printerProperties, releaseJob, savePdf, sendJob,
@@ -397,6 +397,11 @@
         return null;
       });
       if (!p) return;
+      // Never over a drawing open in a tab (docs/review-full.md, 9): Save a copy refuses too.
+      if (isOpenPath(p, context?.openPaths ?? [])) {
+        error = "That file is open in Vellum. Choose another name, or close its tab first.";
+        return;
+      }
       path = p;
     } else if (!settings.printer) {
       error = "No printers found.";

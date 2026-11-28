@@ -238,6 +238,8 @@ enum WorkerReq {
 struct DocMeta {
     sizes: Vec<PageSize>,
     profiles: HashMap<usize, PageProfile>,
+    /// The file it was opened from (None for one opened from memory).
+    path: Option<PathBuf>,
 }
 
 #[derive(Clone)]
@@ -366,12 +368,21 @@ impl PdfiumState {
                 let _ = w.send(WorkerReq::Prefetch { doc_id, page: 0 });
             }
         }
+        let path = match src(0) {
+            DocSource::Path(p) => Some(p),
+            _ => None,
+        };
         self.inner
             .docs
             .lock()
             .unwrap()
-            .insert(doc_id, DocMeta { sizes: info.sizes.clone(), profiles: HashMap::new() });
+            .insert(doc_id, DocMeta { sizes: info.sizes.clone(), profiles: HashMap::new(), path });
         Ok(info)
+    }
+
+    /// Whether a document open here (in a tab, shown or not) was opened from `path`.
+    pub fn is_open(&self, path: &Path) -> bool {
+        self.inner.docs.lock().unwrap().values().any(|d| d.path.as_deref().is_some_and(|p| crate::fsutil::same_path(p, path)))
     }
 
     /// Close the document on every worker, freeing its parsed pages and image caches.

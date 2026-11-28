@@ -55,4 +55,12 @@ export interface PrintContext {
   renderer: Renderer;
   /** Current theme, for anything the dialog draws on a canvas. */
   theme: "dark" | "light";
+  /** The path of every tab, open or not: Save as PDF won't write over one (docs/review-full.md, 9). */
+  openPaths?: string[];
+}
+
+/** Whether `path` is one of `open` (case and slashes aside, as Windows compares them). */
+export function isOpenPath(path: string, open: readonly string[]): boolean {
+  const key = (p: string) => p.replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+  return open.some((p) => key(p) === key(path));
 }

@@ -51,6 +51,7 @@ const MESSAGES: Record<string, string> = {
   disk_full: "Couldn't {verb}: the disk is full.",
   read_failed: "Couldn't {verb}: the file couldn't be read. It may be open in another program.",
   explorer_failed: "Couldn't open Explorer.",
+  open_in_vellum: "Couldn't {verb}: that file is open in Vellum. Choose another name, or close its tab first.",
   cancelled: "Cancelled.",
   // Stamps
   signature_no_ink: "Couldn't find a signature there. Crop closer round it, or try a photo in dark ink on plain paper.",
