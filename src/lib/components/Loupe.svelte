@@ -75,7 +75,7 @@
     const move = (e: PointerEvent) => {
       const r = st.getBoundingClientRect();
       at = { x: e.clientX - r.left, y: e.clientY - r.top };
-      // After the viewer's own frame, so the copy shows the rubber band where the pointer is.
+      // After the viewer's own frame, so the copy is of the frame for where the pointer is now.
       requestAnimationFrame(schedule);
     };
     const leave = () => (at = null);

@@ -53,7 +53,7 @@ interface SpinRep {
   /** Renders finished and bands drawn from the first notch until idle (Viewer.stats). */
   renders?: number;
   bands?: number;
-  /** From the last notch until no render is left (Viewer.whenIdle). */
+  /** From the last notch until no render is left (Viewer.whenIdle), checked only after the 400 ms frame recording: never less. */
   idleMs?: number;
 }
 

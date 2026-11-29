@@ -245,7 +245,7 @@ for (const e of summary.files) {
 }
 if (spinMode) {
   md = `### ${tag} spin (median of ${runs} runs x 3 reps)\n\n`;
-  md += "| File | Gap between notches (ms) | Dropped frames per spin (median) | Frames over 50 ms (all spins) | Frame p95 (ms) | Longest frame (ms) | Renders done | Bands drawn | Last notch to idle (ms) |\n";
+  md += "| File | Gap between notches (ms) | Dropped frames per spin (median) | Frames over 50 ms (all spins) | Frame p95 (ms) | Longest frame (ms) | Renders done | Bands drawn | Last notch to idle (ms, never under 400: the bench waits that long first) |\n";
   md += "|---|---:|---:|---:|---:|---:|---:|---:|---:|\n";
   for (const e of summary.files)
     for (const g of e.spin ?? [])
