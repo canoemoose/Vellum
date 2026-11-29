@@ -4,8 +4,12 @@
 lose markup, leak a signature or strand installed copies ("tier 1") was reviewed before the
 release. This is the record of what was found and how each item was
 fixed. Comments in the code point here by item number ("docs/review-0.2.0.md, 6"), so the file
-stays. 0.2.0 was released on 25 November 2026 with every numbered item fixed; what was left for
-later is in [backlog.md](backlog.md), "From the 0.2.0 review".
+stays. 0.2.0 was released on 25 November 2026 with every numbered item fixed.
+
+**Nothing in this file is outstanding.** The review also left a list of smaller faults for
+later (Recovery, Save, Writer, Signatures and stamps, Updater, README, Print). That list is not
+here: it is in [review-full.md](review-full.md), "Carried over from the review before 0.2.0",
+as items 131 to 161. Point at those numbers, not at this file, for anything not yet fixed.
 
 How it was reviewed: today's changes since rc3 by hand; the save path, recovery, clipboard,
 signature storage and the edit lock by hand; the updater, the annotation writer and reader,

@@ -6,9 +6,16 @@ Svelte 5 + TypeScript. Released: 0.2.0 (25 November 2026), from `main`.
 - What isn't built or checked yet: [docs/backlog.md](docs/backlog.md), the one list. Each entry
   links to the scope that covers it. The order, release by release:
   [docs/roadmap.md](docs/roadmap.md) (shape agreed, contents a suggestion).
-- Known faults, not yet fixed: [docs/review-full.md](docs/review-full.md), the full code review
-  of 26 November 2026 (130 numbered items; 1 to 20 are for a patch). Read it before working in
-  an area.
+- Known faults: [docs/review-full.md](docs/review-full.md), the one list (161 numbered items).
+  1 to 130 are the full code review of 26 November 2026; 131 to 161 are what the review before
+  0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
+  outstanding in it: cite the numbers, not that file). Items 1 to 20 and 136 to 138 are fixed
+  on the `0.2.1` branch (not merged, not released); the rest are not fixed. Read it before working in an area.
+- 0.2.1 is not finished, and lives on the `0.2.1` branch until it is: `main` stays as released
+  plus small fixes. Its scope is [docs/0.2.1-scope.md](docs/0.2.1-scope.md): part 1
+  (items 1 to 20) is built, part 2 (the rest of the roadmap's 0.2.1 list) is scoped but not
+  started. A scope file is only complete when everything in it is built and tested, built and
+  moved to the backlog's "For Matt to check", or ruled out with a reason.
 - The editor's scope, built and unbuilt (page operations and form filling are the unbuilt
   phases): [docs/editing-scope.md](docs/editing-scope.md).
 - How it works: [ARCHITECTURE.md](ARCHITECTURE.md) (not yet caught up with 0.2.0; it says what
@@ -116,6 +123,12 @@ Notes:
   next to the code as `*.test.ts`. Navigation maths (`src/lib/view/viewMath.ts`) must stay pure and
   covered.
 - UK English in UI text, docs and comments. Log/console strings ASCII only.
+- **Marking finished work in a doc: strike it through.** Strike the item's own wording and
+  follow it with a bold outcome and date: `~~**Ctrl+S twice isn't guarded.**~~ **Built
+  28 November.**` Never a lower-case "(done)" aside inside the sentence, and never leave an
+  unfinished item to be told apart only by having no mark. "Built" is committed, with tests;
+  "Done" is built and tried by Matt in the app; "Answered" and "Dropped" as they read. Where
+  part of an item is left, strike only the finished part and keep the rest as the entry.
 - Keep the engine (`src/lib/engine`, `src/lib/render`, `src/lib/view`) free of Svelte; components
   only call into it.
 

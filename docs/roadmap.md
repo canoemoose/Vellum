@@ -31,11 +31,22 @@ The reasoning behind the order:
 
 No new features, and nothing that is only a nicety: those are 0.2.2.
 
+**Where it stands (29 November 2026): not finished, not ready to release.** Built, on the
+`0.2.1` branch (not merged into `main`): the review's items 1 to 20, the "?" mark as it's typed, the "Save first?" question,
+and the three Save faults named below. Not started: the Symbol font trial, the five Recovery,
+Save and Writer faults, the zoom stutter, the two mini map bugs and the loupe. Not done
+either: Matt's check list and a print on a real printer.
+
+A finished entry below is struck through, with what happened after it; one that isn't struck
+through isn't done. "Built" is committed, with tests; "Done" is built and tried by Matt in the
+app. [0.2.1-scope.md](0.2.1-scope.md) has the detail in two parts: part 1, items 1 to 20, is
+built; part 2, everything else below that isn't struck through, is scoped and not started.
+
 **Trust**
 
-- **Say so as it's typed** (done on the `0.2.1` branch) when a markup has a character other apps will show as "?" (Δ, Ω,
-  ≥ and anything non-Latin), in the style bar, and not only at the save as 0.2.0 does. The
-  fix proper is a font question, and fonts have been left alone on purpose (Matt): see
+- ~~**Say so as it's typed**~~ **Done 28 November.** When a markup has a character other apps
+  will show as "?" (Δ, Ω, ≥ and anything non-Latin), the style bar now says so, and not only
+  at the save as 0.2.0 does. The fix proper is a font question, and fonts have been left alone on purpose (Matt): see
   "Fonts" in 0.4.0.
 - **Try the standard Symbol font for those characters** (Matt). It is one of the fonts every
   PDF app already has, so using it embeds nothing and doesn't open the font question. A short
@@ -44,20 +55,27 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
   holds up, it ships here or in the tweaks patch, whichever is open, and the warning above
   shrinks to the characters Symbol doesn't have. If it doesn't, nothing changes and it stays
   with "Fonts".
-- **Printing with unsaved markups**: checked, they don't. On the `0.2.1` branch: Print asks
-  "Save first?", Export warns; making them print is 0.3.0 (Matt, 28 November 2026).
-- From the 0.2.0 review, Save: Ctrl+S pressed twice isn't guarded; a `.vellum-save-*.tmp`
-  file is left beside the drawing after a crash mid-save; no checks that a markup's numbers
-  are finite. All three done on the `0.2.1` branch.
-- The rest of that review's Recovery, Save and Writer groups, sized first. By rule 1, any that
-  can lose work or change what's in a file belongs here and not in 0.2.2: recovery thrown
-  away silently when the file has changed since, "Save a copy" doing nothing after a failed
-  reopen, a deleted annotation leaving its replies behind, a dimension changed in another app
-  losing its `/Measure`, text from other apps decoded in the wrong encoding.
+- ~~**Printing with unsaved markups**: check it first.~~ **Done 28 November.** Checked: they
+  don't print. Print now asks "Save first?" and Export warns; making them print is 0.3.0
+  (Matt, 28 November 2026). Not yet tried on a real printer.
+- Save faults left by the review before 0.2.0 ([review-full.md](review-full.md), 136 to 138):
+  - ~~No checks that a markup's numbers are finite (138).~~ **Done 28 November.**
+  - ~~Ctrl+S pressed twice isn't guarded (137).~~ **Built 28 November.** Tests only: no file
+    saved slowly enough to press it twice.
+  - ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save (136).~~
+    **Built 28 November.** Tests only.
+- The Recovery, Save and Writer faults left by that review ([review-full.md](review-full.md),
+  131 to 135 and 139 to 144), sized first. By rule 1, any that can lose work or change what's
+  in a file belongs here and not in 0.2.2: recovery thrown away silently when the file has
+  changed since (131), "Save a copy" doing nothing after a failed reopen (135), a deleted
+  annotation leaving its replies behind (141), a dimension changed in another app losing its
+  `/Measure` (143), text from other apps decoded in the wrong encoding (139). The other six
+  (132 to 134, 140, 142, 144) are sorted into here or 0.2.2 once read.
 
 **Reported by Matt**
 
-- **Ctrl+wheel over the toolbars zooming the whole window**: fixed on `main` (8b313a2).
+- ~~**Ctrl+wheel over the toolbars zooming the whole window.**~~ **Done 26 November**
+  (8b313a2).
 - **Zooming in and out in quick alternation goes stuttery** on the Xero drawing. Look into it;
   fix it here if the cause is what he suspects (renders queued and cancelled), else say what
   it is and schedule it.
@@ -68,14 +86,14 @@ No new features, and nothing that is only a nicety: those are 0.2.2.
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
 after it, so its findings are here to be chosen from)
 
-- **Items 1 to 20 of [review-full.md](review-full.md)**: all fixed on the `0.2.1` branch in the
-  overnight run of 28 November 2026 ([0.2.1-scope.md](0.2.1-scope.md): its "For Matt to try"
-  list, and the parts of 8, 13 and 16 left). By rule 1 they belong in a patch. That
-  is a lot for one. A way to split it, if wanted: 0.2.1 takes the ones that change a file or
-  lose work (1 to 9, 19, 20) and the wrong scales (10 to 13); the printing ones (14 to 16) go
-  out once a real printer has been tried; 17 and 18 once each has been seen to happen.
-- **"Printing with unsaved markups" is answered**: they don't print (item 8). What's left of
-  the entry above is the choice between fixing and warning.
+- ~~**Items 1 to 20 of [review-full.md](review-full.md).**~~ **Built 28 to 29 November, on the
+  `0.2.1` branch** ([0.2.1-scope.md](0.2.1-scope.md)). Matt tried most on 28 November. Still open:
+  - Not tried by hand: the two printer fixes (14, 15), a tab switch during a slow save (4),
+    manual layout's wait (16), the scale reader's changes (12, 13), the masked image (18), and
+    Calibrate's dialog no longer holding files back once its tab isn't in front.
+  - Left unfixed, listed in the scope: parts of 1, 4, 8, 13 and 16.
+- ~~**"Printing with unsaved markups": fix or warn?**~~ **Answered 28 November (Matt):** ask
+  and warn now, make them print in 0.3.0 (the entry under "Trust").
 
 **Before it ships**
 
@@ -87,8 +105,9 @@ after it, so its findings are here to be chosen from)
 
 **Done early, on 26 November 2026, before 0.2.1 (Matt's choice on the day).** The record is
 [review-full.md](review-full.md) and its brief [review-full-brief.md](review-full-brief.md):
-130 items, none fixed yet. What follows is the section as written before it ran, kept for the
-reasoning.
+130 items; 1 to 20 are fixed on the `0.2.1` branch, the rest not yet. (The record now also holds what the
+review before 0.2.0 left unfixed, as items 131 to 161.) What follows is the section as written
+before it ran, kept for the reasoning.
 
 Not a release: a piece of work whose findings feed the releases after it (Matt, 26 November
 2026). The review before 0.2.0 looked only at the code that can damage a file, lose markup,
@@ -119,14 +138,14 @@ anything that turns out not to be goes back to the backlog.
 - Text markups: a pasted one lands where it was copied from (leave them out of paste), and
   nudging one records an empty undo step.
 - Selecting text by dragging doesn't scroll the view at the edge.
-- From the 0.2.0 review:
-  - Updater: a failed install says "Nothing has changed" even if the installer had started; the
-    unsaved-markups question comes after the download, not before.
-  - Stamps: a stamp of only `{author}` with no author prints "{AUTHOR}"; toggling a stamp's
-    date line re-dates the main line.
-  - Print: N-up ignores "Never enlarge small pages"; title-block reads aren't cancelled when
-    the dialog closes.
-  - README: "one check a day" and "sends nothing about you" slightly overstate.
+- Left by the review before 0.2.0 (the numbers are in [review-full.md](review-full.md)):
+  - Updater: a failed install says "Nothing has changed" even if the installer had started
+    (153); the unsaved-markups question comes after the download, not before (155).
+  - Stamps: a stamp of only `{author}` with no author prints "{AUTHOR}" (147); toggling a
+    stamp's date line re-dates the main line (148).
+  - Print: N-up ignores "Never enlarge small pages" (160); title-block reads aren't cancelled
+    when the dialog closes (158).
+  - README: "one check a day" and "sends nothing about you" slightly overstate (157).
   - Whatever else on that list proves small once looked at. What doesn't stays on the backlog.
 - **Ctrl held swaps what the wheel does** in either navigation mode.
 - **The vertical toolbar**: a right-click on its drag handle to force stacked mode.

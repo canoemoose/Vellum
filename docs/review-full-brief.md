@@ -19,7 +19,8 @@ where it was asked for. It was run before 0.2.1, not after: Matt's choice on the
   brief, the record, and the backlog and roadmap entries that point to it.
 - **Nothing reported twice.** The faults already listed in [backlog.md](backlog.md) ("From the
   0.2.0 review", and the "Smaller gaps written down in the phase scopes") are known; a reviewer
-  who meets one says nothing unless it is worse than written.
+  who meets one says nothing unless it is worse than written. (The first of those lists has
+  since moved into the record itself: [review-full.md](review-full.md), items 131 to 161.)
 - **The 0.2.0 review's code is out**, except where a caller in the unreviewed part misuses it:
   `src-tauri/src/annot/`, `src-tauri/src/signature/`, `src-tauri/src/stamps.rs`,
   `clipboard.rs`, `fsutil.rs`, `update.rs`, `src/lib/updater.ts`, `src/lib/shell/save.ts`,
