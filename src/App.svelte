@@ -26,7 +26,7 @@
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
   import { type FileInfo, type Stamp, copyBlocked, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
-  import { KeyedDelay, RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
+  import { KeyedDelay, RecoveryRecords, forChangedFile, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
@@ -1672,6 +1672,15 @@
     await reading;
     const now = tabById(id);
     const v = viewer;
+    // The file may have changed: annotations known only by their place are left as it has them
+    // now (recovery.ts forChangedFile), which needs the file read; unread, keep the record.
+    if (offer.warning) {
+      if (!now?.marks.read) {
+        notify(`Couldn't restore the markups on ${t.title} yet: its annotations couldn't be read. They'll be offered again next time it opens.`);
+        return;
+      }
+      rec = { ...rec, ...forChangedFile({ markups: rec.markups, saved: Array.isArray(rec.saved) ? rec.saved : [] }) };
+    }
     // Switched away or closed meanwhile: restore into that tab, or keep the record for the
     // next open; never drop it (lib/shell/recovery.ts restoreTarget).
     const to = restoreTarget({ exists: !!now, active: now?.id === tabs.activeId, docOpen: !!v?.doc, read: !!now?.marks.read });

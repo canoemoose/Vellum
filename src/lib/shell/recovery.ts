@@ -67,6 +67,23 @@ export function restoredMarkups<M extends { id: string }>(rec: { markups: M[]; s
   return unknown.length ? [...rec.markups, ...unknown] : rec.markups;
 }
 
+const UNNAMED = "Changes to the file's own annotations are restored only where they can be found by name.";
+
+/** An id made from an annotation's place in the file (fileAnnots.ts idFor): it has no /NM of its own. */
+const POSITION_ID = /^file-p\d+-a\d+(-\d+)?$/;
+
+/**
+ * A record to restore into a file that has changed since it was written (or may have): without
+ * the file's annotations it knows only by their place. On a save such an id means whatever
+ * sits at that place now, so restoring an edit or a delete of one could change or delete
+ * another annotation, someone else's (found by the closing review of 0.2.1's part 2, with
+ * docs/review-full.md, 131). They are left as the file has them now; annotations with an /NM,
+ * and the user's own markups, are restored.
+ */
+export function forChangedFile<M extends { id: string }>(rec: { markups: M[]; saved: string[] }): { markups: M[]; saved: string[] } {
+  return { markups: rec.markups.filter((m) => !POSITION_ID.test(m.id)), saved: rec.saved.filter((id) => !POSITION_ID.test(id)) };
+}
+
 /**
  * Whether a record a crash left is offered back, and with what warning. A record whose file has
  * changed since (another size or date), or whose stamp couldn't be read on either side, used to
@@ -81,10 +98,10 @@ export function recoveryOffer(
   if (!rec || typeof rec !== "object" || !Array.isArray(rec.markups)) return { offer: false };
   const was = rec.stamp;
   if (!was || !stamp) {
-    return { offer: true, warning: "Vellum couldn't tell whether the file has changed since, so they may not sit where they did." };
+    return { offer: true, warning: `Vellum couldn't tell whether the file has changed since, so they may not sit where they did. ${UNNAMED}` };
   }
   if (was.size !== stamp.size || was.mtimeMs !== stamp.mtimeMs) {
-    return { offer: true, warning: "The file has changed since, so they may not sit where they did." };
+    return { offer: true, warning: `The file has changed since, so they may not sit where they did. ${UNNAMED}` };
   }
   return { offer: true, warning: null };
 }

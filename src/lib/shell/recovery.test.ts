@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { KeyedDelay, RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./recovery";
+import { KeyedDelay, RecoveryRecords, forChangedFile, recoveryOffer, restoreTarget, restoredMarkups } from "./recovery";
 
 function setup() {
   const log: string[] = [];
@@ -119,5 +119,22 @@ describe("a recovery record per tab (docs/review-full.md, 132)", () => {
     vi.advanceTimersByTime(200);
     expect(ran).toEqual([1]);
     expect(d.pending(1)).toBe(false);
+  });
+});
+
+describe("restoring into a file that has changed (docs/review-full.md, 131, closing review)", () => {
+  it("leaves out the file's annotations known only by their place, keeping named ones and the user's own", () => {
+    const rec = {
+      markups: [{ id: "file-p0-a5" }, { id: "file-p0-a6-2" }, { id: "AcroNote-17" }, { id: "v-1234" }],
+      saved: ["file-p0-a5", "file-p0-a7", "file-p0-a6-2", "AcroNote-17"],
+    };
+    // An edit of a5 would land on whatever is at position 5 now, and a7's delete would delete
+    // another annotation: both left as the file has them.
+    expect(forChangedFile(rec)).toEqual({ markups: [{ id: "AcroNote-17" }, { id: "v-1234" }], saved: ["AcroNote-17"] });
+  });
+
+  it("says so in the warning", () => {
+    const o = recoveryOffer({ stamp: { size: 1, mtimeMs: 1 }, markups: [] }, { size: 2, mtimeMs: 1 });
+    expect(o.offer && o.warning).toMatch(/found by name/);
   });
 });
