@@ -403,3 +403,69 @@ fn finding_by_nm_skips_what_the_reader_skips() {
     // The three it must not touch are still at x 200; the square moved to x 20.
     assert_eq!(rects, vec![(b"Popup".to_vec(), 200), (b"Square".to_vec(), 20), (b"Square".to_vec(), 200), (b"Text".to_vec(), 200)]);
 }
+
+/// A page with unnamed annotations told apart by /Contents ("a" to "e", a Popup and a Link
+/// among them), its /Annots an object of its own, then `update` appended as raw bytes, and
+/// startxref pointed at nothing so every reader has to repair the file.
+fn broken_with_annots(update: impl Fn(lopdf::ObjectId, &[lopdf::ObjectId]) -> String) -> Vec<u8> {
+    use lopdf::{Document, Object, dictionary};
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let rect = || Object::Array(vec![10.into(), 10.into(), 40.into(), 40.into()]);
+    let mut ids = vec![];
+    for (sub, c) in [("Square", "a"), ("Text", "b"), ("Popup", "p"), ("Square", "c"), ("Link", "l"), ("Circle", "d"), ("Square", "e")] {
+        ids.push(doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => sub, "Rect" => rect(), "Contents" => Object::string_literal(c) }));
+    }
+    let arr = doc.add_object(Object::Array(ids.iter().map(|&i| Object::Reference(i)).collect()));
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", Object::Reference(arr));
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    bytes.extend_from_slice(update(arr, &ids).as_bytes());
+    let at = bytes.windows(9).rposition(|w| w == b"startxref").unwrap() + 9;
+    let end = at + bytes[at..].iter().position(|&c| c == b'%').unwrap();
+    bytes.splice(at..end, b"\n12\n".iter().copied());
+    bytes
+}
+
+/// What each reader-read annotation on page 1 says, in order, with its position.
+fn read_contents(bytes: &[u8]) -> Vec<(usize, String)> {
+    annot::read::read(bytes, "").unwrap().pages[0].annots.iter().map(|a| (a.index, a.contents.clone().unwrap_or_default())).collect()
+}
+
+/// Delete the one saying `which`, found by its position as read, through a rebuilt save.
+fn delete_through_rebuild(tag: &str, bytes: Vec<u8>, which: &str) -> Vec<u8> {
+    let before = read_contents(&bytes);
+    let at = before.iter().find(|(_, c)| c == which).unwrap().0;
+    let dir = temp_dir(tag);
+    let path = dir.join("broken.pdf");
+    std::fs::write(&path, &bytes).unwrap();
+    let p = annot::prepare(pdfium(), &path, "", &[Change::Delete { page: 0, nm: String::new(), at: Some(at) }], None, None).unwrap();
+    assert!(p.rebuilt);
+    annot::commit(Path::new(&p.temp), &path).unwrap();
+    std::fs::read(&path).unwrap()
+}
+
+#[test]
+fn positions_read_from_a_broken_file_still_point_at_the_same_annotations_after_its_rebuild() {
+    // docs/review-full.md, 144: the positions are read from lopdf's repair of the file, and the
+    // change is applied to PDFium's rewrite of it.
+    let bytes = broken_with_annots(|_, _| String::new());
+    assert_eq!(read_contents(&bytes).iter().map(|(_, c)| c.as_str()).collect::<Vec<_>>(), ["a", "b", "c", "d", "e"]);
+    let out = delete_through_rebuild("annot-144-plain", bytes, "c");
+    assert_eq!(read_contents(&out).iter().map(|(_, c)| c.as_str()).collect::<Vec<_>>(), ["a", "b", "d", "e"], "c went, and only c");
+}
+
+#[test]
+fn positions_agree_when_a_broken_file_has_an_update_that_rewrote_annots() {
+    // The harder case: an update appended after the original rewrote /Annots (dropping "a",
+    // moving "e" first), and the file's cross-reference data is broken. Both repairs must take
+    // the later copy for the positions to agree.
+    let bytes = broken_with_annots(|arr, ids| {
+        let refs = [ids[6], ids[1], ids[2], ids[3], ids[4], ids[5]].iter().map(|i| format!("{} {} R", i.0, i.1)).collect::<Vec<_>>().join(" ");
+        format!("\n{} {} obj\n[{refs}]\nendobj\n", arr.0, arr.1)
+    });
+    let order: Vec<String> = read_contents(&bytes).into_iter().map(|(_, c)| c).collect();
+    assert_eq!(order, ["e", "b", "c", "d"], "lopdf takes the later /Annots");
+    let out = delete_through_rebuild("annot-144-update", bytes, "c");
+    assert_eq!(read_contents(&out).iter().map(|(_, c)| c.as_str()).collect::<Vec<_>>(), ["e", "b", "d"], "c went, and only c");
+}
