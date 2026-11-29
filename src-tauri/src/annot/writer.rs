@@ -664,6 +664,15 @@ impl Writer {
             .and_then(|d| d.get(b"Popup").ok())
             .and_then(|o| o.as_reference().ok())
             .filter(|id| self.get(*id).and_then(|o| o.as_dict().ok()).is_some_and(is_popup));
+        // Another app's pop-up may point at its note (/Parent) with no /Popup back: that one is
+        // updated, rather than a second written beside it (docs/review-full.md, 142).
+        let existing = match existing {
+            Some(id) => Some(id),
+            None => {
+                let entries = self.annots(page)?;
+                self.popups_of(&entries, parent).first().and_then(|&i| entries[i].id)
+            }
+        };
         let mut d = existing.and_then(|id| self.get(id)).and_then(|o| o.as_dict().ok()).cloned().unwrap_or_default();
         d.set("Type", "Annot");
         d.set("Subtype", "Popup");

@@ -237,3 +237,22 @@ fn deleting_a_note_deletes_its_replies_and_their_popups() {
     let left: Vec<ObjectId> = annots(&out).into_iter().map(|(id, _)| id).collect();
     assert_eq!(left, vec![other], "the thread goes, the other note stays");
 }
+
+#[test]
+fn redrawing_a_note_reuses_a_popup_that_names_it_as_parent_without_a_link_back() {
+    // docs/review-full.md, 142. Another app's file: the pop-up's /Parent is the note, but the
+    // note has no /Popup. A redraw used to write a second pop-up beside it.
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let nid = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("n1"), "Rect" => vec![10.into(), 180.into(), 30.into(), 200.into()] });
+    let popid = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Popup", "Parent" => Object::Reference(nid), "Rect" => vec![34.into(), 80.into(), 234.into(), 200.into()] });
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", vec![Object::Reference(nid), Object::Reference(popid)]);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let out = annot::apply(bytes, "", &[Change::Replace { spec: note("n1", Some(true)) }]).unwrap();
+    let list = annots(&out);
+    assert_eq!(list.len(), 2, "the note and its one pop-up: {list:?}");
+    let (_, p, pd) = pair(&list, "n1");
+    assert_eq!(p, popid, "the pop-up it had, now linked both ways");
+    assert_eq!(pd.get(b"Open").unwrap().as_bool().unwrap(), true);
+}
