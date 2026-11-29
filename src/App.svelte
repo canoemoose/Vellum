@@ -112,7 +112,7 @@
   import type { Menu, MenuItem } from "./lib/shell/menuNav";
   import { cursorText, pageSizeText } from "./lib/shell/paper";
   import { formatRatio, pickDetectedScale, rememberScale, type DocScale } from "./lib/shell/scale";
-  import { limiter, single } from "./lib/shell/limiter";
+  import { inTurn, limiter, single } from "./lib/shell/limiter";
   import { addRecent, formatZoom } from "./lib/shell/format";
   import { navHint } from "./lib/shell/shortcuts";
   import { resolveTheme, type ThemePref } from "./lib/shell/theme";
@@ -282,9 +282,11 @@
   /** A question waiting for an answer (ChoiceDialog). */
   let choice = $state.raw<{ title: string; message: string; warnings?: string[]; note?: string | null; choices: Choice[]; onCancel: () => void } | null>(null);
 
+  /** Questions take turns: one asked while another is up waits for its answer (docs/review-full.md, 133). */
+  const questionTurn = inTurn();
   /** Ask a question; resolves with the chosen label, or null if dismissed. */
   function ask(title: string, message: string, labels: string[], extra: { warnings?: string[]; note?: string | null } = {}): Promise<string | null> {
-    return new Promise((resolve) => {
+    return questionTurn(() => new Promise<string | null>((resolve) => {
       const done = (v: string | null) => {
         choice = null;
         resolve(v);
@@ -294,7 +296,7 @@
         choices: labels.map((label, i) => ({ label, primary: i === 0, action: () => done(label) })),
         onCancel: () => done(null),
       };
-    });
+    }));
   }
 
   const toolNow = $derived.by<Tool>(() => {

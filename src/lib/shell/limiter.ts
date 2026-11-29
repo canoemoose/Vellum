@@ -64,3 +64,27 @@ export function single<T>(f: () => Promise<T>): () => Promise<T> {
     return p;
   };
 }
+
+/**
+ * Run each `f` only once the one before has settled, in the order asked; with nothing before
+ * it, at once (synchronously). For the shell's questions: a second `ask()` replaced the one on
+ * screen, whose answer then never came, so a "Restore them?" asked over another was neither
+ * restored nor discarded, and the next record written for that file went over it
+ * (docs/review-full.md, 133). Never for a call made from inside an earlier `f`: it would wait
+ * for itself.
+ */
+export function inTurn(): <T>(f: () => Promise<T>) => Promise<T> {
+  let tail: Promise<void> | null = null;
+  return <T>(f: () => Promise<T>): Promise<T> => {
+    const p = tail ? tail.then(f) : f();
+    const done = p.then(
+      () => {},
+      () => {},
+    );
+    tail = done;
+    void done.then(() => {
+      if (tail === done) tail = null;
+    });
+    return p;
+  };
+}
