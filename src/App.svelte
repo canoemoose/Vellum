@@ -26,7 +26,7 @@
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
   import { type FileInfo, type Stamp, copyBlocked, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
-  import { RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
+  import { KeyedDelay, RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
@@ -1471,7 +1471,7 @@
     updateTab(t.id, { stamp });
     // Edits made during the save are still unsaved: keep them in a fresh record (against the
     // file as it is now) rather than deleting it.
-    if (t.marks.dirty) scheduleRecovery();
+    if (t.marks.dirty) scheduleRecovery(t);
     else recovery.drop(recoveryKey(pathKey(t.path)));
     markVersion++;
     notify(p.rebuilt ? `Saved ${t.title} (the file was rewritten to repair it)` : `Saved ${t.title}`);
@@ -1484,7 +1484,7 @@
     afterBake(t);
     const stamp = await invoke<Stamp>("file_stamp", { path: t.path }).catch(() => null);
     updateTab(t.id, { stamp });
-    if (t.marks.dirty) scheduleRecovery();
+    if (t.marks.dirty) scheduleRecovery(t);
     else recovery.drop(recoveryKey(pathKey(t.path)));
     markVersion++;
   }
@@ -1619,17 +1619,20 @@
     write: (key, json) => void invoke("recovery_write", { key, json }).catch((e) => console.warn("recovery write failed:", String(e))),
     remove: (key) => invoke("recovery_delete", { key }).then(() => {}, () => {}),
   });
-  let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
-  /** A second after a change, keep the active tab's unsaved markups where a crash can't lose them. */
-  function scheduleRecovery() {
-    clearTimeout(recoveryTimer);
-    recoveryTimer = setTimeout(() => {
-      const t = active;
-      if (!t || t.kind !== "pdf" || t.status !== "open") return;
-      recovery.keep(recoveryKey(pathKey(t.path)), t.marks.dirty, () =>
-        JSON.stringify({ v: 1, path: t.path, stamp: t.stamp, markups: t.marks.markups, saved: t.marks.saved.map((m) => m.id) }),
-      );
-    }, 1000);
+  /**
+   * A second after a change, keep the tab's unsaved markups where a crash can't lose them: the
+   * tab that changed, with a wait of its own, whichever is in front by then
+   * (docs/review-full.md, 132).
+   */
+  const recoveryLater = new KeyedDelay<number>(1000, (id) => {
+    const t = tabById(id);
+    if (!t || t.kind !== "pdf" || t.status !== "open") return;
+    recovery.keep(recoveryKey(pathKey(t.path)), t.marks.dirty, () =>
+      JSON.stringify({ v: 1, path: t.path, stamp: t.stamp, markups: t.marks.markups, saved: t.marks.saved.map((m) => m.id) }),
+    );
+  });
+  function scheduleRecovery(t: Tab | null | undefined = active) {
+    if (t) recoveryLater.schedule(t.id);
   }
 
   /** After opening a PDF: note its stamp, and offer back markups a crash left unsaved. */

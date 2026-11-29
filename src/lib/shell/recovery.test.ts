@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./recovery";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { KeyedDelay, RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./recovery";
 
 function setup() {
   const log: string[] = [];
@@ -87,5 +87,37 @@ describe("offering a crash's record back (docs/review-full.md, 131)", () => {
     expect(recoveryOffer(null, stamp)).toEqual({ offer: false });
     expect(recoveryOffer({ stamp } as never, stamp)).toEqual({ offer: false });
     expect(recoveryOffer({ stamp, markups: "x" }, stamp)).toEqual({ offer: false });
+  });
+});
+
+describe("a recovery record per tab (docs/review-full.md, 132)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("writes each tab changed, not only the one in front when the second is up", () => {
+    vi.useFakeTimers();
+    const ran: number[] = [];
+    const d = new KeyedDelay<number>(1000, (id) => ran.push(id));
+    d.schedule(1); // a change on tab 1
+    vi.advanceTimersByTime(400);
+    d.schedule(2); // then, before the second is up, one on tab 2 (switched to it)
+    vi.advanceTimersByTime(600);
+    expect(ran).toEqual([1]);
+    vi.advanceTimersByTime(400);
+    expect(ran).toEqual([1, 2]);
+  });
+
+  it("waits a second after a tab's last change", () => {
+    vi.useFakeTimers();
+    const ran: number[] = [];
+    const d = new KeyedDelay<number>(1000, (id) => ran.push(id));
+    d.schedule(1);
+    vi.advanceTimersByTime(800);
+    d.schedule(1);
+    vi.advanceTimersByTime(800);
+    expect(ran).toEqual([]);
+    expect(d.pending(1)).toBe(true);
+    vi.advanceTimersByTime(200);
+    expect(ran).toEqual([1]);
+    expect(d.pending(1)).toBe(false);
   });
 });

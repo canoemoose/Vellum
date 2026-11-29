@@ -88,3 +88,34 @@ export function recoveryOffer(
   }
   return { offer: true, warning: null };
 }
+
+/**
+ * A delay per key (a tab's id): scheduling one key again restarts its own wait only, and the
+ * work runs for the key it was scheduled for. The recovery record was written by one timer for
+ * whichever tab was in front when it fired, so markups changed within a second of switching
+ * tabs, or a second tab's change, cancelled the first tab's record (docs/review-full.md, 132).
+ */
+export class KeyedDelay<K> {
+  private readonly timers = new Map<K, ReturnType<typeof setTimeout>>();
+
+  constructor(
+    private readonly ms: number,
+    private readonly run: (key: K) => void,
+  ) {}
+
+  schedule(key: K): void {
+    clearTimeout(this.timers.get(key));
+    this.timers.set(
+      key,
+      setTimeout(() => {
+        this.timers.delete(key);
+        this.run(key);
+      }, this.ms),
+    );
+  }
+
+  /** Whether a run is waiting for this key (for tests and diagnostics). */
+  pending(key: K): boolean {
+    return this.timers.has(key);
+  }
+}
