@@ -226,6 +226,11 @@ fn match_at(chars: &[char], start: usize) -> Option<ScaleMatch> {
     if meridiem_after(chars, i) || counter_before(chars, start) {
         return None;
     }
+    // A gradient in a note ("RAMP 1:12", "FALL 1:40", "1:60 falls"): docs/review-full.md, 27,
+    // and the rest of 13 (a note's ramp was taken when the real scale was "AS SHOWN").
+    if gradient_near(chars, start, i) {
+        return None;
+    }
     let ratio: f64 = digits.parse().ok()?;
     if slash && (ratio < 10.0 || !STANDARD_RATIOS.contains(&ratio)) {
         return None;
@@ -281,6 +286,42 @@ fn counter_before(chars: &[char], start: usize) -> bool {
         return j > 0 && chars[j - 1].is_ascii_digit();
     }
     matches!(word.as_str(), "sheet" | "sht" | "page")
+}
+
+/// Words that make a ratio a gradient, not a scale, and the small words that may sit between
+/// one and its ratio ("falls at 1:60", "a fall of 1:40", "ramp max 1:12").
+const GRADIENT_WORDS: &[&str] = &["ramp", "ramps", "fall", "falls", "crossfall", "slope", "slopes", "sloped", "gradient", "gradients", "pitch", "camber", "incline"];
+const GRADIENT_LINKS: &[&str] = &["at", "of", "to", "a", "max", "maximum", "min", "minimum", "approx"];
+
+/// A gradient word as the word just before a match starting at `start` (small linking words
+/// aside), or just after a match ending at `end` ("1:12 RAMP"). Only the neighbouring word: a
+/// view titled "SECTION THROUGH RAMP 1:20" is lost to this, but "RAMP DETAIL SCALE 1:20" and a
+/// ramp mentioned earlier in a note are not.
+fn gradient_near(chars: &[char], start: usize, end: usize) -> bool {
+    let mut j = start;
+    for _ in 0..4 {
+        while j > 0 && (is_space(chars[j - 1]) || matches!(chars[j - 1], ':' | '-' | '=' | '(' | '\u{2013}')) {
+            j -= 1;
+        }
+        let e = j;
+        while j > 0 && chars[j - 1].is_alphabetic() {
+            j -= 1;
+        }
+        if j == e {
+            break;
+        }
+        let w = chars[j..e].iter().collect::<String>().to_lowercase();
+        if GRADIENT_WORDS.contains(&w.as_str()) {
+            return true;
+        }
+        if !GRADIENT_LINKS.contains(&w.as_str()) {
+            break;
+        }
+    }
+    let j = skip_spaces(chars, end, 2).min(chars.len());
+    let k = chars[j..].iter().take_while(|c| c.is_alphabetic()).count();
+    let after: String = chars[j..j + k].iter().collect::<String>().to_lowercase();
+    GRADIENT_WORDS.contains(&after.as_str())
 }
 
 /// A dot or a space at `i` read as a thousands separator ("1:5.000", "1:5 000", "1:2.500", as

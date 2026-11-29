@@ -387,3 +387,21 @@ fn ranks_common_imperial_scales_like_standard_ratios() {
     assert_eq!(score(&at(48.0), 1000.0, 1000.0), score(&at(50.0), 1000.0, 1000.0));
     assert!(score(&at(47.0), 1000.0, 1000.0) < score(&at(48.0), 1000.0, 1000.0));
 }
+
+#[test]
+fn gradients_in_notes_are_not_scales() {
+    // docs/review-full.md, 27 and the rest of 13: a ratio just after "ramp", "fall", "slope",
+    // "gradient" and the like, or with one of them just after it, is not the sheet's scale.
+    for t in ["RAMP 1:12", "FALL 1:40", "Falls at 1:60 to gully", "laid to falls of 1:80", "slope 1:20", "GRADIENT 1:15", "ramp gradient 1:12 max", "Ramp max 1:12", "1:12 RAMP", "1:40 fall", "roof pitch 1:3", "camber 1:40", "FALL: 1:40"] {
+        assert!(ratios(t).is_empty(), "{t}: {:?}", ratios(t));
+    }
+    // A real scale beside a ramp note is still read, and the scale label wins when nearer.
+    assert_eq!(ratios("RAMP 1:12  SCALE 1:100"), vec![100.0]);
+    assert_eq!(ratios("RAMP DETAIL SCALE 1:20"), vec![20.0]);
+    assert_eq!(ratios("SCALE 1:50 @A3"), vec![50.0]);
+    // A word that only contains one isn't one.
+    assert_eq!(ratios("RAINFALL 1:500"), vec![500.0]);
+    // Only the neighbouring word counts: a ramp mentioned earlier in a note doesn't.
+    assert_eq!(ratios("Ramp to the north entrance, see plan 1:100"), vec![100.0]);
+    assert_eq!(ratios("RAMP DETAILS  1:20"), vec![20.0]);
+}
