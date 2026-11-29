@@ -215,3 +215,25 @@ fn hiding_a_note_in_pdfium_hides_its_popup_too() {
     assert!(f.iter().all(|f| f & 2 == 0), "{f:?}");
     docs().close(pdfium(), id);
 }
+
+#[test]
+fn deleting_a_note_deletes_its_replies_and_their_popups() {
+    // docs/review-full.md, 141. Another app's thread: a note, a reply to it with a pop-up, a
+    // reply to that reply, and a note that isn't part of it.
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let rect = || Object::Array(vec![10.into(), 180.into(), 30.into(), 200.into()]);
+    let nid = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("n1"), "Rect" => rect() });
+    let r1 = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("r1"), "IRT" => Object::Reference(nid), "Rect" => rect() });
+    let r1pop = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Popup", "Parent" => Object::Reference(r1), "Rect" => rect() });
+    doc.get_dictionary_mut(r1).unwrap().set("Popup", Object::Reference(r1pop));
+    let r2 = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("r2"), "IRT" => Object::Reference(r1), "Rect" => rect() });
+    let other = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("n2"), "Rect" => rect() });
+    let list = vec![nid, other, r1, r1pop, r2].into_iter().map(Object::Reference).collect::<Vec<_>>();
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", list);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let out = annot::apply(bytes, "", &[Change::Delete { page: 0, nm: "n1".into(), at: None }]).unwrap();
+    let left: Vec<ObjectId> = annots(&out).into_iter().map(|(id, _)| id).collect();
+    assert_eq!(left, vec![other], "the thread goes, the other note stays");
+}

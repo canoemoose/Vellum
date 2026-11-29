@@ -553,17 +553,41 @@ impl Writer {
         Ok(id)
     }
 
-    /// Remove the annotation with this /NM (and its popup, if it has one) from the page.
+    /// Remove the annotation with this /NM from the page, with its popup if it has one, and its
+    /// replies (/IRT) with theirs: other apps show a reply left behind as a note of its own
+    /// (docs/review-full.md, 141). Vellum never reads a reply as a markup, so it can't be
+    /// deleted on its own.
     pub fn delete(&mut self, page: usize, nm: &str, at: Option<usize>) -> Result<(), String> {
         let index = self.find(page, nm, at)?;
         let entries = self.annots(page)?;
-        let entry = &entries[index];
-        let popup = entry.id.and_then(|id| self.get(id)).and_then(|o| o.as_dict().ok()).and_then(|d| d.get(b"Popup").ok()).and_then(|o| o.as_reference().ok());
-        // Notes (stage 7): and any Popup whose /Parent is it, so none is left orphaned.
-        let children = entry.id.map(|id| self.popups_of(&entries, id)).unwrap_or_default();
-        // The entry and its popup, from the end so the positions stay right as they go.
-        let mut gone: Vec<usize> = entries.iter().filter(|e| e.index == index || (popup.is_some() && e.id == popup) || children.contains(&e.index)).map(|e| e.index).collect();
+        let dict = |id: Option<ObjectId>| id.and_then(|id| self.get(id)).and_then(|o| o.as_dict().ok());
+        let link = |id: Option<ObjectId>, k: &[u8]| dict(id).and_then(|d| d.get(k).ok()).and_then(|o| o.as_reference().ok());
+        // The annotation, then its replies, and theirs, on this page (a direct entry has no
+        // object number, so nothing can reply to it).
+        let mut doomed: Vec<usize> = vec![index];
+        let mut ids: Vec<ObjectId> = entries[index].id.into_iter().collect();
+        let mut i = 0;
+        while i < ids.len() {
+            let to = ids[i];
+            for e in &entries {
+                if !doomed.contains(&e.index) && link(e.id, b"IRT") == Some(to) {
+                    doomed.push(e.index);
+                    ids.extend(e.id);
+                }
+            }
+            i += 1;
+        }
+        // Notes (stage 7): each one's /Popup, and any Popup whose /Parent is one of them, so
+        // none is left orphaned.
+        for id in &ids {
+            let popup = link(Some(*id), b"Popup");
+            doomed.extend(entries.iter().filter(|e| popup.is_some() && e.id == popup).map(|e| e.index));
+            doomed.extend(self.popups_of(&entries, *id));
+        }
+        // From the end, so the positions stay right as they go.
+        let mut gone = doomed;
         gone.sort_unstable();
+        gone.dedup();
         self.slots(page)?;
         for i in gone.into_iter().rev() {
             self.annots_mut(page)?.remove(i);
