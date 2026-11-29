@@ -228,7 +228,7 @@ fn match_at(chars: &[char], start: usize) -> Option<ScaleMatch> {
     }
     // A gradient in a note ("RAMP 1:12", "FALL 1:40", "1:60 falls"): docs/review-full.md, 27,
     // and the rest of 13 (a note's ramp was taken when the real scale was "AS SHOWN").
-    if gradient_near(chars, start, i) {
+    if gradient_near(chars, start, i, labelled(chars, start)) {
         return None;
     }
     let ratio: f64 = digits.parse().ok()?;
@@ -294,10 +294,11 @@ const GRADIENT_WORDS: &[&str] = &["ramp", "ramps", "fall", "falls", "crossfall",
 const GRADIENT_LINKS: &[&str] = &["at", "of", "to", "a", "max", "maximum", "min", "minimum", "approx"];
 
 /// A gradient word as the word just before a match starting at `start` (small linking words
-/// aside), or just after a match ending at `end` ("1:12 RAMP"). Only the neighbouring word: a
+/// aside), or just after a match ending at `end` ("1:12 RAMP") unless the ratio is `labelled`
+/// ("SCALE 1:100 FALL TO OUTLET" is a scale). Only the neighbouring word: a
 /// view titled "SECTION THROUGH RAMP 1:20" is lost to this, but "RAMP DETAIL SCALE 1:20" and a
 /// ramp mentioned earlier in a note are not.
-fn gradient_near(chars: &[char], start: usize, end: usize) -> bool {
+fn gradient_near(chars: &[char], start: usize, end: usize, labelled: bool) -> bool {
     let mut j = start;
     for _ in 0..4 {
         while j > 0 && (is_space(chars[j - 1]) || matches!(chars[j - 1], ':' | '-' | '=' | '(' | '\u{2013}')) {
@@ -317,6 +318,9 @@ fn gradient_near(chars: &[char], start: usize, end: usize) -> bool {
         if !GRADIENT_LINKS.contains(&w.as_str()) {
             break;
         }
+    }
+    if labelled {
+        return false;
     }
     let j = skip_spaces(chars, end, 2).min(chars.len());
     let k = chars[j..].iter().take_while(|c| c.is_alphabetic()).count();

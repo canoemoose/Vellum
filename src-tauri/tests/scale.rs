@@ -399,6 +399,9 @@ fn gradients_in_notes_are_not_scales() {
     assert_eq!(ratios("RAMP 1:12  SCALE 1:100"), vec![100.0]);
     assert_eq!(ratios("RAMP DETAIL SCALE 1:20"), vec![20.0]);
     assert_eq!(ratios("SCALE 1:50 @A3"), vec![50.0]);
+    // A labelled scale with a note straight after it on the same line (closing review).
+    assert_eq!(ratios("SCALE 1:100 FALL TO OUTLET"), vec![100.0]);
+    assert_eq!(ratios("Scale: 1:50 slope detail"), vec![50.0]);
     // A word that only contains one isn't one.
     assert_eq!(ratios("RAINFALL 1:500"), vec![500.0]);
     // Only the neighbouring word counts: a ramp mentioned earlier in a note doesn't.
