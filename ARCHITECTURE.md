@@ -271,7 +271,11 @@ PDFium worker, like everything else. Scale detection reads one character per PDF
 index (`FPDFText_GetUnicode`), so match positions map straight to `FPDFText_GetCharBox`.
 The matching and ranking are pure (`src-tauri/src/scale.rs`, tested in `tests/scale.rs`):
 `1:NNN`, `1 : NNN`, `1∶NNN`, and `1/NNN` for standard ratios from 1/10 only; times,
-dates, paper sizes ("A1:50") and parts of larger numbers are rejected. Imperial scales too:
+dates, paper sizes ("A1:50") and parts of larger numbers are rejected, as is a match with
+"am" or "pm" after it, "sheet", "sht" or "page" just before it, or "of" after a number
+("1 of 1/10"; "SCALE OF 1:100" is still read). A comma before exactly three digits is
+thousands; so is a dot or a space ("1:5.000", "1:5 000") when that gives a standard ratio and
+the decimal reading doesn't. Imperial scales too:
 an inch length, "=", feet (and inches) or inches (`1/4" = 1'-0"` is 1:48, `1" = 20'` is
 1:240), with typographic quotes and primes and fraction characters. Before matching,
 `clean_text` drops the line breaks PDFium generates between two characters on the same line
@@ -314,6 +318,10 @@ file into place, and the document is reopened with the same view, tiles and prev
 session's markups hidden in PDFium (`doc_hide_annots`) so the overlay keeps drawing them. Files
 with broken cross-reference data are rewritten by PDFium first. Unsaved markups go to
 `%LOCALAPPDATA%\Vellum\recovery` a second after each change and are offered back after a crash.
+A save also clears temporary files a crashed save left in that folder (`clear_stale_temps`:
+another process's, over ten minutes old). While a save runs the shell holds tab switches,
+closes and arriving files ("Shell", below), and `Viewer.reopen` returns false if it was
+overtaken, so the save stops there and never copies another tab's document onto this one.
 
 **Not written up here yet** (26 November 2026). 0.2.0 shipped these, and until this file catches
 up their scope documents are the record:
@@ -469,6 +477,13 @@ in form XObjects) and swapped when its decoded size is over 60 MB, or it has a l
 profile and is at least 0.5 MP; never images with transparency, nor 1-bit scans (which
 PDFium keeps). Biggest first, at most 400 MB a page.
 
+An image with a mask of its own (`/SMask` or `/Mask`) is never swapped either: the
+replacement has no alpha and would be drawn as an opaque block. PDFium can't say whether an
+image has one, so the file's image dictionaries are read for masks once per file
+(`masked_image_sizes`, about 60 ms on the 65 MB Bayou set). Any image the same size as a
+masked one is left alone, and if a masked image's size can't be read nothing in that file is
+swapped.
+
 The swapped pixels come from our own decode (`jpeg-decoder`, and `moxcms` with tetrahedral
 interpolation for a profile) for a plain grey or RGB JPEG whose profile passes a check, or
 otherwise from PDFium's own decode, taken once (`FPDFImageObj_GetBitmap`): v4 table
@@ -518,6 +533,15 @@ formatting, shortcuts, theme maths, export size limits).
   rotation. A tab whose open was interrupted by a switch goes back to "pending" and reopens
   when it is next shown. Opens are queued (`openPaths`), so drops and forwarded launches wait
   their turn.
+- **One thing at a time on the tab in front.** Files that arrive (dropped, or forwarded from
+  a second launch) while anything is waiting on the front tab are held and opened afterwards,
+  in order (`shell/arrivals.ts`; `busyNow()` in `App.svelte` is the list: a question, any
+  dialog, the password prompt, Calibrate's dialog while its tab is in front, picking a print
+  region, a save, settling unsaved markups before a close, an export running). Tab switches
+  and closes wait for a save in the same way. The save after "Unsaved markups" goes to the tab
+  that was asked about (`shell/settle.ts`), and a tab that isn't in front is brought to the
+  front before its file is loaded, so a background tab's password can't open into another
+  tab's viewer. Ctrl+S during a save joins that save (`single()` in `shell/limiter.ts`).
 - **Window.** No native decorations; the title bar is HTML with `data-tauri-drag-region` on
   empty space only, window buttons call the Tauri window API. Size, position and maximised
   state are stored in the settings and restored before the window is shown, fitted to a
@@ -537,6 +561,9 @@ formatting, shortcuts, theme maths, export size limits).
   by hand for every page; else its own title block's; else page 1's, flagged as borrowed (the
   status bar in amber, a one-time notice when measuring). Hand-set scales are remembered per
   file. The tab's scale feeds `PrintContext`; the scale dialog shows the page in view's.
+  Measurements that came with the file keep the scale saved with them until a scale is
+  changed by hand in that session (`followScales` in `markup/measurements.ts`), so opening a
+  file never re-values them.
 - **Settings** are one validated object in localStorage (`vellum.settings.v1`); print
   presets are WP-Print's own keys.
 - **Installer.** NSIS, per user. `src-tauri/windows/installer-hooks.nsh` registers Vellum
@@ -555,12 +582,19 @@ stroked lines, text and an optional clip. Rust composes the job into a PDF and p
   (page, crop) for the job, so a page tiled across many sheets is stored once, and placed
   with `FPDF_NewFormObjectFromXObject` and a matrix (`job::item_matrix`). A crop is the
   source page's crop box at the moment the XObject is made (that bounds a page XObject).
-  Sources are reopened privately by path, so crops and annotation flattening never touch the
-  viewer's documents. Images go through a scratch page. Tiles are clipped with
+  Sources are reopened privately by path (with the file's password, which each job item
+  carries and a saved layout never stores), so crops and annotation flattening never touch the
+  viewer's documents. Only what is saved in the file is flattened: markups not yet saved don't
+  print, so the dialog asks "Save first?" when the front tab has any. Images go through a
+  scratch page. Tiles are clipped with
   `FPDFPage_TransFormWithClip` before the cut marks and stamp are added. The result is kept
-  by job id (`print_compose`) for Save as PDF (`print_save_pdf`) or printing.
+  by job id (`print_compose`) for Save as PDF (`print_save_pdf`) or printing. Save as PDF
+  refuses a file that is open in a tab and writes through a temporary file and a rename
+  (`fsutil::write_replacing`).
 - **Print** (`gdi.rs`): `CreateDC` with the printer's DEVMODE (copies, collate, duplex,
-  colour, paper and orientation per sheet via `ResetDC`), `StartDoc`, then per sheet either
+  colour, paper and orientation per sheet via `ResetDC`; the driver's own scale is set to
+  100% for every job, and the paper chosen in the dialog is used whenever its size matches the
+  sheet, `job::match_paper`), `StartDoc`, then per sheet either
   bands of 512 rows rendered at 300/600 dpi (`raster.rs`: the composed PDF open privately on
   one worker, each band one `run_on_worker_index` call so viewer renders interleave) and sent
   with `StretchDIBits`, or Vector: `FPDF_RenderPage` to the printer DC. Sheet coordinates are
