@@ -26,7 +26,7 @@
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
   import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
-  import { RecoveryRecords, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
+  import { RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
@@ -1639,13 +1639,16 @@
     } catch {
       rec = null;
     }
-    const same = rec && stamp && rec.stamp && rec.stamp.size === stamp.size && rec.stamp.mtimeMs === stamp.mtimeMs;
-    if (!rec || !same || !Array.isArray(rec.markups)) {
-      // The file changed since (or the record is unreadable): the markups may not fit it any more.
+    // A changed file, or one whose stamp can't be read, is offered with a warning rather than
+    // dropped unseen (docs/review-full.md, 131). Only an unreadable record goes.
+    const offer = recoveryOffer(rec, stamp);
+    if (!offer.offer || !rec) {
+      console.warn("recovery record unreadable, dropped");
       recovery.drop(key);
       return;
     }
-    const a = await ask("Unsaved markups", `Vellum closed before your markups on ${t.title} were saved. Restore them?`, ["Restore", "Discard"]);
+    const a = await ask("Unsaved markups", `Vellum closed before your markups on ${t.title} were saved. Restore them?`, ["Restore", "Discard"],
+      offer.warning ? { warnings: [offer.warning] } : {});
     if (a !== "Restore") {
       recovery.drop(key);
       return;

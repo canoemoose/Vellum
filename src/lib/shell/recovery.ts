@@ -66,3 +66,25 @@ export function restoredMarkups<M extends { id: string }>(rec: { markups: M[]; s
   const unknown = file.filter((m) => !known.has(m.id));
   return unknown.length ? [...rec.markups, ...unknown] : rec.markups;
 }
+
+/**
+ * Whether a record a crash left is offered back, and with what warning. A record whose file has
+ * changed since (another size or date), or whose stamp couldn't be read on either side, used to
+ * be deleted with no word, losing the markups in it (docs/review-full.md, 131). Now it is offered
+ * with a warning that the markups may no longer sit where they did; only a record that can't be
+ * read at all (not JSON, no markups) is dropped, as there is nothing in it to offer.
+ */
+export function recoveryOffer(
+  rec: { stamp?: { size: number; mtimeMs: number } | null; markups?: unknown } | null,
+  stamp: { size: number; mtimeMs: number } | null,
+): { offer: false } | { offer: true; warning: string | null } {
+  if (!rec || typeof rec !== "object" || !Array.isArray(rec.markups)) return { offer: false };
+  const was = rec.stamp;
+  if (!was || !stamp) {
+    return { offer: true, warning: "Vellum couldn't tell whether the file has changed since, so they may not sit where they did." };
+  }
+  if (was.size !== stamp.size || was.mtimeMs !== stamp.mtimeMs) {
+    return { offer: true, warning: "The file has changed since, so they may not sit where they did." };
+  }
+  return { offer: true, warning: null };
+}

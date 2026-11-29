@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RecoveryRecords, restoreTarget, restoredMarkups } from "./recovery";
+import { RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./recovery";
 
 function setup() {
   const log: string[] = [];
@@ -57,5 +57,35 @@ describe("restoring a record (review 0.2.0, 8)", () => {
     const out = restoredMarkups(rec, [m("gone"), { id: "theirs", moved: false }]);
     expect(out).toEqual([m("mine"), changed]);
     expect(out).toBe(rec.markups);
+  });
+});
+
+describe("offering a crash's record back (docs/review-full.md, 131)", () => {
+  const stamp = { size: 1000, mtimeMs: 5 };
+  const rec = (s: { size: number; mtimeMs: number } | null) => ({ stamp: s, markups: [], saved: [] });
+
+  it("offers it plainly when the file is as it was", () => {
+    expect(recoveryOffer(rec(stamp), { ...stamp })).toEqual({ offer: true, warning: null });
+  });
+
+  it("offers it with a warning when the file has changed since", () => {
+    const changed = recoveryOffer(rec(stamp), { size: 1200, mtimeMs: 5 });
+    expect(changed.offer).toBe(true);
+    expect(changed.offer && changed.warning).toMatch(/changed since/);
+    const touched = recoveryOffer(rec(stamp), { size: 1000, mtimeMs: 9 });
+    expect(touched.offer && touched.warning).toMatch(/changed since/);
+  });
+
+  it("offers it with a warning when either stamp couldn't be read", () => {
+    const now = recoveryOffer(rec(stamp), null);
+    expect(now.offer && now.warning).toMatch(/couldn't tell/);
+    const then = recoveryOffer(rec(null), stamp);
+    expect(then.offer && then.warning).toMatch(/couldn't tell/);
+  });
+
+  it("drops only a record with nothing in it to offer", () => {
+    expect(recoveryOffer(null, stamp)).toEqual({ offer: false });
+    expect(recoveryOffer({ stamp } as never, stamp)).toEqual({ offer: false });
+    expect(recoveryOffer({ stamp, markups: "x" }, stamp)).toEqual({ offer: false });
   });
 });
