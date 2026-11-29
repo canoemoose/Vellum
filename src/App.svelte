@@ -1845,6 +1845,12 @@
   const textDoc = $derived(hasDoc && ui.kind === "pdf");
   /** A PDF is showing: markups can be drawn and saved (not into images, yet). */
   const pdfDoc = $derived(hasDoc && ui.kind === "pdf");
+  /**
+   * Save a copy is offered with a PDF shown, and also on a PDF tab whose file couldn't be shown
+   * again after a failed save, while it holds unsaved markups (docs/review-full.md, 135; found
+   * by the closing review: otherwise only the "Couldn't save" question reached it).
+   */
+  const canSaveCopy = () => pdfDoc || (active?.kind === "pdf" && active.status === "open" && active.marks.dirty);
   const theme = $derived(resolveTheme(settings.theme, systemDark));
   const chrome = $derived(!bench);
 
@@ -2342,7 +2348,7 @@
           docItem("Show in Explorer", () => active && showInExplorer(active.path)),
           { separator: true },
           { label: "Save", shortcut: "Ctrl+S", disabled: !pdfDoc || !active?.marks.dirty, action: () => void saveOnce() },
-          { label: "Save a copy…", shortcut: "Ctrl+Shift+S", disabled: !pdfDoc, action: () => void saveCopyOnce() },
+          { label: "Save a copy…", shortcut: "Ctrl+Shift+S", disabled: !canSaveCopy(), action: () => void saveCopyOnce() },
           { separator: true },
           docItem("Print…", openPrint, "Ctrl+P"),
           docItem("Document properties", () => (dialog = "properties"), "Ctrl+D"),
@@ -2534,7 +2540,7 @@
     // Save is ours too (Ctrl+S is also a WebView2 accelerator).
     if (ctrl && !e.altKey && k === "s") {
       e.preventDefault();
-      if (!e.repeat && pdfDoc) void (e.shiftKey ? saveCopyOnce() : saveOnce());
+      if (!e.repeat && (e.shiftKey ? canSaveCopy() : pdfDoc)) void (e.shiftKey ? saveCopyOnce() : saveOnce());
       return;
     }
     if (e.key === "F3" && !ctrl) {
