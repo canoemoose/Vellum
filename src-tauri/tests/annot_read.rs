@@ -341,3 +341,29 @@ fn a_stamps_picture_is_read_back_and_reused_by_hash() {
     assert_eq!(base64_encode(b"Ma"), "TWE=");
     assert_eq!(base64_decode(&base64_encode(&png)).unwrap(), png);
 }
+
+#[test]
+fn text_from_other_apps_is_read_as_pdf_doc_encoding() {
+    // docs/review-full.md, 139: the bytes where PDFDocEncoding and Latin-1 differ.
+    let bytes = [0x80, b' ', 0x85, b' ', 0x8d, b'Q', 0x8e, b' ', 0x8f, b's', 0x90, b' ', 0x95, b'o', 0x9b, b' ', 0xa0, b'5', b' ', 0x92, 0x18];
+    assert_eq!(read::decode_text(&bytes), "\u{2022} \u{2013} \u{201c}Q\u{201d} \u{2018}s\u{2019} \u{0141}o\u{0142} \u{20ac}5 \u{2122}\u{02d8}");
+    // Where they agree, as before: ASCII and Latin-1 letters.
+    assert_eq!(read::decode_text(&[b'C', 0xe9, 0xe8, 0xa3, 0xb0]), "C\u{e9}\u{e8}\u{a3}\u{b0}");
+    // With a byte-order mark, as before.
+    assert_eq!(read::decode_text(&[0xfe, 0xff, 0x03, 0x94]), "\u{0394}");
+    assert_eq!(read::decode_text(&[0xef, 0xbb, 0xbf, 0xce, 0x94]), "\u{0394}");
+}
+
+#[test]
+fn a_file_annotations_contents_in_pdf_doc_encoding_reads_back_right() {
+    // The same through the reader: another app's note whose text says "– Łódź".
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let contents = Object::String(vec![0x85, b' ', 0x95, 0xf3, b'd', b'z'], lopdf::StringFormat::Literal);
+    let id = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "Rect" => vec![10.into(), 180.into(), 30.into(), 200.into()], "Contents" => contents });
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", vec![Object::Reference(id)]);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let r = read::read(&bytes, "").unwrap();
+    assert_eq!(r.pages[0].annots[0].contents.as_deref(), Some("\u{2013} \u{0141}\u{f3}dz"));
+}

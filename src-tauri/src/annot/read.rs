@@ -134,8 +134,7 @@ fn num(o: &Object) -> Option<f64> {
     }
 }
 
-/// A PDF text string: UTF-16BE or UTF-8 with a byte-order mark, else PDFDocEncoding (taken as
-/// Latin-1, which it matches for everything printable but a few punctuation marks).
+/// A PDF text string: UTF-16BE or UTF-8 with a byte-order mark, else PDFDocEncoding.
 pub fn decode_text(b: &[u8]) -> String {
     if let Some(rest) = b.strip_prefix(&[0xfe, 0xff]) {
         let u: Vec<u16> = rest.chunks(2).filter(|c| c.len() == 2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
@@ -143,7 +142,27 @@ pub fn decode_text(b: &[u8]) -> String {
     } else if let Some(rest) = b.strip_prefix(&[0xef, 0xbb, 0xbf]) {
         String::from_utf8_lossy(rest).into_owned()
     } else {
-        b.iter().map(|&c| c as char).collect()
+        b.iter().map(|&c| pdf_doc_char(c)).collect()
+    }
+}
+
+/// A byte of a PDFDocEncoding string (ISO 32000-1, D.2). It is Latin-1 except for 0x18 to 0x1F
+/// (accents) and 0x80 to 0xA0 (punctuation, a few letters and the euro): another app's bullet,
+/// en dash or curly quote read as Latin-1 came out as a control character
+/// (docs/review-full.md, 139). The bytes the table leaves undefined keep their Latin-1 reading.
+fn pdf_doc_char(c: u8) -> char {
+    const LOW: [char; 8] = ['\u{02d8}', '\u{02c7}', '\u{02c6}', '\u{02d9}', '\u{02dd}', '\u{02db}', '\u{02da}', '\u{02dc}'];
+    const HIGH: [char; 33] = [
+        '\u{2022}', '\u{2020}', '\u{2021}', '\u{2026}', '\u{2014}', '\u{2013}', '\u{0192}', '\u{2044}', // 0x80
+        '\u{2039}', '\u{203a}', '\u{2212}', '\u{2030}', '\u{201e}', '\u{201c}', '\u{201d}', '\u{2018}', // 0x88
+        '\u{2019}', '\u{201a}', '\u{2122}', '\u{fb01}', '\u{fb02}', '\u{0141}', '\u{0152}', '\u{0160}', // 0x90
+        '\u{0178}', '\u{017d}', '\u{0131}', '\u{0142}', '\u{0153}', '\u{0161}', '\u{017e}', '\u{009f}', // 0x98; 0x9f undefined
+        '\u{20ac}', // 0xa0
+    ];
+    match c {
+        0x18..=0x1f => LOW[(c - 0x18) as usize],
+        0x80..=0xa0 => HIGH[(c - 0x80) as usize],
+        _ => c as char,
     }
 }
 

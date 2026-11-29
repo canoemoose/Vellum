@@ -84,13 +84,10 @@ fn obj_f64(o: &Object) -> Option<f64> {
     }
 }
 
+/// The reader's decoding, so an /NM matches the id the reader gave it (docs/review-full.md,
+/// 139 and 140: this copy had no UTF-8 branch, so a UTF-8 /NM was never found again).
 fn decode_text(b: &[u8]) -> String {
-    if b.starts_with(&[0xfe, 0xff]) {
-        let u: Vec<u16> = b[2..].chunks(2).filter(|c| c.len() == 2).map(|c| u16::from_be_bytes([c[0], c[1]])).collect();
-        String::from_utf16_lossy(&u)
-    } else {
-        b.iter().map(|&c| c as char).collect()
-    }
+    super::read::decode_text(b)
 }
 
 impl Writer {
