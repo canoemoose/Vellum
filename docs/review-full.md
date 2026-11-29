@@ -24,7 +24,7 @@ Nothing was run in the app, and nothing was printed. Baseline before the review:
 front-end tests pass, the type check is clean, the Rust tests pass. `cargo clippy` was not run
 (not installed for the toolchain on this machine).
 
-Counts: 130 items. 20 for a patch, 87 small ones for the tweaks patch, 22 for the backlog, 1 rejected. (Numbers 69 and 130 sit in the backlog table; 129 is the rejected one.) Plus 31 carried over from the review before 0.2.0 (131 to 161), 3 of them built: 161 in all.
+Counts: 130 items. 20 for a patch, 87 small ones for the tweaks patch, 22 for the backlog, 1 rejected. (Numbers 69 and 130 sit in the backlog table; 129 is the rejected one.) Plus 31 carried over from the review before 0.2.0 (131 to 161), 13 of them built: 161 in all.
 
 ## Patch: can lose work, change a file, or give a wrong number or sheet
 
@@ -257,10 +257,11 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 The review before 0.2.0 ([review-0.2.0.md](review-0.2.0.md)) fixed its thirteen numbered items
 and left a list called "Later", which was cut from that file on release day and kept in the
 backlog. It is here now (moved 29 November 2026), numbered, so there is one list of known
-faults. That review's code was out of scope for this one, so **none of these has been re-read
-since its reviewers reported it on 25 November**: "Where" is the file to start in, not a line,
-and "Sure?" is "reported" for every row. Three were built in the 0.2.1 work and are struck
-through.
+faults. That review's code was out of scope for this one, so **none of these had been re-read
+since its reviewers reported it on 25 November** (131 to 144 were, on 29 November, for part 2 of
+[0.2.1-scope.md](0.2.1-scope.md); their rows say so): "Where" is the file to start in, not a line,
+and "Sure?" is "reported" unless the row says otherwise. Those built in the 0.2.1 work are
+struck through.
 
 "Home" is where [roadmap.md](roadmap.md) puts it: **0.2.1** (named there as able to lose work
 or change a file), **0.2.1, to size** (in the same groups, to be sorted into 0.2.1 or 0.2.2
@@ -268,20 +269,20 @@ once read), **0.2.2**, or **not placed**.
 
 | # | What | Where | Sure? | Home |
 |---|---|---|---|---|
-| 131 | **Recovery is thrown away silently** when the file has changed since, or when its size and date couldn't be read. | `shell/recovery.ts`, `App.svelte` `afterOpenMarkups` | reported | 0.2.1 |
-| 132 | Recovery is written for the tab in front only, a second after a change. | `App.svelte` `scheduleRecovery` | reported | 0.2.1, to size |
-| 133 | Two recovery offers on one launch may collide in `ask()`. | `App.svelte` `ask` | reported | 0.2.1, to size |
-| 134 | After a failed commit, some edited annotations are drawn twice until the next save. | `App.svelte` `writeSave` | reported | 0.2.1, to size |
-| 135 | **"Save a copy" does nothing** if the reopen after a failed commit also fails. | `App.svelte` `writeSave`, Save a copy | reported | 0.2.1 |
+| 131 | ~~**Recovery is thrown away silently** when the file has changed since, or when its size and date couldn't be read.~~ **Built 29 November**, `a1ce173`: offered with a warning that the markups may not sit where they did; only a record that can't be read at all is dropped. Tests only. | `shell/recovery.ts`, `App.svelte` `afterOpenMarkups` | confirmed | 0.2.1 |
+| 132 | ~~Recovery is written for the tab in front only, a second after a change.~~ **Built 29 November**, `3d735e9`: each tab has its own wait and its own record. Confirmed by reading: a change then a tab switch within the second wrote nothing for the changed tab. Sorted into 0.2.1 (a crash then loses those markups). Tests only. | `App.svelte` `scheduleRecovery` | confirmed (reading) | 0.2.1 |
+| 133 | ~~Two recovery offers on one launch may collide in `ask()`.~~ **Built 29 November**, `b6246fe`: a question asked while another is up waits its turn. Read: opening files one at a time (items 2 to 5) already keeps two offers apart, except in the moment after a password is entered; `ask()` replaced the question on screen, whose answer never came, so its record was kept and then written over by the next one for that file. Sorted into 0.2.1. Tests only. | `App.svelte` `ask` | confirmed (reading) | 0.2.1 |
+| 134 | After a failed commit, some edited annotations are drawn twice until the next save. Confirmed by reading (29 November): `hideAfterSave` runs before the commit, so after a failure the original file is reopened and an edited annotation from it is hidden by an `/NM` it doesn't have there. Display only: nothing is written wrongly. | `App.svelte` `writeSave`, `markupDoc.ts` `hideAfterSave` | confirmed (reading) | 0.2.2 (sorted 29 November: can't lose work or change a file) |
+| 135 | ~~**"Save a copy" does nothing** if the reopen after a failed commit also fails.~~ **Built 29 November**, `829cdc1`: the copy is written from the frames the failed save fetched; if one is missing, it says which page and why. Tests only. | `App.svelte` `writeSave`, Save a copy | confirmed | 0.2.1 |
 | 136 | ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save.~~ **Built 28 November**, `2459d2d`. Tests only. | `annot/mod.rs` `clear_stale_temps` | reported | 0.2.1 |
 | 137 | ~~Ctrl+S pressed twice isn't guarded.~~ **Built 28 November**, `c67b9cc`. Tests only. | `shell/limiter.ts` `single` | reported | 0.2.1 |
 | 138 | ~~No checks that a markup's numbers are finite (a NaN would block every save with an obscure error).~~ **Done 28 November**, `a88faa7`, with item 7, which was a source of one. | `shell/save.ts` `nonFiniteMarkup` | reported | 0.2.1 |
-| 139 | **Text from other apps is decoded as Latin-1**, not PDFDocEncoding. | `annot/read.rs` | reported | 0.2.1 |
-| 140 | A UTF-8 `/NM` fails the save. | `annot/writer.rs` | reported | 0.2.1, to size |
-| 141 | **Deleting an annotation leaves its `/IRT` replies** behind. | `annot/writer.rs` | reported | 0.2.1 |
-| 142 | A second pop-up can be written for an annotation. | `annot/writer.rs` | reported | 0.2.1, to size |
-| 143 | **A dimension changed in another app loses its own `/Measure`.** | `annot/writer.rs`, `annot/measure.rs` | reported | 0.2.1 |
-| 144 | Annotation positions after a rebuilt (repaired) save are assumed to keep their order. | `annot/writer.rs`, `annot/commands.rs` | reported | 0.2.1, to size |
+| 139 | ~~**Text from other apps is decoded as Latin-1**, not PDFDocEncoding.~~ **Built 29 November**, `5a62e87`; the writer now decodes as the reader does. Shown. | `annot/read.rs` | confirmed | 0.2.1 |
+| 140 | ~~A UTF-8 `/NM` fails the save.~~ **Built 29 November**, `5a62e87` (with 139: the writer's own decoder had no UTF-8 branch), test `63aac57`. Confirmed: an annotation whose `/NM` is its id is found by name, and the save failed with "no annotation". Sorted into 0.2.1. Shown. | `annot/writer.rs` | confirmed | 0.2.1 |
+| 141 | ~~**Deleting an annotation leaves its `/IRT` replies** behind.~~ **Built 29 November**, `6c6b997`: replies, and replies to them, go with it, with their pop-ups. Shown. | `annot/writer.rs` | confirmed | 0.2.1 |
+| 142 | ~~A second pop-up can be written for an annotation.~~ **Built 29 November**, `b213696`. Not handled already, as the scope thought: a pop-up that names its note as `/Parent` with no `/Popup` back got a second one beside it on a redraw. Sorted into 0.2.1. Shown. | `annot/writer.rs` `write_popup` | confirmed | 0.2.1 |
+| 143 | ~~**A dimension changed in another app loses its own `/Measure`.**~~ **Built 29 November**, `5affe15`: another app's dimension, which has no scale of its own in Vellum (item 1), keeps the file's `/Measure` when redrawn; one given a scale by hand gets Vellum's. Its `/Contents` is still Vellum's value. Shown. | `annot/writer.rs`, `annot/measure.rs` | confirmed | 0.2.1 |
+| 144 | Annotation positions after a rebuilt (repaired) save are assumed to keep their order. **Not shown, 29 November**: tests (`1f57492`) delete by position through a rebuilt save on a broken file, plain and with an appended update that rewrote `/Annots`; lopdf's repair (where positions are read) and PDFium's rewrite (where they are applied) agree, and the order holds after. Left here, not struck: a file the two repair differently could still exist. | `annot/mod.rs` `prepare`, `markupDoc.ts` `reread` | checked (tests) | not placed (nothing to fix) |
 | 145 | Baking a signature or stamp assumes balanced `q`/`Q` in the page's content. | `annot/bake.rs` | reported | not placed |
 | 146 | A baked picture's soft mask has no `/Interpolate`. | `annot/image.rs` | reported | not placed |
 | 147 | A stamp of only `{author}`, with no author set, prints "{AUTHOR}". | `markup/stamps.ts` | reported | 0.2.2 |
