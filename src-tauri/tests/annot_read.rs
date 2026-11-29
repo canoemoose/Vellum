@@ -367,3 +367,25 @@ fn a_file_annotations_contents_in_pdf_doc_encoding_reads_back_right() {
     let r = read::read(&bytes, "").unwrap();
     assert_eq!(r.pages[0].annots[0].contents.as_deref(), Some("\u{2013} \u{0141}\u{f3}dz"));
 }
+
+#[test]
+fn an_annotation_with_a_utf8_nm_can_be_found_by_it_to_save() {
+    // docs/review-full.md, 140: another app's note with a UTF-8 /NM ("\u{0394}1", byte-order mark
+    // first). The reader gives it that id; an /NM that is the id is how the save finds it again
+    // (MarkupDoc.at), so the writer must decode it the same way or the save fails.
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let nm = Object::String(vec![0xef, 0xbb, 0xbf, 0xce, 0x94, b'1'], lopdf::StringFormat::Literal);
+    let rect = || Object::Array(vec![10.into(), 180.into(), 30.into(), 200.into()]);
+    let id = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "Rect" => rect(), "NM" => nm });
+    let other = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "Rect" => rect(), "NM" => Object::string_literal("keep") });
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", vec![Object::Reference(id), Object::Reference(other)]);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let r = read::read(&bytes, "").unwrap();
+    assert_eq!(r.pages[0].annots[0].nm.as_deref(), Some("\u{0394}1"));
+    let out = annot::apply(bytes, "", &[Change::Delete { page: 0, nm: "\u{0394}1".into(), at: None }]).expect("found by its /NM");
+    let left = read::read(&out, "").unwrap();
+    let nms: Vec<Option<String>> = left.pages[0].annots.iter().map(|a| a.nm.clone()).collect();
+    assert_eq!(nms, vec![Some("keep".to_string())]);
+}
