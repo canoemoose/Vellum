@@ -350,6 +350,7 @@
 <div
   bind:this={mapEl}
   class="map"
+  data-own-pointer
   role="navigation"
   aria-label="Mini map: drag to pan"
   style:width="{iw + 14}px"

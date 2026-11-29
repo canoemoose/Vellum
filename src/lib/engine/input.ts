@@ -21,6 +21,18 @@ import {
   wheelZoomFactor,
 } from "../view/viewMath";
 
+/**
+ * Whether a press is the drawing's. Something floating over the drawing (the properties strip, a
+ * text box being typed in) takes its own presses: the drawing's are on the stage itself or a
+ * canvas of it, but never inside an element marked `data-own-pointer`. The mini map is a canvas
+ * too, and with a drawing tool out a drag in it placed a markup as well as moving the view
+ * (0.2.1 scope, M2).
+ */
+export function pressIsDrawing(t: { onStage: boolean; onCanvas: boolean; inOwnPointer: boolean }): boolean {
+  if (t.inOwnPointer) return false;
+  return t.onStage || t.onCanvas;
+}
+
 export interface InputCallbacks {
   open(): void;
   toggleDebug(): void;
@@ -102,12 +114,17 @@ export function attachInput(el: HTMLElement, viewer: Viewer, cb: InputCallbacks)
     viewer.scrollBy(-dx, -dy);
   };
 
+  /** The pointer is over something on the stage that takes its own presses (the mini map). */
+  let overOwn = false;
+
   const onPointerDown = (e: PointerEvent) => {
     const middle = e.button === 1;
     const spaceLeft = e.button === 0 && spaceHeld;
-    // Something floating over the drawing (the properties strip, a text box being typed in) takes
-    // its own presses: only presses on the canvas itself are the drawing's.
-    if (e.button === 0 && e.target !== el && !(e.target instanceof HTMLCanvasElement)) return;
+    // Only presses on the drawing are the drawing's (pressIsDrawing). Any button inside one
+    // that takes its own presses (the mini map) is left to it.
+    const t = e.target as Element | null;
+    const inOwnPointer = !!t?.closest?.("[data-own-pointer]");
+    if (inOwnPointer || (e.button === 0 && !pressIsDrawing({ onStage: t === el, onCanvas: t instanceof HTMLCanvasElement, inOwnPointer }))) return;
     if (e.button === 0 && !spaceHeld && cb.left && (cb.hasDoc?.() ?? true)) {
       const now = performance.now();
       const again = now - lastLeft.t < DOUBLE_CLICK_MS && Math.hypot(e.clientX - lastLeft.x, e.clientY - lastLeft.y) < DOUBLE_CLICK_PX;
@@ -142,6 +159,16 @@ export function attachInput(el: HTMLElement, viewer: Viewer, cb: InputCallbacks)
   };
 
   const onPointerMove = (e: PointerEvent) => {
+    // Over the mini map (or a drag in it): not the drawing's, so no tool's hover follows it.
+    if (leftId === null && !dragging && (e.target as Element | null)?.closest?.("[data-own-pointer]")) {
+      if (!overOwn) {
+        overOwn = true;
+        viewer.setPointer(null);
+        cb.left?.leave();
+      }
+      return;
+    }
+    overOwn = false;
     // Cursor position for the status bar (page coordinates are worked out by the viewer).
     if (e.pointerType !== "touch") {
       const [x, y] = local(e);
