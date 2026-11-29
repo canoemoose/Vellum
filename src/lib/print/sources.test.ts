@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PrintDoc } from "./context";
-import { activeDoc, pickSources, stem } from "./sources";
+import { activeDoc, pickSources, stem, unsavedInJob } from "./sources";
 
 function doc(docId: number, n: number, extra: Partial<PrintDoc> = {}): PrintDoc {
   return {
@@ -69,5 +69,29 @@ describe("pickSources", () => {
   it("strips extensions", () => {
     expect(stem("Hall 3.pdf")).toBe("Hall 3");
     expect(stem("noext")).toBe("noext");
+  });
+});
+
+describe("unsaved markups on other tabs in the print (docs/review-full.md, 8; 0.2.1 scope, L3)", () => {
+  // The tab in front was asked as Print opened, so it never counts here.
+  const docs = [
+    { docId: 1, title: "A.pdf", unsaved: false },
+    { docId: 2, title: "B.pdf", unsaved: true },
+    { docId: 3, title: "C.pdf", unsaved: true },
+  ];
+
+  it("says nothing when no page placed comes from a tab with unsaved markups", () => {
+    expect(unsavedInJob([{ docId: 1 }, { docId: 1 }], docs)).toBeNull();
+    expect(unsavedInJob([], docs)).toBeNull();
+  });
+
+  it("names the other tab whose pages are placed", () => {
+    expect(unsavedInJob([{ docId: 1 }, { docId: 2 }, { docId: 2 }], docs)).toBe(
+      "Unsaved markups on B.pdf aren't in the print. Save it in its tab first to include them.",
+    );
+  });
+
+  it("names every such tab, once each", () => {
+    expect(unsavedInJob([{ docId: 3 }, { docId: 2 }, { docId: 3 }], docs)).toMatch(/^Unsaved markups on C\.pdf and B\.pdf aren't in the print\. Save them in their tabs/);
   });
 });

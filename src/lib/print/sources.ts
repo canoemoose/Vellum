@@ -64,6 +64,23 @@ export function stem(title: string): string {
 }
 
 /**
+ * What to say when pages placed in the job come from other tabs with unsaved markups, which
+ * aren't in the print, or null. "Save first?" asked only about the tab in front as Print opened;
+ * manual layout can place pages from any tab (docs/review-full.md, 8, the part left; 0.2.1
+ * scope, L3). A save works on the tab in front, so the dialog says so rather than offering one.
+ */
+export function unsavedInJob(refs: readonly { docId: number }[], docs: readonly Pick<PrintDoc, "docId" | "title" | "unsaved">[]): string | null {
+  const titles: string[] = [];
+  for (const r of refs) {
+    const d = docs.find((x) => x.docId === r.docId);
+    if (d?.unsaved && !titles.includes(d.title)) titles.push(d.title);
+  }
+  if (!titles.length) return null;
+  const names = titles.length === 1 ? titles[0] : `${titles.slice(0, -1).join(", ")} and ${titles[titles.length - 1]}`;
+  return `Unsaved markups on ${names} aren't in the print. Save ${titles.length === 1 ? "it" : "them"} in ${titles.length === 1 ? "its tab" : "their tabs"} first to include them.`;
+}
+
+/**
  * How many of the pages `refs` places are still waiting for their title block to be read
  * (each page once). Print waits for them, in auto and in manual layout alike: until its own is
  * read, a page has page 1's scale (docs/review-full.md, 16).

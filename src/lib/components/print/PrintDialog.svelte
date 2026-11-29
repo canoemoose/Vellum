@@ -21,7 +21,7 @@
   } from "../../print/model/settings";
   import { SheetPainter, applyColourPreview, asItem, drawLines, drawTexts } from "../../print/painter";
   import { type View, fitRect, panBy, screenToWorld, wheelZoomFactor, zoomAt, zoomBy } from "../../view/viewMath";
-  import { activeDoc, pendingScaleReads, pickSources, stem } from "../../print/sources";
+  import { activeDoc, pendingScaleReads, pickSources, stem, unsavedInJob } from "../../print/sources";
   import {
     loadPresetName, loadPresets, loadSettings, savePresetName, savePresets, saveSettings,
   } from "../../print/store";
@@ -155,6 +155,12 @@
     }
     if (settings.sizing !== "scale" || !picked?.ok) return 0;
     return pendingScaleReads(picked.sources.map((s) => s.ref), context.docs);
+  });
+  /** Other tabs with unsaved markups whose pages are in the job (sources.ts unsavedInJob): said beside Print. */
+  const unsavedWarning = $derived.by(() => {
+    if (!context) return null;
+    if (manualMode) return manualLayout ? unsavedInJob(manualLayout.sheets.flatMap((s) => s.items.map((it) => it.ref)), context.docs) : null;
+    return picked?.ok ? unsavedInJob(picked.sources.map((s) => s.ref), context.docs) : null;
   });
   // Placed pages follow their scales as title blocks are read while the layout is previewed
   // here, as they do in the editor (withDrawingScales).
@@ -1120,6 +1126,7 @@
               {busy.label}{busy.total && busy.label === "Printing" ? ` sheet ${Math.min(busy.done + 1, busy.total)} of ${busy.total}…` : ""}
             {:else if error}<span class="err">{error}</span>
             {:else if notice}{notice}
+            {:else if unsavedWarning}<span class="unsaved" title={unsavedWarning}>{unsavedWarning}</span>
             {:else if sheetCount}{sheetCount} {sheetCount === 1 ? "sheet" : "sheets"}{/if}
           </div>
           <button type="button" class="btn" onclick={close}>{busy ? "Stop" : "Cancel"}</button>
@@ -1535,6 +1542,9 @@
   }
   .err {
     color: var(--danger, #e5484d);
+  }
+  .unsaved {
+    color: var(--warn);
   }
   /* Buttons use the shared .btn (app.css); only the small one's placement is local. */
   .btn.small {

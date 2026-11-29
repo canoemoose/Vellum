@@ -2241,7 +2241,9 @@
     printContext = {
       docs: tabs.tabs
         .filter((t) => t.status === "open" && t.info)
-        .map((t) => ({ docId: t.info!.docId, path: t.path, title: t.title, info: t.info!, password: t.password, scaleOf: printScaleOf(t.id), scalePending: printScalePending(t.id) })),
+        // unsaved: other tabs' markups not yet saved, which the dialog names if their pages are
+        // placed (docs/review-full.md, 8; the tab in front was asked just now).
+        .map((t) => ({ docId: t.info!.docId, path: t.path, title: t.title, info: t.info!, password: t.password, scaleOf: printScaleOf(t.id), scalePending: printScalePending(t.id), unsaved: t.id !== active?.id && t.marks.dirty })),
       activeDocId: active?.info?.docId ?? null,
       currentPage: ui.page,
       viewRect: viewRect(),

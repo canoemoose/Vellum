@@ -27,6 +27,11 @@ export interface PrintDoc {
    * yet change. The dialog holds Print while To scale depends on such a page. Absent: never.
    */
   scalePending?: (page: number) => boolean;
+  /**
+   * Its tab has markups not yet saved, which aren't in the print (composition reads the file as
+   * saved). False for the tab in front, which "Save first?" asked about as Print opened.
+   */
+  unsaved?: boolean;
 }
 
 /** A rectangle on one page, in page points, y down from the top of the page. */
