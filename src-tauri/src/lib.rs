@@ -57,6 +57,9 @@ pub struct LaunchArgs {
     /// Instead of the zoom steps: spin the wheel from 80% (ten notches in at fixed gaps) and
     /// time every frame, to see whether rendering during a spin makes it stutter.
     pub bench_spin: bool,
+    /// With --bench-spin: notches in and out in turn, three each way, at shorter gaps (the
+    /// stutter Matt saw zooming in and out quickly; 0.2.1 scope, M4).
+    pub bench_alternate: bool,
     /// Benchmark this page (zero-based) instead of the first.
     pub bench_page: Option<usize>,
     /// Benchmark window size in logical pixels, "WxH" (default 1600x1000).
@@ -88,6 +91,7 @@ pub fn parse_args(args: impl Iterator<Item = String>) -> LaunchArgs {
             "--no-progressive" => out.no_progressive = true,
             "--bench-flight" => out.bench_flight = true,
             "--bench-spin" => out.bench_spin = true,
+            "--bench-alternate" => out.bench_alternate = true,
             "--bench-wheel" => out.bench_wheel = it.next().and_then(|v| v.parse().ok()),
             "--dpr" => out.dpr = it.next().and_then(|v| v.parse().ok()),
             "--pdfium-threads" => out.pdfium_threads = it.next().and_then(|v| v.parse().ok()),

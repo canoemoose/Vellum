@@ -34,6 +34,14 @@ const NOTCH_GAP_MS = 40;
 const SPIN_GAPS_MS = [100, 200, 300];
 const SPIN_NOTCHES = 10;
 const SPIN_FROM_ZOOM = 0.8;
+/**
+ * --bench-alternate (with --bench-spin): three notches in, three out, twice, at each gap, from
+ * the same 80%: the quick in-and-out Matt saw stutter on the Xero drawing (0.2.1 scope, M4).
+ * Each notch's landing render aborts the last one's, which is what his guess (renders queued
+ * and cancelled) would make costly.
+ */
+const ALT_GAPS_MS = [40, 100, 200];
+const ALT_PATTERN = [1, 1, 1, -1, -1, -1, 1, 1, 1, -1, -1, -1];
 
 interface SpinRep {
   frames: number;
@@ -42,6 +50,11 @@ interface SpinRep {
   over50: number;
   p95Ms: number;
   maxMs: number;
+  /** Renders finished and bands drawn from the first notch until idle (Viewer.stats). */
+  renders?: number;
+  bands?: number;
+  /** From the last notch until no render is left (Viewer.whenIdle). */
+  idleMs?: number;
 }
 
 /** Frame times from requestAnimationFrame until `stop` is called (the page's own frames). */
@@ -228,7 +241,9 @@ export async function runBench(v: Viewer, args: LaunchArgs, shownEpochMs: number
       const centred = (s: number) => ({ scale: s, tx: ax - (rect.x + rect.w / 2) * s, ty: ay - (rect.y + rect.h / 2) * s });
       const budget = 1000 / (out.refreshHz as number);
       const spin: { gapMs: number; reps: SpinRep[] }[] = [];
-      for (const gap of SPIN_GAPS_MS) {
+      const alternate = !!args.benchAlternate;
+      const pattern = alternate ? ALT_PATTERN : Array<number>(SPIN_NOTCHES).fill(1);
+      for (const gap of alternate ? ALT_GAPS_MS : SPIN_GAPS_MS) {
         const reps: SpinRep[] = [];
         for (let rep = 0; rep < REPS; rep++) {
           v.setView(centred(SPIN_FROM_ZOOM * (96 / 72)), "jump");
@@ -238,9 +253,12 @@ export async function runBench(v: Viewer, args: LaunchArgs, shownEpochMs: number
           await v.whenIdle(TIMEOUT);
           await sleep(300);
           const rec = recordFrames();
-          for (let k = 0; k < SPIN_NOTCHES; k++) {
+          const before = v.stats();
+          let lastNotch = 0;
+          for (let k = 0; k < pattern.length; k++) {
             if (k) await sleep(gap);
-            v.zoomAt(ax, ay, NOTCH, true);
+            v.zoomAt(ax, ay, pattern[k] > 0 ? NOTCH : 1 / NOTCH, true);
+            lastNotch = performance.now();
           }
           await sleep(400);
           const ts = rec.stop();
@@ -253,6 +271,11 @@ export async function runBench(v: Viewer, args: LaunchArgs, shownEpochMs: number
             maxMs: Math.max(0, ...iv),
           });
           await v.whenIdle(TIMEOUT);
+          const after = v.stats();
+          const r = reps[reps.length - 1]!;
+          r.renders = after.rendersDone - before.rendersDone;
+          r.bands = after.bandsDrawn - before.bandsDrawn;
+          r.idleMs = performance.now() - lastNotch;
           sampleHeap();
         }
         spin.push({ gapMs: gap, reps });

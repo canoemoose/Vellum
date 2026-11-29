@@ -3,7 +3,7 @@
 // measures cold start from outside the process, and aggregates medians.
 //
 //   node tools/bench.mjs [--runs 3] [--renderer pdfium] [--pdfium-threads N] [--dpr N] [--exe path]
-//                        [--only substring] [--page N] [--size WxH] [--flight] [--wheel N] [--spin]
+//                        [--only substring] [--page N] [--size WxH] [--flight] [--wheel N] [--spin [--alternate]]
 //                        [files...]
 //
 // --page N zooms on page N (1-based) instead of the first; --size WxH sets the window in
@@ -57,7 +57,12 @@ const wheel = opt("wheel", null);
 // 300 ms gaps) and count long frames. Use with --page.
 const spinMode = argv.includes("--spin");
 if (spinMode) argv.splice(argv.indexOf("--spin"), 1);
-const tag = renderer + (threads ? `-t${threads}` : "") + (dpr ? `-dpr${dpr}` : "") + (noProgressive ? "-noprog" : "") + (flight ? "-flight" : "") + (wheel ? `-wheel${wheel}` : "") + (spinMode ? "-spin" : "") +
+// --alternate (with --spin): three notches in, three out, twice, at 40, 100 and 200 ms gaps
+// (0.2.1 scope, M4). Reports renders finished, bands drawn and last notch to idle as well.
+const alternate = argv.includes("--alternate");
+if (alternate) argv.splice(argv.indexOf("--alternate"), 1);
+const spinGaps = alternate ? [40, 100, 200] : [100, 200, 300];
+const tag = renderer + (threads ? `-t${threads}` : "") + (dpr ? `-dpr${dpr}` : "") + (noProgressive ? "-noprog" : "") + (flight ? "-flight" : "") + (wheel ? `-wheel${wheel}` : "") + (spinMode ? (alternate ? "-spinalt" : "-spin") : "") +
   (page ? `-p${page}` : "") + (size ? `-${size}` : "");
 const RUN_TIMEOUT_MS = 15 * 60 * 1000;
 
@@ -95,6 +100,7 @@ function runOnce(file, outJson) {
     if (flight) args.push("--bench-flight");
     if (wheel) args.push("--bench-wheel", wheel);
     if (spinMode) args.push("--bench-spin");
+    if (spinMode && alternate) args.push("--bench-alternate");
     if (page) args.push("--bench-page", String(Number(page) - 1));
     if (size) args.push("--bench-size", size);
     const p = spawn(exe, args, {
@@ -190,7 +196,7 @@ for (const file of files) {
     zooms: z,
     // --spin: per gap, every rep of every run pooled.
     spin: spinMode
-      ? [100, 200, 300].map((gapMs) => {
+      ? spinGaps.map((gapMs) => {
           const reps = ok.flatMap((d) => d.spin?.find((g) => g.gapMs === gapMs)?.reps ?? []);
           return {
             gapMs,
@@ -200,6 +206,9 @@ for (const file of files) {
             over50Total: reps.reduce((a, r) => a + r.over50, 0),
             p95Ms: median(reps.map((r) => r.p95Ms)),
             maxMs: reps.length ? Math.max(...reps.map((r) => r.maxMs)) : null,
+            rendersMedian: median(reps.map((r) => r.renders).filter((x) => x != null)),
+            bandsMedian: median(reps.map((r) => r.bands).filter((x) => x != null)),
+            idleMsMedian: median(reps.map((r) => r.idleMs).filter((x) => x != null)),
           };
         })
       : null,
@@ -236,11 +245,11 @@ for (const e of summary.files) {
 }
 if (spinMode) {
   md = `### ${tag} spin (median of ${runs} runs x 3 reps)\n\n`;
-  md += "| File | Gap between notches (ms) | Dropped frames per spin (median) | Frames over 50 ms (all spins) | Frame p95 (ms) | Longest frame (ms) |\n";
-  md += "|---|---:|---:|---:|---:|---:|\n";
+  md += "| File | Gap between notches (ms) | Dropped frames per spin (median) | Frames over 50 ms (all spins) | Frame p95 (ms) | Longest frame (ms) | Renders done | Bands drawn | Last notch to idle (ms) |\n";
+  md += "|---|---:|---:|---:|---:|---:|---:|---:|---:|\n";
   for (const e of summary.files)
     for (const g of e.spin ?? [])
-      md += `| ${e.file} | ${g.gapMs} | ${n(g.droppedMedian)} | ${n(g.over50Total)} of ${g.reps} | ${n(g.p95Ms, 1)} | ${n(g.maxMs, 1)} |\n`;
+      md += `| ${e.file} | ${g.gapMs} | ${n(g.droppedMedian)} | ${n(g.over50Total)} of ${g.reps} | ${n(g.p95Ms, 1)} | ${n(g.maxMs, 1)} | ${n(g.rendersMedian)} | ${n(g.bandsMedian)} | ${n(g.idleMsMedian)} |\n`;
 }
 writeFileSync(join(root, "bench-output", `summary-${tag}.md`), md);
 console.log("\n" + md);

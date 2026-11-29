@@ -19,6 +19,8 @@ export interface LaunchArgs {
   benchWheel?: number | null;
   /** Spin the wheel at fixed gaps and time every frame (see bench.ts). */
   benchSpin?: boolean;
+  /** With benchSpin: in and out in turn (see bench.ts). */
+  benchAlternate?: boolean;
   processStartEpochMs: number;
   /** VELLUM_PERF_LOG: log settle-to-sharp events without the debug overlay. */
   perfLog?: boolean;
