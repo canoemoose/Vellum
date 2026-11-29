@@ -25,7 +25,7 @@
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
   import type { Markup, Style, TextStyle } from "./lib/markup/types";
-  import { type FileInfo, type Stamp, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
+  import { type FileInfo, type Stamp, copyBlocked, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { RecoveryRecords, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { settleTab as settleTabWith } from "./lib/shell/settle";
@@ -1517,22 +1517,33 @@
   async function saveCopyNow(): Promise<boolean> {
     const t = active;
     const v = viewer;
-    if (!t || !v || !markupTool || t.status !== "open" || !v.doc) return false;
+    if (!t || !v || !markupTool || t.status !== "open") return false;
     markupTool.finishText();
     if (t.kind !== "pdf") {
       notify("Markups can't be saved into an image yet");
       return false;
     }
+    // With no document (a failed save whose reopen failed too), a copy needs only the frames
+    // the save already fetched; otherwise say why (docs/review-full.md, 135).
+    const blocked = copyBlocked({ docOpen: !!v.doc, missingFrames: t.marks.pagesWithoutFrames() });
+    if (blocked) {
+      notify(blocked);
+      return false;
+    }
     const dir = t.path.replace(/[\\/][^\\/]*$/, "");
     const dest = await pickSavePdf(`${dir}\\${copyName(t.path)}`, "Save a copy with markups");
     if (!dest) return false;
-    if (pathKey(dest) === pathKey(t.path)) return saveActive();
+    if (pathKey(dest) === pathKey(t.path)) {
+      if (v.doc) return saveActive();
+      notify("Couldn't save into the file while it can't be shown: pick another name for the copy");
+      return false;
+    }
     // Stamps: the copy asks too; the signatures stay movable here either way.
     const bake = await askBake(t, true);
     if (!bake) return false;
     try {
       if (t.marks.reading) await t.marks.reading; // Existing annotations
-      await ensureFrames(t, v.doc.docId);
+      if (v.doc) await ensureFrames(t, v.doc.docId);
       refuseNonFinite(t);
       const changes = saveChanges(t, bake);
       if (!(await agreeToWinAnsi(changes, t))) return false;

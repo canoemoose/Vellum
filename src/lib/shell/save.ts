@@ -99,6 +99,20 @@ export function unsavedMessage(names: string[]): string {
   return `${names.length} files have unsaved markups: ${list}. Save them before closing?`;
 }
 
+/**
+ * Why Save a copy can't go ahead, or null when it can. With no document open (a save whose
+ * commit failed and whose file then couldn't be shown again) it used to return with no word
+ * (docs/review-full.md, 135). A copy needs only the frames of the pages that changed, and the
+ * failed save fetched those first, so it goes ahead; only a page whose frame was never fetched
+ * (needing the document) stops it, and says so.
+ */
+export function copyBlocked(t: { docOpen: boolean; missingFrames: number[] }): string | null {
+  if (t.docOpen || !t.missingFrames.length) return null;
+  const pages = t.missingFrames.map((p) => p + 1).sort((a, b) => a - b);
+  const which = pages.length === 1 ? `page ${pages[0]}` : `pages ${pages.slice(0, -1).join(", ")} and ${pages[pages.length - 1]}`;
+  return `Couldn't save a copy: the file can't be shown, and the markups on ${which} need it. Your markups are still here.`;
+}
+
 /** A suggested name for "Save a copy". */
 export function copyName(path: string): string {
   const name = path.split(/[\\/]/).pop() ?? "drawing.pdf";

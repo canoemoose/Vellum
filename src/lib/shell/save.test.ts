@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type FileInfo, copyName, forbidsComments, recoveryKey, saveConfirmation, unsavedMessage } from "./save";
+import { type FileInfo, copyBlocked, copyName, forbidsComments, recoveryKey, saveConfirmation, unsavedMessage } from "./save";
 import { sanitisePrefs, confirm, styleFor, defaultPrefs } from "../markup/prefs";
 
 const plain: FileInfo = { bytes: 1, objects: 1, pages: 1, xrefStream: false, encryption: null, permissions: null, recovered: false, signatures: 0, docmdp: null, loadMs: 1 };
@@ -191,5 +191,20 @@ describe("Save first? before Print, Save as PDF and Export pages (review 8)", ()
     const doc = { docId: 1, path: "C:/a.pdf", title: "a.pdf", info, password: "pw", scaleOf: () => null, scalePending: () => false };
     expect(jobItem(pageRef(doc, 0), null, 0, 0, 1, 0).password).toBe("pw");
     expect("password" in jobItem(pageRef({ ...doc, password: null }, 0), null, 0, 0, 1, 0)).toBe(false);
+  });
+});
+
+describe("Save a copy after a failed reopen (docs/review-full.md, 135)", () => {
+  it("goes ahead with a document open", () => {
+    expect(copyBlocked({ docOpen: true, missingFrames: [3] })).toBeNull();
+  });
+
+  it("goes ahead with no document when every changed page's frame is in hand", () => {
+    expect(copyBlocked({ docOpen: false, missingFrames: [] })).toBeNull();
+  });
+
+  it("says why, naming the pages, when a frame is missing and there's no document", () => {
+    expect(copyBlocked({ docOpen: false, missingFrames: [2] })).toMatch(/page 3 need it/);
+    expect(copyBlocked({ docOpen: false, missingFrames: [4, 0, 1] })).toMatch(/pages 1, 2 and 5 need it/);
   });
 });
