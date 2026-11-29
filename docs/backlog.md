@@ -157,9 +157,11 @@ of its own yet.
 ## Speed
 
 - **Zooming in and out in quick alternation goes stuttery** on the Xero drawing. Reported by
-  Matt on 26 November 2026 (0.2.0), not looked into. His guess: renders being queued and
-  cancelled in quick succession. The bench has no test for it: `--spin` is a steady spin one
-  way, so reproducing it needs an alternating mode or a hand on the wheel.
+  Matt on 26 November 2026 (0.2.0). His guess: renders being queued and cancelled in quick
+  succession. Looked into 29 November ([0.2.1-scope.md](0.2.1-scope.md), M4): the bench's new
+  `--spin --alternate` finds no late frames at 1x or 2x, though nearly every landing render is
+  cancelled. Not reproduced, so not fixed; it sits with the free-spin jerk in
+  [speed-diagnosis-scope.md](speed-diagnosis-scope.md), whose fix (d) is Matt's call to try.
 - **Keep rendered views when switching tabs**: today a tab's rendered tiles are thrown away
   when you switch away from it, so coming back renders again. Keep them, and expire a tab
   left in the background after a while instead, as Chrome and other browsers do.
@@ -242,6 +244,12 @@ weeks of daily use will have covered a lot of it.
 
 The known faults are one list, [review-full.md](review-full.md): 161 numbered items, each with
 where it is and how sure. It stays there, not copied here; this entry is the pointer. Items
+- **0.2.1, part 2: built and tested, never tried in the app** (29 November 2026; where to click
+  for each: [0.2.1-scope.md](0.2.1-scope.md), part 2, "For Matt to try"): the mini map drag
+  across a page break (M1) and with a drawing tool out (M2); the loupe without markups (M3);
+  other tabs' unsaved markups named in Print (L3); a crash's markups offered back after the
+  file changed (R1, item 131); each tab's recovery record (R9, item 132); and the Symbol font
+  trial file in Acrobat, Edge and Bluebeam (D).
 1 to 130 are the full review of 26 November 2026 (everything the review before 0.2.0 didn't
 read). Items 131 to 161 are what the review before 0.2.0 left for later, moved there from
 this file on 29 November 2026.

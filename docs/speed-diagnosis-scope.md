@@ -126,6 +126,11 @@ quicker on three of five drawings).
    all five viewers on all five drawings with the final build (about 35 minutes, machine
    unusable) before quoting any zoom figure. Matt: later.
 2. **Watch: a jerk on a slow free-spin** of the wheel (3d below). Fix (d) if it comes back.
+   With it: **zooming in and out quickly goes stuttery on the Xero drawing** (Matt, 26 Nov).
+   Looked into 29 Nov ([0.2.1-scope.md](0.2.1-scope.md), M4): `--spin --alternate` (new)
+   finds no late frames at 1x or 2x, though almost every landing render is cancelled by the
+   next notch. Same picture as the jerk: on time in the frame loop, so if real it is outside
+   it. (d) would also stop those renders; whether to try it is Matt's call, by eye.
 3. **Band delivery on heavy drawings:** after a zoom on the aerial drawing, a third of
    notches take 480 to 720 ms to sharpen, spent getting bands of up to 20 MB to the webview
    (handoff idea 1), not in PDFium.

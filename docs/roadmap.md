@@ -31,16 +31,19 @@ The reasoning behind the order:
 
 No new features, and nothing that is only a nicety: those are 0.2.2.
 
-**Where it stands (29 November 2026): not finished, not ready to release.** Built, on the
-`0.2.1` branch (not merged into `main`): the review's items 1 to 20, the "?" mark as it's typed, the "Save first?" question,
-and the three Save faults named below. Not started: the Symbol font trial, the five Recovery,
-Save and Writer faults, the zoom stutter, the two mini map bugs and the loupe. Not done
-either: Matt's check list and a print on a real printer.
+**Where it stands (29 November 2026, end of the part 2 run): not finished, not ready to
+release.** Built, on the `0.2.1` branch (not merged into `main`): the review's items 1 to 20,
+the "?" mark as it's typed, the "Save first?" question, the three Save faults named below,
+and part 2 of the scope: the Recovery, Save and Writer faults sorted into 0.2.1, the two mini
+map bugs, the loupe, the gradient notes and other tabs in Print. The Symbol trial file is made.
+The zoom stutter was looked into and not reproduced by the bench: no fix. Not done: Matt
+trying part 2 in the app, looking at the Symbol file, his check list and a print on a real
+printer.
 
 A finished entry below is struck through, with what happened after it; one that isn't struck
 through isn't done. "Built" is committed, with tests; "Done" is built and tried by Matt in the
-app. [0.2.1-scope.md](0.2.1-scope.md) has the detail in two parts: part 1, items 1 to 20, is
-built; part 2, everything else below that isn't struck through, is scoped and not started.
+app. [0.2.1-scope.md](0.2.1-scope.md) has the detail in two parts: part 1, items 1 to 20, and
+part 2, the rest, both built as far as they go without Matt.
 
 **Trust**
 
@@ -48,7 +51,8 @@ built; part 2, everything else below that isn't struck through, is scoped and no
   will show as "?" (Δ, Ω, ≥ and anything non-Latin), the style bar now says so, and not only
   at the save as 0.2.0 does. The fix proper is a font question, and fonts have been left alone on purpose (Matt): see
   "Fonts" in 0.4.0.
-- **Try the standard Symbol font for those characters** (Matt). It is one of the fonts every
+- **Try the standard Symbol font for those characters** (Matt). ~~Make the trial file~~
+  **Built 29 November**: `node spikes/symbol-font/make.mjs`. Looking at it is Matt's. It is one of the fonts every
   PDF app already has, so using it embeds nothing and doesn't open the font question. A short
   trial first: write Δ, Ω, ≥, ≤, ≠ through it in a text box, a callout and a dimension, then
   look at the file in Acrobat, Edge and Bluebeam, and edit the box in one of them. If it
@@ -64,8 +68,10 @@ built; part 2, everything else below that isn't struck through, is scoped and no
     saved slowly enough to press it twice.
   - ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save (136).~~
     **Built 28 November.** Tests only.
-- The Recovery, Save and Writer faults left by that review ([review-full.md](review-full.md),
-  131 to 135 and 139 to 144), sized first. By rule 1, any that can lose work or change what's
+- ~~The Recovery, Save and Writer faults left by that review ([review-full.md](review-full.md),
+  131 to 135 and 139 to 144), sized first.~~ **Built 29 November**: 131, 135, 139, 141, 143,
+  and of the six sized, 132, 133, 140 and 142. 134 went to 0.2.2 (display only); 144 wasn't
+  shown by its tests (left in the record). By rule 1, any that can lose work or change what's
   in a file belongs here and not in 0.2.2: recovery thrown away silently when the file has
   changed since (131), "Save a copy" doing nothing after a failed reopen (135), a deleted
   annotation leaving its replies behind (141), a dimension changed in another app losing its
@@ -76,12 +82,18 @@ built; part 2, everything else below that isn't struck through, is scoped and no
 
 - ~~**Ctrl+wheel over the toolbars zooming the whole window.**~~ **Done 26 November**
   (8b313a2).
-- **Zooming in and out in quick alternation goes stuttery** on the Xero drawing. Look into it;
+- ~~**Zooming in and out in quick alternation goes stuttery** on the Xero drawing. Look into it;
   fix it here if the cause is what he suspects (renders queued and cancelled), else say what
-  it is and schedule it.
-- **Dragging the green box on the mini map** jumps across page boundaries.
-- **Moving the view in the mini map with a drawing tool out** places a markup and resizes it.
-- **The dimension loupe shows the dimension being placed**, covering what you're aiming at.
+  it is and schedule it.~~ **Looked into 29 November, no fix**: renders are started and
+  cancelled on nearly every notch, but the bench's new alternating spin finds no late frames,
+  so that isn't shown to be the cause. Scheduled with the free-spin jerk in
+  [speed-diagnosis-scope.md](speed-diagnosis-scope.md); [0.2.1-scope.md](0.2.1-scope.md), M4.
+- ~~**Dragging the green box on the mini map** jumps across page boundaries.~~ **Built
+  29 November.**
+- ~~**Moving the view in the mini map with a drawing tool out** places a markup and resizes it.~~
+  **Built 29 November.**
+- ~~**The dimension loupe shows the dimension being placed**, covering what you're aiming at.~~
+  **Built 29 November**: it shows the drawing only.
 
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
 after it, so its findings are here to be chosen from)
@@ -91,7 +103,8 @@ after it, so its findings are here to be chosen from)
   - Not tried by hand: the two printer fixes (14, 15), a tab switch during a slow save (4),
     manual layout's wait (16), the scale reader's changes (12, 13), the masked image (18), and
     Calibrate's dialog no longer holding files back once its tab isn't in front.
-  - Left unfixed, listed in the scope: parts of 1, 4, 8, 13 and 16.
+  - Left unfixed, listed in the scope: parts of 1, 4, 8, 13 and 16. ~~8 and 13~~ **built
+    29 November** (part 2, L3 and L1); 1, 4 and 16 ruled out by Matt.
 - ~~**"Printing with unsaved markups": fix or warn?**~~ **Answered 28 November (Matt):** ask
   and warn now, make them print in 0.3.0 (the entry under "Trust").
 
