@@ -13,7 +13,7 @@
   // zoomed far in, where the rectangle would be a speck, a small box and crosshair lines
   // across the map mark the spot instead.
   import { onMount, untrack } from "svelte";
-  import { MAP_SIZE_MAX, MAP_SIZE_MIN, type Rect, easeOutCubic, lerpRect, mapBox, mapFraming, mapGuardSize, mapLimits, unionRect } from "../view/viewMath";
+  import { MAP_SIZE_MAX, MAP_SIZE_MIN, type Rect, easeOutCubic, lerpRect, mapBox, mapGuardSize, mapLimits, mapShown } from "../view/viewMath";
   import { type Rotation, rotatedDrawTransform } from "../view/rotation";
   import { mapRenderSide, needsSharper } from "../view/mapRender";
   import type { PageMarks } from "../engine/pageMarks";
@@ -55,6 +55,13 @@
   let mapEl: HTMLDivElement;
   let hasPreviews = false;
   let drag: { dx: number; dy: number } | null = $state(null);
+  /**
+   * For the length of a drag, the framing and pages the map had when it started: re-framing
+   * under the pointer made the view jump at page boundaries (0.2.1 scope, M1; viewMath
+   * mapShown). Let go, the map frames what's in view again.
+   */
+  let held = $state.raw<{ framing: Rect; pages: readonly Props["pages"][number][] } | null>(null);
+  const onMap = $derived(mapShown(held, p.pages, p.view));
 
   /** The world rect the map shows now (eased towards `target`). */
   let shown: Rect | null = null;
@@ -141,7 +148,7 @@
       sharpDoc = p.docId;
     }
     let all = true;
-    for (const { page, rect } of p.pages) {
+    for (const { page, rect } of onMap.pages) {
       const x0 = Math.round((ox + rect.x * k) * dpr);
       const y0 = Math.round((oy + rect.y * k) * dpr);
       const x1 = Math.round((ox + (rect.x + rect.w) * k) * dpr);
@@ -178,9 +185,9 @@
     hasPreviews = all;
     // Let go of pages no longer on the map, so a long document doesn't pile them up.
     if (sharp.size) {
-      const onMap = new Set(p.pages.map((x) => x.page));
+      const drawn = new Set(onMap.pages.map((x) => x.page));
       for (const [page, s] of sharp) {
-        if (!onMap.has(page)) {
+        if (!drawn.has(page)) {
           s.bitmap.close();
           sharp.delete(page);
         }
@@ -242,9 +249,8 @@
   $effect(() => {
     // Re-frame when the set of pages changes; redraw when anything shown changes.
     void [p.rotation, p.view, p.size, p.stageW, p.stageH, p.marks?.version];
-    const pages = unionRect(p.pages.map((x) => x.rect));
-    if (!pages) return;
-    const target = mapFraming(pages, p.view);
+    const target = onMap.framing;
+    if (!target) return;
     const goal = ease ? ease.to : shown;
     const same = (a: Rect, b: Rect, e = 0.01) => Math.abs(a.x - b.x) < e && Math.abs(a.y - b.y) < e && Math.abs(a.w - b.w) < e && Math.abs(a.h - b.h) < e;
     if (!shown || !goal) {
@@ -300,6 +306,7 @@
     const [X, Y] = toWorld(e);
     const v = p.view;
     drag = { dx: 0, dy: 0 };
+    held = { framing: ease ? ease.to : shown, pages: onMap.pages };
     if (X >= v.x && X <= v.x + v.w && Y >= v.y && Y <= v.y + v.h) {
       drag = { dx: v.x + v.w / 2 - X, dy: v.y + v.h / 2 - Y };
     }
@@ -369,10 +376,12 @@
     onpointermove={move}
     onpointerup={() => {
       drag = null;
+      held = null;
       if (!mapEl.matches(":hover")) p.onHold(false);
     }}
     onpointercancel={() => {
       drag = null;
+      held = null;
       p.onHold(false);
     }}
   ></canvas>

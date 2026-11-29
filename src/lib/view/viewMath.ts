@@ -365,6 +365,28 @@ export function mapFraming(pages: Rect, view: Rect): Rect {
   return pages;
 }
 
+/**
+ * What the mini map frames and draws. While a drag in it is held, the framing it started with
+ * and the pages it showed then stay (with any page the view reaches meanwhile drawn too), so the
+ * map doesn't re-frame under the pointer: crossing a page boundary changed the set of pages,
+ * the map eased to the new framing mid-drag, and the pointer then meant another place, so the
+ * view jumped (0.2.1 scope, M1). Without a hold: `mapFraming` of the pages in view, or null with
+ * none. Released, the next call frames afresh.
+ */
+export function mapShown<P extends { page: number; rect: Rect }>(
+  held: { framing: Rect; pages: readonly P[] } | null,
+  pages: readonly P[],
+  view: Rect,
+): { framing: Rect | null; pages: readonly P[] } {
+  if (held) {
+    const had = new Set(held.pages.map((x) => x.page));
+    const more = pages.filter((x) => !had.has(x.page));
+    return { framing: held.framing, pages: more.length ? [...held.pages, ...more] : held.pages };
+  }
+  const all = unionRect(pages.map((x) => x.rect));
+  return { framing: all ? mapFraming(all, view) : null, pages };
+}
+
 /** The mini map's size, as a multiple of its default width (MAP_WIDTH), that the user can set. */
 export const MAP_SIZE_MIN = 0.6;
 /** Large enough to reach any screen's width; the drawing area limits it in practice (mapLimits). */

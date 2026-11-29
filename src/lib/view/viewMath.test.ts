@@ -438,3 +438,36 @@ describe("remainingMove", () => {
     close(remainingMove(v, zoomAt(v, 400, 300, v.scale * 1.01), 800, 600), 5, 1e-6);
   });
 });
+
+describe("the mini map held through a drag (0.2.1 scope, M1)", async () => {
+  const { mapShown, mapFraming } = await import("./viewMath");
+  // Two A3 sheets one above the other (continuous), the view near the break.
+  const p1 = { page: 0, rect: { x: 0, y: 0, w: 1191, h: 842 } };
+  const p2 = { page: 1, rect: { x: 0, y: 862, w: 1191, h: 842 } };
+  const view = { x: 300, y: 600, w: 400, h: 200 };
+
+  it("frames the pages in view when nothing is held", () => {
+    const s = mapShown(null, [p1], view);
+    expect(s.framing).toEqual(mapFraming(p1.rect, view));
+    expect(s.pages).toEqual([p1]);
+    expect(mapShown(null, [], view).framing).toBeNull();
+  });
+
+  it("keeps the framing and the pages through a drag across the page break", () => {
+    const start = mapShown(null, [p1], view);
+    const held = { framing: start.framing!, pages: start.pages };
+    // The drag moves the view onto page 2: the view now touches both, then only page 2.
+    const across = mapShown(held, [p1, p2], { ...view, y: 760 });
+    expect(across.framing).toEqual(start.framing);
+    expect(across.pages.map((x) => x.page)).toEqual([0, 1]);
+    const beyond = mapShown(held, [p2], { ...view, y: 1000 });
+    expect(beyond.framing).toEqual(start.framing);
+    expect(beyond.pages.map((x) => x.page)).toEqual([0, 1]);
+  });
+
+  it("frames afresh once the drag is let go", () => {
+    const after = mapShown(null, [p2], { ...view, y: 1000 });
+    expect(after.framing).toEqual(mapFraming(p2.rect, { ...view, y: 1000 }));
+    expect(after.pages).toEqual([p2]);
+  });
+});
