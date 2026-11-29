@@ -164,6 +164,14 @@ describe("saved as drawn", () => {
     expect(back[0]).toBeCloseTo(along(m).s - along(m).L / 2, 2);
     expect(back[1]).toBeCloseTo(0, 2);
   });
+
+  it("asks to keep the file's /Measure only while it has no scale of its own (docs/review-full.md, 143)", () => {
+    // Another app's dimension, as read in: no scale, valued at its page's.
+    const theirs = length([100, 300], [300, 300], { scale: undefined, userUnit: undefined });
+    expect(toSpec(theirs, A3).keepMeasure).toBe(true);
+    // One with a scale (drawn in Vellum, or given one by hand): Vellum's /Measure.
+    expect(toSpec(length([100, 300], [300, 300]), A3).keepMeasure).toBeUndefined();
+  });
 });
 
 // Matt's review of the build: the ends' weight and size, and a value slid out by hand.

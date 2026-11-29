@@ -49,6 +49,8 @@ export interface AnnotSpec {
   // Measuring
   /** A dimension's /Measure dictionary (dimension.ts MeasureSpec). */
   measure?: { ratio: string; unit: string; factor: number; precision: number };
+  /** On a redraw, keep the file's own /Measure (docs/review-full.md, 143). */
+  keepMeasure?: boolean;
   /** /Cap true and /CP /Top: a Line dimension shows its value as a caption above it. */
   caption?: boolean;
   // Dimensions (stage 5)

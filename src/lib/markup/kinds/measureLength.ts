@@ -269,6 +269,10 @@ export const measureLength = defineKind<MeasureLengthMarkup>({
     spec.contents = lengthLabel(m);
     spec.caption = true;
     spec.measure = measureSpec(pageMeasureOf(m), m.fmt, v.realMm ?? 0);
+    // Another app's dimension has no scale of its own (it reads as its page's): a redraw keeps
+    // the /Measure the file gave it, if any, rather than putting Vellum's in its place
+    // (docs/review-full.md, 143). One given a scale by hand is Vellum's to write.
+    if (m.scale === undefined) spec.keepMeasure = true;
     // Stage 5: the pulled-out line and the moved value, in the standard keys.
     const off = m.offset ?? 0;
     if (Math.abs(off) > 1e-3) spec.leader = [r3(off), Math.abs(off) > EXT_GAP ? EXT_BEYOND : 0, Math.abs(off) > EXT_GAP ? EXT_GAP : 0];

@@ -536,6 +536,14 @@ impl Writer {
             Some(id) => {
                 if let Some(Object::Dictionary(old)) = self.get(id).cloned() {
                     keep_from_old(&old, &mut d);
+                    // Another app's dimension keeps its own /Measure, its scale and number
+                    // formats for the apps that value it from its geometry
+                    // (docs/review-full.md, 143).
+                    if s.keep_measure == Some(true) {
+                        if let Ok(m) = old.get(b"Measure") {
+                            d.set("Measure", m.clone());
+                        }
+                    }
                 }
                 self.inc.new_document.set_object(id, d);
                 id

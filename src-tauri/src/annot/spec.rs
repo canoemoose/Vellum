@@ -95,6 +95,10 @@ pub struct AnnotSpec {
     /// A dimension's /Measure dictionary (annot/measure.rs).
     #[serde(default)]
     pub measure: Option<super::measure::MeasureSpec>,
+    /// On a redraw, keep the /Measure the annotation already has (another app's dimension,
+    /// valued at its page's scale in Vellum): docs/review-full.md, 143.
+    #[serde(default)]
+    pub keep_measure: Option<bool>,
     /// /Cap true and /CP /Top: a Line dimension shows its value as a caption above it.
     #[serde(default)]
     pub caption: Option<bool>,

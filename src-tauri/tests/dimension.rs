@@ -118,3 +118,44 @@ fn replacing_a_dimension_keeps_its_keys_current() {
     assert_eq!(num(&a, b"LL"), -25.0);
     assert!(!a.has(b"CO"));
 }
+
+/// The file above with another app's /Measure put on its dimension.
+fn with_their_measure(out: &[u8]) -> Vec<u8> {
+    let mut doc = Document::load_mem(out).unwrap();
+    let page = *doc.get_pages().get(&1).unwrap();
+    let annots = match doc.get_dictionary(page).unwrap().get(b"Annots").unwrap() {
+        Object::Reference(id) => doc.get_object(*id).unwrap().as_array().unwrap().clone(),
+        o => o.as_array().unwrap().clone(),
+    };
+    let id = annots[0].as_reference().unwrap();
+    let theirs = lopdf::dictionary! { "Type" => "Measure", "Subtype" => "RL", "R" => Object::string_literal("1 in = 10 ft"), "BBMeasure" => true };
+    doc.get_dictionary_mut(id).unwrap().set("Measure", theirs);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    bytes
+}
+
+fn ratio(a: &lopdf::Dictionary) -> String {
+    let m = a.get(b"Measure").unwrap().as_dict().unwrap();
+    String::from_utf8_lossy(m.get(b"R").unwrap().as_str().unwrap()).into_owned()
+}
+
+#[test]
+fn another_apps_dimension_keeps_its_own_measure_when_redrawn() {
+    // docs/review-full.md, 143.
+    let file = with_their_measure(&annot::apply(blank(), "", &[Change::Add { spec: pulled_out() }]).unwrap());
+    let vellums = vellum_lib::annot::measure::MeasureSpec { ratio: "1:100".into(), unit: "m".into(), factor: 0.035, precision: 100, ..Default::default() };
+    let mut s = pulled_out();
+    s.leader = Some([-25.0, 3.0, 2.0]);
+    s.measure = Some(vellums.clone());
+    s.keep_measure = Some(true);
+    let out = annot::apply(file.clone(), "", &[Change::Replace { spec: s.clone() }]).unwrap();
+    let a = first_annot(&out);
+    assert_eq!(num(&a, b"LL"), -25.0, "redrawn");
+    assert_eq!(ratio(&a), "1 in = 10 ft", "their /Measure, not Vellum's");
+    assert!(a.get(b"Measure").unwrap().as_dict().unwrap().has(b"BBMeasure"), "all of it");
+    // Given a scale in Vellum, it's Vellum's to write.
+    s.keep_measure = None;
+    let out = annot::apply(file, "", &[Change::Replace { spec: s }]).unwrap();
+    assert_eq!(ratio(&first_annot(&out)), "1:100");
+}
