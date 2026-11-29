@@ -504,3 +504,47 @@ describe("Viewer layout per document", () => {
     v.closeDetached(second);
   });
 });
+
+describe("the loupe's copy of the drawing (0.2.1 scope, M3)", () => {
+  /** OffscreenCanvas whose context logs "copy" when the frame is drawn into it. */
+  function recordCopies(log: string[]) {
+    (globalThis as Record<string, unknown>).OffscreenCanvas = class {
+      constructor(public width: number, public height: number) {}
+      getContext() {
+        return new Proxy({} as Record<string, unknown>, { get: (_, k) => (k === "drawImage" ? () => log.push("copy") : () => {}) });
+      }
+    };
+  }
+
+  it("copies the frame before the painters run, while it's wanted", async () => {
+    const log: string[] = [];
+    recordCopies(log);
+    const { v } = await openViewer();
+    v.setPainter("markups", () => void log.push("paint"));
+    v.keepUnderlay(true);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(log.indexOf("copy")).toBeGreaterThanOrEqual(0);
+    expect(log.indexOf("copy")).toBeLessThan(log.indexOf("paint"));
+    expect(v.underlayCanvas()).not.toBeNull();
+  });
+
+  it("makes no copy with no loupe up, and lets it go when the loupe goes", async () => {
+    const log: string[] = [];
+    recordCopies(log);
+    const { v } = await openViewer();
+    v.setPainter("markups", () => void log.push("paint"));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(log).toContain("paint");
+    expect(log).not.toContain("copy");
+    expect(v.underlayCanvas()).toBeNull();
+    v.keepUnderlay(true);
+    await vi.advanceTimersByTimeAsync(50);
+    v.keepUnderlay(false);
+    expect(v.underlayCanvas()).toBeNull();
+    log.length = 0;
+    v.setPainter("other", () => void log.push("paint"));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(log).toContain("paint");
+    expect(log).not.toContain("copy");
+  });
+});

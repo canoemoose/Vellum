@@ -268,6 +268,13 @@ export class Viewer {
   readonly opts: ViewerOptions;
   private highlights = new Map<string, Highlight>();
   private painters = new Map<string, PagePainter>();
+  /**
+   * The frame as it was before the painters ran (the drawing, without markups or a tool's
+   * rubber band), kept only while something asks for it (keepUnderlay): the measuring loupe,
+   * so it doesn't show the dimension being placed over what you aim at (0.2.1 scope, M3).
+   */
+  private underlay: OffscreenCanvas | null = null;
+  private underlayWanted = false;
   readonly cache: TileCache;
   readonly thumbnails: ThumbnailQueue;
   private ctx: CanvasRenderingContext2D;
@@ -1097,6 +1104,22 @@ export class Viewer {
     this.setView({ scale: s, tx: this.vw / 2 - (r.x + X) * s, ty: this.vh / 2 - (r.y + Y) * s }, "pan");
   }
 
+  /**
+   * Keep a copy of each frame as it is before the painters run (underlayCanvas), or stop and
+   * let it go. One extra copy per frame drawn while on; nothing while off.
+   */
+  keepUnderlay(on: boolean): void {
+    if (on === this.underlayWanted) return;
+    this.underlayWanted = on;
+    if (!on) this.underlay = null;
+    this.requestFrame();
+  }
+
+  /** The last frame before the painters ran, while keepUnderlay is on and a frame has been drawn since; else null. */
+  underlayCanvas(): OffscreenCanvas | null {
+    return this.underlayWanted ? this.underlay : null;
+  }
+
   /** Set (or with null, remove) a named page painter and redraw. Painters run in name order. */
   setPainter(name: string, p: PagePainter | null): void {
     if (p) this.painters.set(name, p);
@@ -1920,6 +1943,20 @@ export class Viewer {
     const hidden = new Set<number>(this.anim?.hidden);
     if (this.flight?.rs != null) hidden.add(this.flight.rs);
     hidden.delete(target);
+    // With an underlay wanted, the painters wait until every page is drawn and the frame is
+    // copied. Pages don't overlap and each painter is clipped to its page, so the frame is the same.
+    const later: { p: number; clip: [number, number, number, number]; m: [number, number, number, number, number, number] }[] = [];
+    const paint = (p: number, m: [number, number, number, number, number, number]) => {
+      for (const name of [...this.painters.keys()].sort()) {
+        ctx.save();
+        try {
+          this.painters.get(name)!(ctx, p, m, scale * dpr);
+        } catch (e) {
+          console.error("painter failed:", String(e));
+        }
+        ctx.restore();
+      }
+    };
 
     for (const p of pages) {
       const r = this.layout.rects[p]!;
@@ -1995,17 +2032,21 @@ export class Viewer {
         };
         const o = at(0, 0), ax = at(1, 0), ay = at(0, 1);
         const m: [number, number, number, number, number, number] = [ax[0] - o[0], ax[1] - o[1], ay[0] - o[0], ay[1] - o[1], o[0], o[1]];
-        for (const name of [...this.painters.keys()].sort()) {
-          ctx.save();
-          try {
-            this.painters.get(name)!(ctx, p, m, scale * dpr);
-          } catch (e) {
-            console.error("painter failed:", String(e));
-          }
-          ctx.restore();
-        }
+        if (this.underlayWanted) later.push({ p, clip: [X0, Y0, X1, Y1], m });
+        else paint(p, m);
       }
       ctx.restore();
+    }
+    if (this.underlayWanted) {
+      this.copyUnderlay();
+      for (const { p, clip, m } of later) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]);
+        ctx.clip();
+        paint(p, m);
+        ctx.restore();
+      }
     }
 
     const cp = currentPage(this.layout, vis);
@@ -2013,6 +2054,17 @@ export class Viewer {
       this.page = cp;
       this.emitUi();
     }
+  }
+
+  /** Copy the canvas as drawn so far into the underlay (keepUnderlay). */
+  private copyUnderlay(): void {
+    const w = this.canvas.width, h = this.canvas.height;
+    if (!w || !h) return;
+    if (!this.underlay || this.underlay.width !== w || this.underlay.height !== h) this.underlay = new OffscreenCanvas(w, h);
+    const g = this.underlay.getContext("2d");
+    if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(this.canvas, 0, 0);
   }
 
   /** Highlight layers on page p, through the page's point -> device rect mapping. */

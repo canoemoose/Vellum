@@ -1,17 +1,24 @@
 <script lang="ts">
   // The measuring loupe: a magnified inset by the pointer while a measuring tool picks points,
-  // copied from the canvas as drawn (so it helps placement but adds no detail; zooming in adds
-  // detail). A crosshair marks the pointer. Follows the pointer over the stage; hidden off it.
-  // Sits beside the pointer, flipping to the other side near the stage's edges.
-  import { onMount } from "svelte";
+  // copied from the drawing as drawn (so it helps placement but adds no detail; zooming in adds
+  // detail). The drawing only: no markups, so not the dimension being placed over what you aim
+  // at (0.2.1 scope, M3). It reads the viewer's copy of each frame taken before the markups are
+  // painted, which the viewer keeps only while the loupe is showing. A crosshair marks the
+  // pointer. Follows the pointer over the stage; hidden off it. Sits beside the pointer,
+  // flipping to the other side near the stage's edges.
+  import { onMount, untrack } from "svelte";
 
   interface Props {
     /** Magnification. */
     zoom?: number;
     /** CSS px across. */
     size?: number;
+    /** The frame before the markups were painted (Viewer.underlayCanvas), or null before one is drawn. */
+    source: () => CanvasImageSource | null;
+    /** The loupe is showing, or not: keep that copy only while it is (Viewer.keepUnderlay). */
+    onShow: (on: boolean) => void;
   }
-  let { zoom = 4, size = 132 }: Props = $props();
+  let { zoom = 4, size = 132, source, onShow }: Props = $props();
 
   // Placed inside the stage: it reads the pointer there and copies the stage's canvas.
   let anchor = $state<HTMLSpanElement>();
@@ -36,7 +43,8 @@
     g.imageSmoothingEnabled = false;
     g.fillStyle = "#808080";
     g.fillRect(0, 0, px, px);
-    g.drawImage(canvas, p.x * dpr - src / 2, p.y * dpr - src / 2, src, src, 0, 0, px, px);
+    const drawing = source();
+    if (drawing) g.drawImage(drawing, p.x * dpr - src / 2, p.y * dpr - src / 2, src, src, 0, 0, px, px);
     // The crosshair: a dark line with a light edge, readable on any drawing.
     const m = px / 2;
     for (const [col, w] of [["rgba(255,255,255,0.9)", 3], ["rgba(13,148,136,1)", 1]] as const) {
@@ -83,6 +91,18 @@
       if (frame) cancelAnimationFrame(frame);
     };
   });
+
+  // The copy is kept only while the loupe shows; the first one lands with the viewer's next
+  // frame, so look again after it.
+  const showing = $derived(at !== null);
+  $effect(() => {
+    const on = showing;
+    untrack(() => {
+      onShow(on);
+      if (on) requestAnimationFrame(() => requestAnimationFrame(schedule));
+    });
+  });
+  onMount(() => () => onShow(false));
 
   const pos = $derived.by(() => {
     if (!at || !stage) return null;
