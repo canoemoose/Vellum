@@ -104,6 +104,11 @@ of its own yet.
   page's own title block, or one set by hand). A measurement already records its scale in
   its `/Measure` dictionary; scale regions within a page are the fuller answer. Phase 4 left
   them out ([editing-phase4-scope.md](editing-phase4-scope.md), "Assumed", 5).
+- **The scale from a GeoTIFF or world file**: site plans and map data supplied georeferenced
+  take their scale from the pixel size, for projected coordinate systems in metres or feet;
+  lat/long and Web Mercator are refused. Vector map data (shapefiles) is cut. Scoped in
+  [geotiff-scope.md](geotiff-scope.md), with four open questions; needs more sample files
+  before building.
 - **Read the drawing scale by OCR on pages with no text layer.** Scale detection reads the
   page's text, so drawings whose text was exploded to outlines on export find nothing: 64 of
   the 65 pages of the MMA Curtis Hall set, whose views are labelled 1/4" = 1'-0" and the like.
