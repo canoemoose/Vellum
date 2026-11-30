@@ -58,7 +58,9 @@ part 2, the rest, both built as far as they go without Matt.
   look at the file in Acrobat, Edge and Bluebeam, and edit the box in one of them. If it
   holds up, it ships here or in the tweaks patch, whichever is open, and the warning above
   shrinks to the characters Symbol doesn't have. If it doesn't, nothing changes and it stays
-  with "Fonts".
+  with "Fonts". **Tried 30 November (Matt): the characters hold** in Acrobat, Foxit,
+  PDF-XChange, Edge and Vellum, before and after an edit (no Bluebeam to hand). Building it
+  into the writer is next, and his call where.
 - ~~**Printing with unsaved markups**: check it first.~~ **Done 28 November.** Checked: they
   don't print. Print now asks "Save first?" and Export warns; making them print is 0.3.0
   (Matt, 28 November 2026). Not yet tried on a real printer.

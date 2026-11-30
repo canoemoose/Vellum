@@ -239,17 +239,18 @@ weeks of daily use will have covered a lot of it.
 - **The two "For Matt to check" lists**, nine groups each: the tool consistency brief's and
   [edit-lock-brief.md](edit-lock-brief.md)'s. Neither records a result.
 - **`site/img/og.png`** (the picture a shared link shows): that it is the current design.
+- **0.2.1, part 2: built and tested** (29 November 2026; where to click: [0.2.1-scope.md](0.2.1-scope.md),
+  part 2, "For Matt to try"). ~~The mini map drag across a page break (M1) and with a drawing
+  tool out (M2); the loupe without markups (M3); other tabs' unsaved markups named in Print
+  (L3); a crash's markups offered back after the file changed (R1, item 131); each tab's
+  recovery record (R9, item 132); and the Symbol font trial file (D).~~ **Done 30 November**
+  (M1, M3 and L3 changed after he tried them, and tried again). Left: a gradient note not
+  taken as the scale (L1), once there's a drawing to try it on.
 
 ## From the code reviews
 
 The known faults are one list, [review-full.md](review-full.md): 161 numbered items, each with
 where it is and how sure. It stays there, not copied here; this entry is the pointer. Items
-- **0.2.1, part 2: built and tested, never tried in the app** (29 November 2026; where to click
-  for each: [0.2.1-scope.md](0.2.1-scope.md), part 2, "For Matt to try"): the mini map drag
-  across a page break (M1) and with a drawing tool out (M2); the loupe without markups (M3);
-  other tabs' unsaved markups named in Print (L3); a crash's markups offered back after the
-  file changed (R1, item 131); each tab's recovery record (R9, item 132); and the Symbol font
-  trial file in Acrobat, Edge and Bluebeam (D).
 1 to 130 are the full review of 26 November 2026 (everything the review before 0.2.0 didn't
 read). Items 131 to 161 are what the review before 0.2.0 left for later, moved there from
 this file on 29 November 2026.
