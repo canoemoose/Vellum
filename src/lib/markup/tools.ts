@@ -147,6 +147,15 @@ export function toolForKey(key: string, current: string, last: Partial<Record<st
 }
 
 /**
+ * The tool out after switching tabs. The tool is for the window, not each tab (Matt, 30
+ * November), so it carries over; but calibrating belongs to the page it was started on, so
+ * Calibrate is dropped for the measuring tool that was out before it (`calibrateFrom`).
+ */
+export function toolOnTabSwitch(tool: string, calibrateFrom: string): string {
+  return tool === "measureCalibrate" ? calibrateFrom : tool;
+}
+
+/**
  * How to draw with a kind, from its gesture alone (rule 4): kinds that share a gesture, with the
  * same options, read the same.
  */

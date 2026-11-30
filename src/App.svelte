@@ -18,7 +18,7 @@
   import ChoiceDialog, { type Choice } from "./lib/components/dialogs/ChoiceDialog.svelte";
   import { type ClipRead, MarkupTool, type Tool } from "./lib/engine/markupTool";
   import { labelOf } from "./lib/markup/kinds";
-  import { toolById, toolForKey } from "./lib/markup/tools";
+  import { toolById, toolForKey, toolOnTabSwitch } from "./lib/markup/tools";
   import { barFor, subjectOf, subjectOfTool } from "./lib/markup/bar";
   import { MarkupDoc } from "./lib/engine/markupDoc";
   import { confirm as confirmSave, styleFor, textFor, sidesFor } from "./lib/markup/prefs";
@@ -1964,6 +1964,8 @@
         updateTab(cur.id, { view: v.detach() });
       }
       else if (cur.status === "loading") updateTab(cur.id, { status: "pending", token: ++loadSeq }); // its open is abandoned
+      // The tool carries over, but not Calibrate: it belongs to the page it was started on.
+      if (markupTool && toolOnTabSwitch(markupTool.tool, calibrateFrom) !== markupTool.tool) calibrationDone();
     }
     tabs = { ...tabs, activeId: id };
     mapHeld = false; // the map may have gone with the old tab before the pointer left it

@@ -159,3 +159,19 @@ describe("flat or grouped", () => {
     expect(paletteLayout(0, 600)).toBe("grouped");
   });
 });
+
+// Matt, 30 November: the tool is for the window, so it carries over a tab switch; Calibrate,
+// which belongs to the page it was started on, is dropped for the tool that was out before it.
+describe("the tool after switching tabs", async () => {
+  const { toolOnTabSwitch } = await import("./tools");
+  it("keeps the tool that's out", () => {
+    for (const t of ["select", "measureLength", "rect", "measureArea"]) expect(toolOnTabSwitch(t, "measureLength")).toBe(t);
+  });
+  it("drops Calibrate for the measuring tool out before it", () => {
+    expect(toolOnTabSwitch("measureCalibrate", "measureArea")).toBe("measureArea");
+    expect(toolOnTabSwitch("measureCalibrate", "measureLength")).toBe("measureLength");
+  });
+  it("names real tools", () => {
+    for (const t of ["measureCalibrate", "measureLength", "measureArea", "rect"]) expect(toolById(t), t).toBeDefined();
+  });
+});

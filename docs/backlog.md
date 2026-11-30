@@ -187,10 +187,12 @@ of its own yet.
 
 ## Other
 
-- **Printing on real printers**: no print from Vellum has ever gone to a real printer (Matt,
-  30 November 2026), so the whole print module is untried on paper: margins, trays, duplex,
-  vector output, the driver's own scale, and 0.2.1's paper choice. The manual layout's
-  previews are also capped at 4096 px
+- **Printing on real printers**: every test print goes through a real Windows driver,
+  Microsoft Print to PDF, and is checked to 1 pt (`tests/print_gdi.rs`, in each quality,
+  vector included), but none has gone to a physical printer, and there won't be one to try
+  (Matt, 30 November 2026). What that driver can't show stays untried: a printer's own
+  margins (its are zero), trays, duplex, two papers of one size, and the driver's own scale
+  setting. The manual layout's previews are also capped at 4096 px
   ([v0.1-handoff/print.md](v0.1-handoff/print.md)).
 - **How many files to remember**: 200 today; Matt wondered about matching Recent's 10
   ([ui-polish-scope.md](ui-polish-scope.md), "Still open").
