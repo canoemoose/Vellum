@@ -67,6 +67,9 @@ and [docs/release-pipeline-scope.md](docs/release-pipeline-scope.md).
   install would. Settings is everything remembered in the web view; previews is the stored
   page previews; library is saved signatures and stamps (can't be undone). The same three are
   under Help > About > Reset… (`src-tauri/src/reset.rs`, `src/lib/shell/reset.ts`).
+- `node tools/make-gradient-sheet.mjs`: write `test-files/gradient-notes.pdf`, three A3 sheets
+  with gradients as ratios in their notes ("RAMP 1:12"), each saying what scale Vellum should
+  find (the scale reader's gradient rule, `scale.rs` `gradient_near`).
 - `node tools/fetch-pdfium.mjs`: download `pdfium.dll` into `src-tauri/pdfium/`.
 - `node tools/make-notices.mjs`: write `src-tauri/licenses/THIRD-PARTY-NOTICES.txt` (every
   shipped crate, front-end package and PDFium library with its licence). `tauri build` runs it;

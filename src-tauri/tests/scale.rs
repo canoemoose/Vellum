@@ -408,3 +408,14 @@ fn gradients_in_notes_are_not_scales() {
     assert_eq!(ratios("Ramp to the north entrance, see plan 1:100"), vec![100.0]);
     assert_eq!(ratios("RAMP DETAILS  1:20"), vec![20.0]);
 }
+
+#[test]
+fn the_gradient_test_sheet_reads_as_it_says() {
+    // tools/make-gradient-sheet.mjs, as PDFium gives its text (a line break between lines): the
+    // sheet Matt tries the fix on says at its top what each of its three sheets should find.
+    let notes = "GENERAL NOTES\r\n1. ACCESS RAMP 1:12 MAX GRADIENT.\r\n2. PAVING FALLS 1:40 TO CHANNEL DRAIN.\r\n3. CROSSFALL 1:50 ACROSS FOOTPATH.\r\n4. HANDRAILS BOTH SIDES OF THE RAMP.\r\n5. ALL DIMENSIONS IN MILLIMETRES.";
+    let block = |scale: &str| format!("GRADIENT TEST SHEET\r\nDRAWING: ACCESS RAMP, GENERAL ARRANGEMENT\r\nSCALE\r\n{scale}\r\nDRAWING NO.\r\nGT-001\r\nSHEET SIZE\r\nA3");
+    assert!(ratios(&format!("RAMP\r\n5280\r\n440\r\n{notes}\r\n{}", block("AS SHOWN"))).is_empty());
+    assert_eq!(ratios(&format!("RAMP\r\n5280\r\n440\r\n{notes}\r\n{}", block("1:100 @A3"))), vec![100.0]);
+    assert!(ratios(&format!("RAMP\r\n5280\r\n440\r\nSECTION A-A THROUGH RAMP 1:20\r\n{}", block("AS SHOWN"))).is_empty());
+}

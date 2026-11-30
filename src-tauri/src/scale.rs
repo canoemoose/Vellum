@@ -296,8 +296,9 @@ const GRADIENT_LINKS: &[&str] = &["at", "of", "to", "a", "max", "maximum", "min"
 /// A gradient word as the word just before a match starting at `start` (small linking words
 /// aside), or just after a match ending at `end` ("1:12 RAMP") unless the ratio is `labelled`
 /// ("SCALE 1:100 FALL TO OUTLET" is a scale). Only the neighbouring word: a
-/// view titled "SECTION THROUGH RAMP 1:20" is lost to this, but "RAMP DETAIL SCALE 1:20" and a
-/// ramp mentioned earlier in a note are not.
+/// view titled "SECTION THROUGH RAMP 1:20" isn't read as a scale (rightly, Matt says: it reads
+/// as the ramp's gradient, and unclear should mean no scale rather than a wrong one), but
+/// "RAMP DETAIL SCALE 1:20" and a ramp mentioned earlier in a note are.
 fn gradient_near(chars: &[char], start: usize, end: usize, labelled: bool) -> bool {
     let mut j = start;
     for _ in 0..4 {
