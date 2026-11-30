@@ -133,7 +133,10 @@ function textBox(rect, text, today) {
     add(
       `<< /Type /Annot /Subtype /FreeText ${common} /NM (${today ? "trial-today" : "trial-textbox"}) /Rect [${rect.join(" ")}] /Contents ${utf16(text)} ` +
         `/DA (${RED} rg /Helv ${size} Tf) /DS (font: Helvetica,sans-serif ${size}pt; text-align:left; color:#D91A1A) /Q 0 ` +
-        `/C [${RED}] /BS << /W 1 /S /S >> /AP << /N ${ref(ap)} >> >>`,
+        // No /C: on a FreeText it's the background (ISO 32000-1, 12.5.6.6), and the app writes it
+        // only for a filled box (textbox.ts textBoxSpec). Written as the red, every app that redrew
+        // the box on an edit filled it red under red text (Matt, 30 November).
+        `/BS << /W 1 /S /S >> /AP << /N ${ref(ap)} >> >>`,
     ),
   );
 }
@@ -149,6 +152,9 @@ textBox([60, 440, 60 + widthOf(TEXT, 11) + 16, 470], TEXT, false);
   const knee = [330, 314];
   const start = [360, 314];
   const rect = [tip[0] - 6, tip[1] - 6, box[2], box[3]];
+  // /RD is left, bottom, right, top, as the app writes it (annotation.ts boxInset) and every app
+  // reads it. Written left, top, right, bottom, every app put the box's grips at the bottom of
+  // /Rect, under the drawn box (Matt, 30 November).
   const dx = knee[0] - tip[0], dy = knee[1] - tip[1], len = Math.hypot(dx, dy);
   const ux = dx / len, uy = dy / len;
   const a = 9, h = 3.5;
@@ -163,10 +169,10 @@ textBox([60, 440, 60 + widthOf(TEXT, 11) + 16, 470], TEXT, false);
   const ap = appearance(rect, ops);
   annots.push(
     add(
-      `<< /Type /Annot /Subtype /FreeText /IT /FreeTextCallout ${common} /NM (trial-callout) /Rect [${rect.join(" ")}] /RD [${box[0] - rect[0]} ${rect[3] - box[3]} ${rect[2] - box[2]} ${box[1] - rect[1]}] ` +
+      `<< /Type /Annot /Subtype /FreeText /IT /FreeTextCallout ${common} /NM (trial-callout) /Rect [${rect.join(" ")}] /RD [${box[0] - rect[0]} ${box[1] - rect[1]} ${rect[2] - box[2]} ${rect[3] - box[3]}] ` +
         `/CL [${tip.join(" ")} ${knee.join(" ")} ${start.join(" ")}] /LE /OpenArrow /Contents ${utf16(text)} ` +
         `/DA (${RED} rg /Helv ${size} Tf) /DS (font: Helvetica,sans-serif ${size}pt; text-align:left; color:#D91A1A) /Q 0 ` +
-        `/C [${RED}] /BS << /W 1 /S /S >> /AP << /N ${ref(ap)} >> >>`,
+        `/BS << /W 1 /S /S >> /AP << /N ${ref(ap)} >> >>`, // no /C, as the text box
     ),
   );
 }
