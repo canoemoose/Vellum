@@ -78,8 +78,11 @@ export type Draw<M extends Markup> =
    * `say`: how its points read in the tooltip, where `max` gives them meanings ("click the
    * corner, then each arm's end"). `preview`: while it's clicked out, the shape itself is drawn
    * as it would be made with the pointer's point (a dimension and its value), not a rubber band.
+   * `aimed`: how many of the points are picked on the drawing, when the later ones only place
+   * something (a dimension's line); the measuring loupe hides for those (aimsAtDrawing).
+   * Without it, every point is aimed.
    */
-  | { gesture: "points"; make(pts: Pt[], ctx: DrawContext): Shape<M>; closed: boolean; min: number; max?: number; drag: "box" | "line" | "regular"; lock?: Lock | PointLock[]; say?: string; preview?: boolean }
+  | { gesture: "points"; make(pts: Pt[], ctx: DrawContext): Shape<M>; closed: boolean; min: number; max?: number; drag: "box" | "line" | "regular"; lock?: Lock | PointLock[]; say?: string; preview?: boolean; aimed?: number }
   /** Freehand: the pointer's path while pressed, simplified when let go. Shift draws it straight. */
   | { gesture: "freehand"; make(strokes: Pt[][]): Shape<M> }
   /**
@@ -89,6 +92,19 @@ export type Draw<M extends Markup> =
    * preview and nothing placed.
    */
   | { gesture: "place"; make(at: Pt, ctx: DrawContext): Shape<M> | null; box?(r: Rect, ctx: DrawContext): Shape<M> | null };
+
+/**
+ * Whether what the pointer does next picks a point on the drawing, so the measuring loupe is
+ * worth showing (Matt, 30 November: not while placing the dimension itself). `clicking`: a shape
+ * being clicked out, with its `aimed` count (Draw) and the points it has; `grip`: the grip being
+ * dragged, or pressed. A point grip (an end, a corner) aims; a dimension's line, a value or a
+ * rotate grip only places. Otherwise (choosing the first point, nothing under way) it aims.
+ */
+export function aimsAtDrawing(clicking: { aimed?: number; points: number } | null, grip: HandleId | null): boolean {
+  if (grip) return grip === "from" || grip === "to" || /^v\d+$/.test(grip);
+  if (clicking?.aimed !== undefined) return clicking.points < clicking.aimed;
+  return true;
+}
 
 /** CSS px: a dragged box under this either way makes nothing (rule 1: one minimum for all). */
 export const MIN_BOX_PX = 4;

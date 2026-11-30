@@ -11,7 +11,7 @@ import { fitText } from "../markup/textbox";
 import { rebase } from "../markup/history";
 import { type HandleId, dragHandle, handleAt, handleCursor, handles, hits, insideMarquee, moveBy, partAt, orthoFrom, rectPts, shapeBounds, simplify, snapAngle, squareFrom, turnOf } from "../markup/geometry";
 import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, newId, normRect } from "../markup/types";
-import { type Draw, type DrawContext, type KindDef, type Shape, MIN_BOX_PX, pointLock } from "../markup/kinds/kind";
+import { type Draw, type DrawContext, type KindDef, type Shape, MIN_BOX_PX, aimsAtDrawing, pointLock } from "../markup/kinds/kind";
 import { defOf, kindOf } from "../markup/kinds";
 import { toolById, withPreset } from "../markup/tools";
 import { centredOn, fromClip, keptOn, newSession, toClip } from "../markup/clip";
@@ -1093,6 +1093,15 @@ export class MarkupTool {
     if (!c) return false;
     const d = c.def.draw;
     return d.gesture === "box" ? c.points.length >= 2 : d.gesture === "points" && c.points.length >= d.min;
+  }
+
+  /** What the pointer does next picks a point on the drawing: the loupe shows then (kind.ts aimsAtDrawing). */
+  get aiming(): boolean {
+    const g = this.gesture;
+    const grip = g?.kind === "handle" ? g.handle : g?.kind === "pending" ? (g.part?.handle ?? null) : null;
+    const c = this.clicking;
+    const d = c?.def.draw;
+    return aimsAtDrawing(c && d?.gesture === "points" ? { aimed: d.aimed, points: c.points.length } : null, grip);
   }
 
   /** True while a shape is being clicked out (Enter finishes it, Esc abandons it). */

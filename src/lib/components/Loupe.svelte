@@ -4,7 +4,8 @@
   // detail). The drawing only: no markups, so not the dimension being placed over what you aim
   // at (0.2.1 scope, M3). It reads the viewer's copy of each frame taken before the markups are
   // painted, which the viewer keeps only while the loupe is showing. A crosshair marks the
-  // pointer. Follows the pointer over the stage; hidden off it. Sits beside the pointer,
+  // pointer. Shown while picking points, not while placing a dimension's line or dragging a
+  // grip that only places (MarkupTool.aiming). Follows the pointer over the stage; hidden off it. Sits beside the pointer,
   // flipping to the other side near the stage's edges.
   import { onMount, untrack } from "svelte";
 
@@ -17,8 +18,10 @@
     source: () => CanvasImageSource | null;
     /** The loupe is showing, or not: keep that copy only while it is (Viewer.keepUnderlay). */
     onShow: (on: boolean) => void;
+    /** What the pointer does next picks a point on the drawing (MarkupTool.aiming); hidden while it doesn't. */
+    aiming?: () => boolean;
   }
-  let { zoom = 4, size = 132, source, onShow }: Props = $props();
+  let { zoom = 4, size = 132, source, onShow, aiming }: Props = $props();
 
   // Placed inside the stage: it reads the pointer there and copies the stage's canvas.
   let anchor = $state<HTMLSpanElement>();
@@ -73,6 +76,11 @@
     if (!stage) return;
     const st = stage;
     const move = (e: PointerEvent) => {
+      // Placing a dimension's line, or dragging a grip that only places: nothing to aim at.
+      if (aiming && !aiming()) {
+        at = null;
+        return;
+      }
       const r = st.getBoundingClientRect();
       at = { x: e.clientX - r.left, y: e.clientY - r.top };
       // After the viewer's own frame, so the copy is of the frame for where the pointer is now.

@@ -3200,7 +3200,7 @@
       {/if}
       <!-- Measuring -->
       {#if measuring && hasDoc}
-        <Loupe source={() => viewer?.underlayCanvas() ?? null} onShow={(on) => viewer?.keepUnderlay(on)} />
+        <Loupe source={() => viewer?.underlayCanvas() ?? null} onShow={(on) => viewer?.keepUnderlay(on)} aiming={() => markupTool?.aiming ?? true} />
       {/if}
       {#if calib && active?.info && calib.tabId === active.id}
         <CalibrateDialog

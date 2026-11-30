@@ -223,3 +223,29 @@ describe("switching a dimension's ends", () => {
     }
   });
 });
+
+// Matt, 30 November: the measuring loupe shows while the points are picked, not while the
+// dimension itself is placed (kind.ts aimsAtDrawing; MarkupTool.aiming).
+describe("what the loupe is for while measuring", async () => {
+  const { aimsAtDrawing } = await import("./kind");
+  const { kindOf } = await import("./index");
+  const draw = kindOf("measureLength").draw;
+  const aimed = draw.gesture === "points" ? draw.aimed : undefined;
+
+  it("aims for a Length's two ends, not for the line pulled out after them", () => {
+    expect(aimsAtDrawing({ aimed, points: 0 }, null)).toBe(true);
+    expect(aimsAtDrawing({ aimed, points: 1 }, null)).toBe(true);
+    expect(aimsAtDrawing({ aimed, points: 2 }, null)).toBe(false);
+  });
+
+  it("aims for every point of a kind that doesn't say (an angle, an area)", () => {
+    expect(aimsAtDrawing({ points: 2 }, null)).toBe(true);
+    expect(aimsAtDrawing({ points: 7 }, null)).toBe(true);
+    expect(aimsAtDrawing(null, null)).toBe(true);
+  });
+
+  it("aims while an end or a corner is dragged, not a dimension's line, its value or a turn", () => {
+    for (const g of ["from", "to", "v0", "v12"] as const) expect(aimsAtDrawing(null, g)).toBe(true);
+    for (const g of ["offset", "value", "rotate"] as const) expect(aimsAtDrawing(null, g)).toBe(false);
+  });
+});

@@ -240,6 +240,8 @@ export const measureLength = defineKind<MeasureLengthMarkup>({
     closed: false,
     min: 2,
     max: 3,
+    // The two ends are picked on the drawing; the third click only places the line.
+    aimed: 2,
     drag: "line",
     // The second end anywhere (Shift: 15 degree steps); the third picks what's measured itself.
     lock: ["snap", "none"],
