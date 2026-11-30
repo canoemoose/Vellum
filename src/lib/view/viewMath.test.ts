@@ -453,7 +453,15 @@ describe("the mini map held through a drag (0.2.1 scope, M1)", async () => {
     expect(mapShown(null, [], view).framing).toBeNull();
   });
 
-  it("keeps the framing and the pages through a drag across the page break", () => {
+  it("keeps the framing while the drag stays on the pages it started with", () => {
+    const start = mapShown(null, [p1], view);
+    const held = { framing: start.framing!, pages: start.pages };
+    const moved = mapShown(held, [p1], { ...view, y: 100 });
+    expect(moved.framing).toEqual(start.framing);
+    expect(moved.pages).toBe(held.pages);
+  });
+
+  it("keeps its scale and framing when the drag reaches the next page, and draws that page too", () => {
     const start = mapShown(null, [p1], view);
     const held = { framing: start.framing!, pages: start.pages };
     // The drag moves the view onto page 2: the view now touches both, then only page 2.
@@ -469,5 +477,55 @@ describe("the mini map held through a drag (0.2.1 scope, M1)", async () => {
     const after = mapShown(null, [p2], { ...view, y: 1000 });
     expect(after.framing).toEqual(mapFraming(p2.rect, { ...view, y: 1000 }));
     expect(after.pages).toEqual([p2]);
+  });
+});
+
+// Matt, 30 November: dragging the box to the map's edge scrolls the map under it, rather than
+// widening the map (which left the box a page away from the pointer).
+describe("the mini map scrolling under a box dragged to its edge", async () => {
+  const { mapScroll, MAP_SCROLL_MIN, MAP_SCROLL_GAIN, MAP_SCROLL_MAX } = await import("./viewMath");
+  const p1 = { x: 0, y: 0, w: 1191, h: 842 };
+  const both = [p1, { x: 0, y: 862, w: 1191, h: 842 }]; // p1 and p2 below it, as seen in the drag
+  const k = 0.1; // map px per world unit
+  const box = (y: number) => ({ x: 300, y, w: 400, h: 200 });
+
+  it("stays put while the box is inside the map", () => {
+    expect(mapScroll(p1, box(300), both, k, 0.1)).toEqual(p1);
+    expect(mapScroll(p1, box(642), both, k, 0.1)).toEqual(p1); // touching the bottom edge
+  });
+
+  it("slides down when the box is pulled past the bottom, faster the further past", () => {
+    // 5 map px past (50 world): 60 + 5 x 12 = 120 map px/s, so 12 map px (120 world) in 0.1 s.
+    const s = mapScroll(p1, box(692), both, k, 0.1);
+    expect(MAP_SCROLL_MIN + 5 * MAP_SCROLL_GAIN).toBe(120);
+    expect(s.y).toBeCloseTo(120);
+    expect(s.x).toBe(0);
+    expect(s.w).toBe(p1.w);
+    expect(s.h).toBe(p1.h);
+    expect(mapScroll(p1, box(742), both, k, 0.1).y).toBeGreaterThan(s.y);
+    expect(mapScroll(p1, box(50000), both, k, 0.01).y).toBeCloseTo((MAP_SCROLL_MAX * 0.01) / k);
+  });
+
+  it("goes no further than the pages seen, so it stops at the document's end", () => {
+    expect(mapScroll(p1, box(692), [p1], k, 0.1)).toEqual(p1); // nothing below seen yet
+    expect(mapScroll({ ...p1, y: 850 }, box(1600), both, k, 1).y).toBe(862); // the end of page 2
+  });
+
+  it("slides up when the box is pulled past the top, not past the first page", () => {
+    const low = { ...p1, y: 700 };
+    expect(mapScroll(low, box(650), both, k, 0.1).y).toBeCloseTo(700 - (MAP_SCROLL_MIN + 5 * MAP_SCROLL_GAIN) * 0.1 / k);
+    expect(mapScroll(low, box(-500), both, k, 10).y).toBe(0);
+  });
+
+  it("doesn't go off sideways where there's no page beside, only towards one", () => {
+    // Pulled 5 map px past the right edge, the pages stacked one above the other: nothing there.
+    const right = { x: 841, y: 300, w: 400, h: 200 };
+    expect(mapScroll(p1, right, both, k, 0.1)).toEqual(p1);
+    // A page beside it (columns): it slides that way.
+    expect(mapScroll(p1, right, [p1, { x: 1211, y: 0, w: 1191, h: 842 }], k, 0.1).x).toBeCloseTo(120);
+  });
+
+  it("doesn't scroll an axis the box is bigger than the map on", () => {
+    expect(mapScroll(p1, { x: -100, y: 300, w: 1500, h: 200 }, [{ x: -500, y: 0, w: 2500, h: 842 }], k, 0.1)).toEqual(p1);
   });
 });

@@ -13,7 +13,7 @@
   // zoomed far in, where the rectangle would be a speck, a small box and crosshair lines
   // across the map mark the spot instead.
   import { onMount, untrack } from "svelte";
-  import { MAP_SIZE_MAX, MAP_SIZE_MIN, type Rect, easeOutCubic, lerpRect, mapBox, mapGuardSize, mapLimits, mapShown } from "../view/viewMath";
+  import { MAP_SIZE_MAX, MAP_SIZE_MIN, type Rect, easeOutCubic, lerpRect, mapBox, mapGuardSize, mapLimits, mapScroll, mapShown } from "../view/viewMath";
   import { type Rotation, rotatedDrawTransform } from "../view/rotation";
   import { mapRenderSide, needsSharper } from "../view/mapRender";
   import type { PageMarks } from "../engine/pageMarks";
@@ -54,14 +54,25 @@
   let canvas: HTMLCanvasElement;
   let mapEl: HTMLDivElement;
   let hasPreviews = false;
-  let drag: { dx: number; dy: number } | null = $state(null);
+  /** A drag: where in the view's box it was picked up (world, from the centre) and the pointer (client px). */
+  let drag: { dx: number; dy: number; at: [number, number] } | null = $state(null);
   /**
-   * For the length of a drag, the framing and pages the map had when it started: re-framing
-   * under the pointer made the view jump at page boundaries (0.2.1 scope, M1; viewMath
-   * mapShown). Let go, the map frames what's in view again.
+   * For the length of a drag, the map's scale and framing, which moves only by scrolling under
+   * a box dragged to its edge (viewMath mapScroll), and every page it has shown (0.2.1 scope, M1;
+   * viewMath mapShown). Let go, the map frames what's in view again.
    */
   let held = $state.raw<{ framing: Rect; pages: readonly Props["pages"][number][] } | null>(null);
   const onMap = $derived(mapShown(held, p.pages, p.view));
+  // Keep every page the drag has reached, so one left behind stays on the map (and in the
+  // bounds it may scroll to).
+  $effect(() => {
+    const s = onMap;
+    untrack(() => {
+      if (held && s.pages.length !== held.pages.length) held = { framing: held.framing, pages: s.pages };
+    });
+  });
+  let scrollRaf = 0;
+  let scrollT = 0;
 
   /** The world rect the map shows now (eased towards `target`). */
   let shown: Rect | null = null;
@@ -287,37 +298,78 @@
       clearInterval(t);
       clearTimeout(settle);
       if (raf) cancelAnimationFrame(raf);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       sharpDoc = -2; // renders still on their way are closed when they land
       dropSharp();
     };
   });
 
-  /** Canvas CSS px -> world. */
-  function toWorld(e: PointerEvent): [number, number] {
+  /** Client px -> world, through the framing held by a drag, or the one being shown. */
+  function toWorld(cx: number, cy: number): [number, number] {
     const r = canvas.getBoundingClientRect();
-    const f = (ease ? ease.to : shown)!;
+    const f = held?.framing ?? (ease ? ease.to : shown)!;
     const { k, ox, oy } = geom(f);
-    return [(e.clientX - r.left - ox) / k, (e.clientY - r.top - oy) / k];
+    return [(cx - r.left - ox) / k, (cy - r.top - oy) / k];
+  }
+
+  /** The view's centre where the pointer puts it. */
+  function aimed(): [number, number] {
+    const [X, Y] = toWorld(...drag!.at);
+    return [X + drag!.dx, Y + drag!.dy];
   }
 
   function down(e: PointerEvent) {
     if (e.button !== 0 || !shown) return;
     e.preventDefault();
-    const [X, Y] = toWorld(e);
-    const v = p.view;
-    drag = { dx: 0, dy: 0 };
-    held = { framing: ease ? ease.to : shown, pages: onMap.pages };
-    if (X >= v.x && X <= v.x + v.w && Y >= v.y && Y <= v.y + v.h) {
-      drag = { dx: v.x + v.w / 2 - X, dy: v.y + v.h / 2 - Y };
+    // Settle any easing first: the drag holds the framing the map is drawn at.
+    if (ease) {
+      shown = ease.to;
+      ease = null;
     }
+    held = { framing: shown, pages: onMap.pages };
+    const [X, Y] = toWorld(e.clientX, e.clientY);
+    const v = p.view;
+    // On the view's box, it's picked up where it is; elsewhere, the view jumps there first.
+    const onBox = X >= v.x && X <= v.x + v.w && Y >= v.y && Y <= v.y + v.h;
+    drag = { dx: onBox ? v.x + v.w / 2 - X : 0, dy: onBox ? v.y + v.h / 2 - Y : 0, at: [e.clientX, e.clientY] };
     canvas.setPointerCapture(e.pointerId);
-    p.onCentre(X + drag.dx, Y + drag.dy);
+    p.onCentre(...aimed());
+    scrollT = performance.now();
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(scrollStep);
   }
 
   function move(e: PointerEvent) {
     if (!drag) return;
-    const [X, Y] = toWorld(e);
-    p.onCentre(X + drag.dx, Y + drag.dy);
+    drag = { ...drag, at: [e.clientX, e.clientY] };
+    p.onCentre(...aimed());
+  }
+
+  /**
+   * Each frame of a drag: while the box sticks out past the map's edge, slide the map under it
+   * (viewMath mapScroll) and move the view with it, so the box stays under the pointer. Only
+   * towards the pages seen in the drag: not sideways into nothing, and not past the last page.
+   */
+  function scrollStep(now: number) {
+    scrollRaf = 0;
+    if (!drag || !held) return;
+    const dt = Math.min(0.05, (now - scrollT) / 1000);
+    scrollT = now;
+    const [cx, cy] = aimed();
+    const v = p.view;
+    const box = { x: cx - v.w / 2, y: cy - v.h / 2, w: v.w, h: v.h };
+    const f = mapScroll(held.framing, box, onMap.pages.map((x) => x.rect), geom(held.framing).k, dt);
+    if (f.x !== held.framing.x || f.y !== held.framing.y) {
+      held = { framing: f, pages: held.pages };
+      p.onCentre(...aimed());
+    }
+    scrollRaf = requestAnimationFrame(scrollStep);
+  }
+
+  function endDrag() {
+    drag = null;
+    held = null;
+    if (scrollRaf) cancelAnimationFrame(scrollRaf);
+    scrollRaf = 0;
   }
 
   // Resizing from the top-left corner (the map is anchored bottom-right): dragging up and
@@ -375,13 +427,11 @@
     onpointerdown={down}
     onpointermove={move}
     onpointerup={() => {
-      drag = null;
-      held = null;
+      endDrag();
       if (!mapEl.matches(":hover")) p.onHold(false);
     }}
     onpointercancel={() => {
-      drag = null;
-      held = null;
+      endDrag();
       p.onHold(false);
     }}
   ></canvas>

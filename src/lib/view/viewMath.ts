@@ -366,12 +366,12 @@ export function mapFraming(pages: Rect, view: Rect): Rect {
 }
 
 /**
- * What the mini map frames and draws. While a drag in it is held, the framing it started with
- * and the pages it showed then stay (with any page the view reaches meanwhile drawn too), so the
- * map doesn't re-frame under the pointer: crossing a page boundary changed the set of pages,
- * the map eased to the new framing mid-drag, and the pointer then meant another place, so the
- * view jumped (0.2.1 scope, M1). Without a hold: `mapFraming` of the pages in view, or null with
- * none. Released, the next call frames afresh.
+ * What the mini map frames and draws. While a drag in it is held, the map keeps its scale and
+ * the framing the drag holds (which only mapScroll moves), and the pages it showed stay on it,
+ * with any page the view reaches meanwhile drawn too. Re-framing under the pointer made the view
+ * jump at page boundaries (0.2.1 scope, M1), and widening to take in the next page left the box
+ * a page away from the pointer (Matt, 30 November). Without a hold: `mapFraming` of the pages in
+ * view, or null with none. Released, the next call frames afresh.
  */
 export function mapShown<P extends { page: number; rect: Rect }>(
   held: { framing: Rect; pages: readonly P[] } | null,
@@ -385,6 +385,37 @@ export function mapShown<P extends { page: number; rect: Rect }>(
   }
   const all = unionRect(pages.map((x) => x.rect));
   return { framing: all ? mapFraming(all, view) : null, pages };
+}
+
+/** Mini map edge scroll (mapScroll), in map CSS px per second: as the box reaches the edge... */
+export const MAP_SCROLL_MIN = 60;
+/** ...more for each map px it's past the edge... */
+export const MAP_SCROLL_GAIN = 12;
+/** ...and no faster than this. */
+export const MAP_SCROLL_MAX = 900;
+
+/**
+ * The mini map's framing `f`, scrolled for `dt` seconds of a drag whose view box `v` (where the
+ * pointer puts it) sticks out past one of its edges: the map slides under the box, so the next
+ * page comes in from that edge while the box stays under the pointer, faster the further past
+ * the edge it's pulled (Matt, 30 November). Only towards drawing: never past the `pages` seen in
+ * the drag, so it doesn't go off sideways where there's no page beside (Matt: "pinging off
+ * sideways feels unnecessary"), and stops at the document's end. The next page counts once the
+ * view reaches it, a step past the edge. `k`: map CSS px per world unit. A box out past both
+ * edges of an axis (bigger than the map) doesn't scroll that way.
+ */
+export function mapScroll(f: Rect, v: Rect, pages: readonly Rect[], k: number, dt: number): Rect {
+  const bounds = unionRect([...pages]);
+  if (!bounds) return f;
+  const speed = (over: number) => Math.min(MAP_SCROLL_MAX, MAP_SCROLL_MIN + over * MAP_SCROLL_GAIN);
+  const axis = (f0: number, fw: number, v0: number, vw: number, b0: number, bw: number) => {
+    const before = (f0 - v0) * k;
+    const after = (v0 + vw - (f0 + fw)) * k;
+    if (after > 0 && before <= 0) return Math.min(f0 + (speed(after) * dt) / k, Math.max(f0, b0 + bw - fw));
+    if (before > 0 && after <= 0) return Math.max(f0 - (speed(before) * dt) / k, Math.min(f0, b0));
+    return f0;
+  };
+  return { x: axis(f.x, f.w, v.x, v.w, bounds.x, bounds.w), y: axis(f.y, f.h, v.y, v.h, bounds.y, bounds.h), w: f.w, h: f.h };
 }
 
 /** The mini map's size, as a multiple of its default width (MAP_WIDTH), that the user can set. */
