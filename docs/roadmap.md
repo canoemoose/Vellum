@@ -114,8 +114,9 @@ after it, so its findings are here to be chosen from)
 
 - **Matt's check list** in the backlog ("For Matt to check"): go through it once, so what it
   turns up lands here and not in 0.3.0. **30 November**: mostly dropped as accepted in use
-  (the icon, the markup checks). With it, one print to a real printer: no print from Vellum
-  has ever gone to one, so all of printing is untried on paper.
+  (the icon, the markup checks). No print to a physical printer: there won't be one
+  to try (Matt, 30 November). Every test print goes through Microsoft Print to PDF, a real
+  driver; what only a physical printer shows (its margins, trays, duplex) stays untried.
 
 ## After 0.2.1: a full review of the code
 
