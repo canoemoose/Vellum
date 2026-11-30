@@ -58,7 +58,7 @@
   import { type PrintSettings, PERCENT_PRESETS, SCALE_PRESETS } from "../../print/model/settings";
   import { type Guide, snapMove, snapPoint } from "../../print/model/snap";
   import { SheetPainter, applyColourPreview, drawLines, drawTexts } from "../../print/painter";
-  import { activeDoc, pageRef, stem } from "../../print/sources";
+  import { activeDoc, pageRef, stem, unsavedInJob } from "../../print/sources";
   import { groupPapers } from "../../print/paperOrder";
   import { forgetLayoutFor, loadLayoutFor, storeLayoutFor } from "../../print/layoutMemory";
   import { pathKey } from "../../shell/tabs";
@@ -1059,6 +1059,8 @@
       .filter(Boolean)
       .join(" · "),
   );
+  /** Other tabs with unsaved markups whose pages are placed (sources.ts unsavedInJob): said beside Print, as in the dialog. */
+  const unsavedWarning = $derived(unsavedInJob(layout.sheets.flatMap((s) => s.items.map((it) => it.ref)), allDocs));
 
   function job(): Job {
     return manualToJob(layout, { enabled: settings.stamp, date });
@@ -1313,6 +1315,7 @@
       {#if busy}{busy.label}{busy.label === "Printing" && busy.total ? ` sheet ${Math.min(busy.done + 1, busy.total)} of ${busy.total}…` : ""}
       {:else if error || localError}<span class="err">{error ?? localError}</span>
       {:else if notice || localNotice}{notice ?? localNotice}
+      {:else if unsavedWarning}<span class="unsaved" title={unsavedWarning}>{unsavedWarning}</span>
       {:else}{status}{/if}
     </span>
     <button type="button" class="btn" onclick={onClose}>{busy ? "Stop" : "Cancel"}</button>
@@ -1696,6 +1699,9 @@
   }
   .err {
     color: var(--danger, #e5484d);
+  }
+  .unsaved {
+    color: var(--warn);
   }
   .icon {
     width: 30px;
