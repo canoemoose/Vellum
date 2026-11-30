@@ -6,7 +6,7 @@ already covers an item, the entry here is short and links to it, and the detail 
 [editing-tool-consistency-brief.md](editing-tool-consistency-brief.md), "Later: asked for
 during Matt's review".) When something here is picked up, it moves into that work's brief or
 scope file and comes off this list. Last checked against every doc on 26 November 2026, after
-0.2.0. The order to do things in is a separate file: [roadmap.md](roadmap.md).
+0.2.0, and read through again on 30 November 2026, at the end of 0.2.1. The order to do things in is a separate file: [roadmap.md](roadmap.md).
 
 ## Windows and layout
 
@@ -133,7 +133,8 @@ of its own yet.
   saving"); they don't, because a print job carries no markups and composition reopens the
   file from disk ([review-full.md](review-full.md), 8).
   ~~Say so, and print saved markups on password-protected files.~~ **Done 28 November**, not
-  yet released: Print asks "Save first?" and Export warns. Not yet tried on a printer.
+  yet released: Print asks "Save first?" and Export warns. Tried by Matt in the app; no
+  physical printer (see "Printing on real printers").
 - **Set the author in the app.** Markups carry an author (`markup/prefs.ts`) and nothing in
   the app sets one ([editing-phase2-scope.md](editing-phase2-scope.md), "Known problems and
   gaps"). Belongs with the preferences panel.
@@ -275,8 +276,9 @@ read). Items 131 to 161 are what the review before 0.2.0 left for later, moved t
 this file on 29 November 2026.
 
 - ~~**For a patch (items 1 to 20).**~~ **Built 28 to 29 November, on the `0.2.1`
-  branch**, not yet released. What's left of 1, 4, 8, 13 and 16, and what Matt hasn't tried:
-  [0.2.1-scope.md](0.2.1-scope.md). They were the faults that can lose work, change a file, or give a wrong number or sheet. The worst: opening a file re-values its measurements and a save then
+  branch**, not yet released, and tried by Matt on 28 and 30 November. What was left of 1, 4,
+  8, 13 and 16 was settled in 0.2.1's part 2 (8 and 13 built; 1, 4 and 16 ruled out), and
+  what couldn't be tried is dropped with its reason ([0.2.1-scope.md](0.2.1-scope.md)). They were the faults that can lose work, change a file, or give a wrong number or sheet. The worst: opening a file re-values its measurements and a save then
   rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is
   waiting on the tab in front (2 to 5); an opacity slider dragged back undoing later edits (6);
   unsaved markups never printing (8); "1:1,000" typed as a scale being read as 1:1 (10).
@@ -284,11 +286,18 @@ this file on 29 November 2026.
   (131 to 133, 135 to 143), 19 open. 0.2.2 takes eight of them (134, 147, 148, 153, 155, 157,
   158, 160); 144 wasn't shown by its tests; the other ten aren't placed in a release, and
   were reported by their reviewers and not re-read since.
-- **Small ones (21 to 108)**, by area, for the tweaks patch.
+- **Small ones (21 to 108)**, by area, for the tweaks patch. 27 (gradients taken as the scale)
+  is built on the `0.2.1` branch.
+- **Left over from 0.2.1, for 0.2.2** ([roadmap.md](roadmap.md)): what its closing review listed
+  and didn't fix ([0.2.1-scope.md](0.2.1-scope.md), "What the closing review found (part 2)":
+  141's inline reply, 135's Save offered on close, M2's handler without a test, M1's wheel
+  zoom mid-drag, L3's warning over the sheet count), and trying 12 and 18 by hand on files
+  made for them.
 - **Larger, or needing a decision (69, 109 to 128, 130)**, each with a suggested release. Three
   are decisions for Matt: whether a release build should close on any panic (111), touch
   (112), and where the signing key is exposed during a build (109).
-- **Ten things to try in the app**, a minute each, that settle what reading couldn't.
+- **Ten things to try in the app**, a minute each, that settle what reading couldn't. Six were
+  tried on 28 November with the 0.2.1 fixes; four are left (69, 41, 43 with 119, 130).
 - Also there: pure maths with no test, dead code, and what page operations will meet in the
   thumbnail sidebar (for 0.3.0's brief).
 

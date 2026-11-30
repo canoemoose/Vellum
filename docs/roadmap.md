@@ -4,7 +4,8 @@
 same day and his changes are folded in** (forms stay, document signing to investigate, no menu
 bar and a full-screen view, release candidates for trusted testers, loose ends rounded up into
 a patch of their own, 0.2.2). The contents of each release are still a suggestion until its
-brief is written.
+brief is written. Read through and brought up to date on 30 November 2026, at the end of
+0.2.1.
 
 The [backlog](backlog.md) is everything that isn't built, in no order. This file is the order:
 what goes in which release, and why. It only names items; the detail stays in the backlog and
@@ -46,7 +47,7 @@ reproduced by the bench: no fix. Left: the release itself.
 A finished entry below is struck through, with what happened after it; one that isn't struck
 through isn't done. "Built" is committed, with tests; "Done" is built and tried by Matt in the
 app. [0.2.1-scope.md](0.2.1-scope.md) has the detail in two parts: part 1, items 1 to 20, and
-part 2, the rest, both built as far as they go without Matt.
+part 2, the rest, both built and tried.
 
 **Trust**
 
@@ -54,8 +55,8 @@ part 2, the rest, both built as far as they go without Matt.
   will show as "?" (Δ, Ω, ≥ and anything non-Latin), the style bar now says so, and not only
   at the save as 0.2.0 does. The fix proper is a font question, and fonts have been left alone on purpose (Matt): see
   "Fonts" in 0.4.0.
-- **Try the standard Symbol font for those characters** (Matt). ~~Make the trial file~~
-  **Built 29 November**: `node spikes/symbol-font/make.mjs`. Looking at it is Matt's. It is one of the fonts every
+- ~~**Try the standard Symbol font for those characters** (Matt).~~ **Done 30 November**; the
+  trial file is made by `node spikes/symbol-font/make.mjs`. It is one of the fonts every
   PDF app already has, so using it embeds nothing and doesn't open the font question. A short
   trial first: write Δ, Ω, ≥, ≤, ≠ through it in a text box, a callout and a dimension, then
   look at the file in Acrobat, Edge and Bluebeam, and edit the box in one of them. If it
@@ -66,11 +67,11 @@ part 2, the rest, both built as far as they go without Matt.
   into the writer: **0.2.2** (Matt, 30 November).
 - ~~**Printing with unsaved markups**: check it first.~~ **Done 28 November.** Checked: they
   don't print. Print now asks "Save first?" and Export warns; making them print is 0.3.0
-  (Matt, 28 November 2026). Not yet tried on a real printer.
+  (Matt, 28 November 2026). Tried by Matt in the app on 28 November; no physical printer.
 - Save faults left by the review before 0.2.0 ([review-full.md](review-full.md), 136 to 138):
   - ~~No checks that a markup's numbers are finite (138).~~ **Done 28 November.**
   - ~~Ctrl+S pressed twice isn't guarded (137).~~ **Built 28 November.** Tests only: no file
-    saved slowly enough to press it twice.
+    saves slowly enough to press it twice, so trying it is dropped (Matt, 30 November).
   - ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save (136).~~
     **Built 28 November.** Tests only.
 - ~~The Recovery, Save and Writer faults left by that review ([review-full.md](review-full.md),
@@ -81,7 +82,8 @@ part 2, the rest, both built as far as they go without Matt.
   changed since (131), "Save a copy" doing nothing after a failed reopen (135), a deleted
   annotation leaving its replies behind (141), a dimension changed in another app losing its
   `/Measure` (143), text from other apps decoded in the wrong encoding (139). The other six
-  (132 to 134, 140, 142, 144) are sorted into here or 0.2.2 once read.
+  (132 to 134, 140, 142, 144) were sorted once read, as above. All tried by Matt where they
+  can be (131 and 132, 30 November); the rest are behind failures nobody can make on purpose.
 
 **Reported by Matt**
 
@@ -118,10 +120,10 @@ after it, so its findings are here to be chosen from)
 
 **Before it ships**
 
-- **Matt's check list** in the backlog ("For Matt to check"): go through it once, so what it
-  turns up lands here and not in 0.3.0. **30 November**: mostly dropped as accepted in use
-  (the icon, the markup checks). No print to a physical printer: there won't be one
-  to try (Matt, 30 November). Every test print goes through Microsoft Print to PDF, a real
+- ~~**Matt's check list** in the backlog ("For Matt to check"): go through it once, so what it
+  turns up lands here and not in 0.3.0.~~ **Done 30 November**: the icon and the markup checks
+  dropped as accepted in use, the link picture checked, and 0.2.1's own list tried. No print
+  to a physical printer: there won't be one to try (Matt, 30 November). Every test print goes through Microsoft Print to PDF, a real
   driver; what only a physical printer shows (its margins, trays, duplex) stays untried.
 
 ## After 0.2.1: a full review of the code
@@ -252,8 +254,8 @@ make.
 - **Fonts, as one piece, scoped first.** Vellum has deliberately not touched fonts: markup
   text uses the standard fonts every PDF app has, and nothing is embedded. That is why Δ, Ω
   and ≥ save as "?" for other apps. Decide it whole, not as a patch: which characters matter
-  (engineering symbols first, other scripts after; the Symbol trial in 0.2.1 may already have
-  dealt with the first group), and only then whether to ship and embed a font, with what that costs (a font to
+  (engineering symbols first, other scripts after; the Symbol trial held in 0.2.1, and
+  building it into the save in 0.2.2 deals with the first group), and only then whether to ship and embed a font, with what that costs (a font to
   license, subsetting, bigger files, how other apps treat the box when they edit it). It sits
   here because symbols on dimensions and notes are a drawing matter.
 
@@ -294,7 +296,9 @@ place.
 ## Speed
 
 Not a release of its own. 0.2.0 is fast where it's used, and Matt parked "fastest everywhere"
-on 24 November. Specific complaints go into the next patch (the zoom stutter is in 0.2.1). If
+on 24 November. Specific complaints go into the next patch (the zoom stutter was looked into
+in 0.2.1 and not reproduced by the bench; it waits with the free-spin jerk in the speed scope,
+whose fix (d) is Matt's call to try). If
 the wider work is picked up again the order is already agreed in
 [speed-diagnosis-scope.md](speed-diagnosis-scope.md): the one-session rerun, then band delivery
 to the webview. Do the rerun before the homepage gets a speed comparison section, which waits
