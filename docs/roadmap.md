@@ -113,8 +113,9 @@ after it, so its findings are here to be chosen from)
 **Before it ships**
 
 - **Matt's check list** in the backlog ("For Matt to check"): go through it once, so what it
-  turns up lands here and not in 0.3.0. With it, one print to a real printer (margins, trays,
-  duplex and vector output have never been checked on one).
+  turns up lands here and not in 0.3.0. **30 November**: mostly dropped as accepted in use
+  (the icon, the markup checks). With it, one print to a real printer: no print from Vellum
+  has ever gone to one, so all of printing is untried on paper.
 
 ## After 0.2.1: a full review of the code
 

@@ -187,8 +187,10 @@ of its own yet.
 
 ## Other
 
-- **Printing on real printers**: margins, trays, duplex and vector output on real drivers were
-  never checked, and the manual layout's previews are capped at 4096 px
+- **Printing on real printers**: no print from Vellum has ever gone to a real printer (Matt,
+  30 November 2026), so the whole print module is untried on paper: margins, trays, duplex,
+  vector output, the driver's own scale, and 0.2.1's paper choice. The manual layout's
+  previews are also capped at 4096 px
   ([v0.1-handoff/print.md](v0.1-handoff/print.md)).
 - **How many files to remember**: 200 today; Matt wondered about matching Recent's 10
   ([ui-polish-scope.md](ui-polish-scope.md), "Still open").
@@ -228,24 +230,28 @@ of its own yet.
 Built and released, with no record of anyone having looked. Strike through what's done; three
 weeks of daily use will have covered a lot of it.
 
-- **The document icon in Explorer**: every view size at 100% and 150%; Vellum once, not twice,
+- ~~**The document icon in Explorer**: every view size at 100% and 150%; Vellum once, not twice,
   under Open with after an update; whether an uninstall leaves stale icons
-  ([document-icon-brief.md](document-icon-brief.md), "Checking it").
-- **In Acrobat**: a signature, text markups on real text, a page rotated in the file, a
+  ([document-icon-brief.md](document-icon-brief.md), "Checking it").~~ **Dropped 30 November
+  (Matt)**: accepted in use.
+- ~~**In Acrobat**: a signature, text markups on real text, a page rotated in the file, a
   baked-in stamp ([editing-scope.md](editing-scope.md), "Open on what is built"); and a
   dimension's saved keys and imperial `/Measure`
   ([editing-tool-consistency-brief.md](editing-tool-consistency-brief.md), "For Matt to
-  check", 5).
-- **The two "For Matt to check" lists**, nine groups each: the tool consistency brief's and
-  [edit-lock-brief.md](edit-lock-brief.md)'s. Neither records a result.
-- **`site/img/og.png`** (the picture a shared link shows): that it is the current design.
+  check", 5).~~ **Dropped 30 November (Matt)**: the markup work is accepted in use.
+- ~~**The two "For Matt to check" lists**, nine groups each: the tool consistency brief's and
+  [edit-lock-brief.md](edit-lock-brief.md)'s. Neither records a result.~~ **Dropped 30
+  November (Matt)**: accepted in use.
+- ~~**`site/img/og.png`** (the picture a shared link shows): that it is the current design.~~
+  **Done 30 November**: made with the 0.2.0-rc3 shots, 1200 x 630 PNG, 263 KB, given as a full
+  URL with its size and alt text; Matt agreed it's right.
 - **0.2.1, part 2: built and tested** (29 November 2026; where to click: [0.2.1-scope.md](0.2.1-scope.md),
   part 2, "For Matt to try"). ~~The mini map drag across a page break (M1) and with a drawing
   tool out (M2); the loupe without markups (M3); other tabs' unsaved markups named in Print
   (L3); a crash's markups offered back after the file changed (R1, item 131); each tab's
   recovery record (R9, item 132); and the Symbol font trial file (D).~~ **Done 30 November**
-  (M1, M3 and L3 changed after he tried them, and tried again). Left: a gradient note not
-  taken as the scale (L1), once there's a drawing to try it on.
+  (M1, M3 and L3 changed after he tried them, and tried again), and ~~a gradient note not
+  taken as the scale (L1)~~ **Done 30 November**, on a test drawing made for it.
 
 ## From the code reviews
 
