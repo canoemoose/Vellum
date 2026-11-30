@@ -186,6 +186,9 @@ anything that turns out not to be goes back to the backlog.
     when the dialog closes (158).
   - README: "one check a day" and "sends nothing about you" slightly overstate (157).
   - Whatever else on that list proves small once looked at. What doesn't stays on the backlog.
+- **Say what the next click does, in the status bar, where it isn't obvious** (Matt, 30
+  November): a Length's line after its two ends, an Angle's second arm, a callout's box,
+  Calibrate's second point.
 - **Ctrl held swaps what the wheel does** in either navigation mode.
 - **The vertical toolbar**: a right-click on its drag handle to force stacked mode.
 - **The update file's placeholder notes**: a one-line change to the release workflow.
