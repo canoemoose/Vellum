@@ -9,12 +9,13 @@ Svelte 5 + TypeScript. Released: 0.2.0 (25 November 2026), from `main`.
 - Known faults: [docs/review-full.md](docs/review-full.md), the one list (161 numbered items).
   1 to 130 are the full code review of 26 November 2026; 131 to 161 are what the review before
   0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
-  outstanding in it: cite the numbers, not that file). Items 1 to 20 and 136 to 138 are fixed
-  on the `0.2.1` branch (not merged, not released); the rest are not fixed. Read it before working in an area.
-- 0.2.1 is not finished, and lives on the `0.2.1` branch until it is: `main` stays as released
-  plus small fixes. Its scope is [docs/0.2.1-scope.md](docs/0.2.1-scope.md): part 1
-  (items 1 to 20) is built, part 2 (the rest of the roadmap's 0.2.1 list) is scoped but not
-  started. A scope file is only complete when everything in it is built and tested, built and
+  outstanding in it: cite the numbers, not that file). Items 1 to 20, 136 to 138 and part 2's
+  27, 131 to 133 and 135 to 143 are fixed on the `0.2.1` branch (not merged, not released); the
+  rest are not fixed. Read it before working in an area.
+- 0.2.1 is built and tried (30 November 2026) but not released, and lives on the `0.2.1`
+  branch until it is: `main` stays as released plus small fixes. Its scope is
+  [docs/0.2.1-scope.md](docs/0.2.1-scope.md), parts 1 and 2; what was left over went to
+  0.2.2 ([docs/roadmap.md](docs/roadmap.md)). A scope file is only complete when everything in it is built and tested, built and
   moved to the backlog's "For Matt to check", or ruled out with a reason.
 - The editor's scope, built and unbuilt (page operations and form filling are the unbuilt
   phases): [docs/editing-scope.md](docs/editing-scope.md).

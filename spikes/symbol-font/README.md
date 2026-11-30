@@ -13,6 +13,11 @@ and a dimension as Vellum writes them, whose appearances switch from Helvetica t
 five characters, and the same text box as Vellum writes it today ("?" for them) to compare. The
 page says what each should read.
 
+**Tried 30 November 2026 (Matt): the characters hold** in Acrobat, Foxit, PDF-XChange, Edge
+and Vellum, before and after an edit (no Bluebeam to hand). The file's first version had two
+mistakes of its own, since fixed: a red `/C` on its text boxes (a FreeText's background) and a
+callout `/RD` in the wrong order. Building it into the writer is in 0.2.2 (`docs/roadmap.md`).
+
 ## What to look at (Matt)
 
 1. Open it in Acrobat, Edge and Bluebeam: do the three show Δ, Ω, ≥, ≤ and ≠?

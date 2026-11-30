@@ -31,14 +31,17 @@ The reasoning behind the order:
 
 No new features, and nothing that is only a nicety: those are 0.2.2.
 
-**Where it stands (29 November 2026, end of the part 2 run): not finished, not ready to
-release.** Built, on the `0.2.1` branch (not merged into `main`): the review's items 1 to 20,
-the "?" mark as it's typed, the "Save first?" question, the three Save faults named below,
-and part 2 of the scope: the Recovery, Save and Writer faults sorted into 0.2.1, the two mini
-map bugs, the loupe, the gradient notes and other tabs in Print. The Symbol trial file is made.
-The zoom stutter was looked into and not reproduced by the bench: no fix. Not done: Matt
-trying part 2 in the app, looking at the Symbol file, his check list and a print on a real
-printer.
+**Where it stands (30 November 2026): built and tried; not released.** On the `0.2.1`
+branch (not merged into `main`): the review's items 1 to 20, the "?" mark as it's typed, the
+"Save first?" question, the three Save faults named below, and part 2 of the scope: the
+Recovery, Save and Writer faults sorted into 0.2.1, the two mini map bugs (the map now
+scrolls under a dragged box), the loupe (drawing only, and only while picking points), the
+gradient notes, other tabs in Print, and Calibrate dropped on a tab switch. Matt tried part 2
+on 30 November; the Symbol trial passed. What couldn't be tried is dropped with its reason
+(the slow saves; no physical printer, though every test print goes through a real driver).
+Moved to 0.2.2 (Matt, 30 November): building Symbol into the save, five small points from the
+closing review, and trying items 12 and 18 by hand. The zoom stutter was looked into and not
+reproduced by the bench: no fix. Left: the release itself.
 
 A finished entry below is struck through, with what happened after it; one that isn't struck
 through isn't done. "Built" is committed, with tests; "Done" is built and tried by Matt in the
@@ -60,7 +63,7 @@ part 2, the rest, both built as far as they go without Matt.
   shrinks to the characters Symbol doesn't have. If it doesn't, nothing changes and it stays
   with "Fonts". **Tried 30 November (Matt): the characters hold** in Acrobat, Foxit,
   PDF-XChange, Edge and Vellum, before and after an edit (no Bluebeam to hand). Building it
-  into the writer is next, and his call where.
+  into the writer: **0.2.2** (Matt, 30 November).
 - ~~**Printing with unsaved markups**: check it first.~~ **Done 28 November.** Checked: they
   don't print. Print now asks "Save first?" and Export warns; making them print is 0.3.0
   (Matt, 28 November 2026). Not yet tried on a real printer.
@@ -90,21 +93,24 @@ part 2, the rest, both built as far as they go without Matt.
   cancelled on nearly every notch, but the bench's new alternating spin finds no late frames,
   so that isn't shown to be the cause. Scheduled with the free-spin jerk in
   [speed-diagnosis-scope.md](speed-diagnosis-scope.md); [0.2.1-scope.md](0.2.1-scope.md), M4.
-- ~~**Dragging the green box on the mini map** jumps across page boundaries.~~ **Built
-  29 November.**
+- ~~**Dragging the green box on the mini map** jumps across page boundaries.~~ **Done
+  30 November**: the map keeps its scale and scrolls under the box at its edges.
 - ~~**Moving the view in the mini map with a drawing tool out** places a markup and resizes it.~~
-  **Built 29 November.**
+  **Done 30 November.**
 - ~~**The dimension loupe shows the dimension being placed**, covering what you're aiming at.~~
-  **Built 29 November**: it shows the drawing only.
+  **Done 30 November**: it shows the drawing only, and only while picking points.
 
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
 after it, so its findings are here to be chosen from)
 
 - ~~**Items 1 to 20 of [review-full.md](review-full.md).**~~ **Built 28 to 29 November, on the
   `0.2.1` branch** ([0.2.1-scope.md](0.2.1-scope.md)). Matt tried most on 28 November. Still open:
-  - Not tried by hand: the two printer fixes (14, 15), a tab switch during a slow save (4),
-    manual layout's wait (16), the scale reader's changes (12, 13), the masked image (18), and
-    Calibrate's dialog no longer holding files back once its tab isn't in front.
+  - Not tried by hand: the two printer fixes (14, 15; no physical printer), a tab switch
+    during a slow save (4) and manual layout's wait (16), all dropped 30 November (Matt: too
+    fast, or no printer; left to the tests); the scale reader's thousands (12) and the masked
+    image (18), moved to 0.2.2; the scale reader's other change (13: am/pm, sheet numbers)
+    left to its tests. ~~13's remainder (gradients) and Calibrate's dialog~~ **Done 30
+    November.**
   - Left unfixed, listed in the scope: parts of 1, 4, 8, 13 and 16. ~~8 and 13~~ **built
     29 November** (part 2, L3 and L1); 1, 4 and 16 ruled out by Matt.
 - ~~**"Printing with unsaved markups": fix or warn?**~~ **Answered 28 November (Matt):** ask
@@ -122,7 +128,7 @@ after it, so its findings are here to be chosen from)
 
 **Done early, on 26 November 2026, before 0.2.1 (Matt's choice on the day).** The record is
 [review-full.md](review-full.md) and its brief [review-full-brief.md](review-full-brief.md):
-130 items; 1 to 20 are fixed on the `0.2.1` branch, the rest not yet. (The record now also holds what the
+130 items; 1 to 20 and 27 are fixed on the `0.2.1` branch, the rest not yet. (The record now also holds what the
 review before 0.2.0 left unfixed, as items 131 to 161.) What follows is the section as written
 before it ran, kept for the reasoning.
 
@@ -155,6 +161,20 @@ anything that turns out not to be goes back to the backlog.
 - Text markups: a pasted one lands where it was copied from (leave them out of paste), and
   nudging one records an empty undo step.
 - Selecting text by dragging doesn't scroll the view at the edge.
+- **From 0.2.1** (Matt, 30 November):
+  - **Build the standard Symbol font into the save** for Δ, Ω, ≥, ≤, ≠: the trial held in
+    Acrobat, Foxit, PDF-XChange, Edge and Vellum ([0.2.1-scope.md](0.2.1-scope.md), D). The
+    "?" warning then shrinks to the characters Symbol doesn't have.
+  - The closing review's five ([0.2.1-scope.md](0.2.1-scope.md), "What the closing review
+    found (part 2)"): a reply written inline in `/Annots` isn't deleted with its note (141);
+    closing a tab whose file couldn't be shown again still offers Save (135); the mini map's
+    press handling is tested as a rule, not wired in (M2); a wheel zoom in the middle of a
+    mini map drag (M1, perhaps changed now the map scrolls); the unsaved-markups warning takes
+    the place of the sheet count beside Print (L3).
+  - After a failed commit, some edited annotations are drawn twice until the next save (134,
+    display only).
+  - Try by hand, on files made for it: a title-block scale with a dot or space for thousands
+    (12) and a large masked image (18). Both are shown by tests.
 - Left by the review before 0.2.0 (the numbers are in [review-full.md](review-full.md)):
   - Updater: a failed install says "Nothing has changed" even if the installer had started
     (153); the unsaved-markups question comes after the download, not before (155).

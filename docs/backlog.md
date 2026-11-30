@@ -47,13 +47,13 @@ scope file and comes off this list. Last checked against every doc on 26 Novembe
 - **Right-click menus**: go over them as a set. The Markups panel's has one entry (Delete),
   which reads as thin; decide what belongs on each (jump to, properties, copy) or whether a
   one-entry menu should be something else. Noted by Matt on 25 November 2026.
-- **Dragging the green box on the mini map is glitchy across page boundaries**: the map grows
+- ~~**Dragging the green box on the mini map is glitchy across page boundaries**: the map grows
   and shrinks as the view crosses from one page to the next, so the box jumps under the
-  pointer mid-drag. Reported by Matt on 25 November 2026, not looked into. One idea (untried):
-  hold the map's framing and size still for the length of a drag.
-- **Moving the view in the mini map with a drawing tool out places a markup and resizes it**:
-  the drag that should only move the view also reaches the tool. Reported by Matt on
-  27 November 2026, not looked into.
+  pointer mid-drag.~~ **Done 30 November** ([0.2.1-scope.md](0.2.1-scope.md), M1): the map
+  keeps its scale for a drag and scrolls under the box at its edges. Not released.
+- ~~**Moving the view in the mini map with a drawing tool out places a markup and resizes it**:
+  the drag that should only move the view also reaches the tool.~~ **Done 30 November**
+  ([0.2.1-scope.md](0.2.1-scope.md), M2). Not released.
 
 ## The editor's unbuilt parts
 
@@ -116,7 +116,10 @@ of its own yet.
   such a save. Not a patch fix: fonts have been left alone on purpose (Matt, 26 November
   2026), so embedding a font that has the glyphs is to be decided as one piece ([roadmap.md](roadmap.md),
   "Fonts"). First, a trial of the standard Symbol font for the engineering characters, which
-  embeds nothing: if it works it can go in a patch (Matt, 26 November 2026).
+  embeds nothing: if it works it can go in a patch (Matt, 26 November 2026). ~~The trial~~
+  **Done 30 November**: the characters hold in Acrobat, Foxit, PDF-XChange, Edge and Vellum
+  ([0.2.1-scope.md](0.2.1-scope.md), D). Building it into the save is in 0.2.2
+  ([roadmap.md](roadmap.md)); what Symbol doesn't have stays with "Fonts".
   ~~Marking the text box as it's typed (a "?" on the properties bar).~~ **Done 28 November**
   ([0.2.1-scope.md](0.2.1-scope.md)), not yet released.
 - **Markup on images** (photos, scans), not an image editor: the same markup tools over an
@@ -277,9 +280,10 @@ this file on 29 November 2026.
   rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is
   waiting on the tab in front (2 to 5); an opacity slider dragged back undoing later edits (6);
   unsaved markups never printing (8); "1:1,000" typed as a scale being read as 1:1 (10).
-- **Carried over from the review before 0.2.0 (131 to 161)**: 28 open, 3 built. Reported
-  by its reviewers and not re-read since. The roadmap puts eleven in 0.2.1 and seven in 0.2.2;
-  ten aren't placed in a release.
+- **Carried over from the review before 0.2.0 (131 to 161)**: 12 built on the `0.2.1` branch
+  (131 to 133, 135 to 143), 19 open. 0.2.2 takes eight of them (134, 147, 148, 153, 155, 157,
+  158, 160); 144 wasn't shown by its tests; the other ten aren't placed in a release, and
+  were reported by their reviewers and not re-read since.
 - **Small ones (21 to 108)**, by area, for the tweaks patch.
 - **Larger, or needing a decision (69, 109 to 128, 130)**, each with a suggested release. Three
   are decisions for Matt: whether a release build should close on any panic (111), touch

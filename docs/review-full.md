@@ -2,9 +2,10 @@
 
 Everything the review before 0.2.0 didn't read ([review-0.2.0.md](review-0.2.0.md)), read once
 at `33f46e9` (0.2.0 plus the Ctrl+wheel fix). Scope, areas and what counted as a finding:
-[review-full-brief.md](review-full-brief.md). **Items 1 to 20 are fixed on the `0.2.1` branch (28 to 29
-November 2026; not merged into `main`, not released): see the Patch table's last
-column. Nothing else has been fixed: the rest is the list.**
+[review-full-brief.md](review-full-brief.md). **Fixed on the `0.2.1` branch (28 to 30 November 2026; not
+merged into `main`, not released): items 1 to 20 (the Patch table's last column), 27, and of
+those carried over, 131 to 133 and 135 to 143. Nothing else has been fixed: the rest is the
+list.**
 Comments in the code may point here by item number once fixes go in, so the numbers stay.
 
 **This is the one list of known faults.** What the review before 0.2.0 left unfixed is here
@@ -68,12 +69,14 @@ rest wasn't tried.
 
 Each takes a minute and settles a "plausible" above, or a visible one below.
 
-- **1**: open a PDF with Bluebeam or Acrobat dimensions and close it. Does Vellum ask to save?
-- **17**: export a page of a file with an en dash or an accent in its name.
-- **3**: drop two PDFs at once, the first password-protected, and type the password.
-- **2**: with "Unsaved markups" showing, double-click another PDF in Explorer, then press Save.
-- **6**: drag Line opacity down and back to where it was, move the markup, then click a colour.
-- **7**: click once with the Pen, select the dot, Shift-drag a corner.
+- ~~**1**: open a PDF with Bluebeam or Acrobat dimensions and close it. Does Vellum ask to save?~~
+- ~~**17**: export a page of a file with an en dash or an accent in its name.~~
+- ~~**3**: drop two PDFs at once, the first password-protected, and type the password.~~
+- ~~**2**: with "Unsaved markups" showing, double-click another PDF in Explorer, then press Save.~~
+- ~~**6**: drag Line opacity down and back to where it was, move the markup, then click a colour.~~
+- ~~**7**: click once with the Pen, select the dot, Shift-drag a corner.~~
+  **Done 28 November** (1, 2, 3, 6, 7, 17), on the fixes in the `0.2.1` branch
+  ([0.2.1-scope.md](0.2.1-scope.md), "Tried in the app").
 - **69**: open about 25 files at once: can you reach the last tabs?
 - **41**: at Fit page, switch tabs, maximise, switch back.
 - **43**, **119**: move the window between monitors at different scaling: blurry?
@@ -273,13 +276,13 @@ once read), **0.2.2**, or **not placed**.
 | 132 | ~~Recovery is written for the tab in front only, a second after a change.~~ **Built 29 November**, `3d735e9`: each tab has its own wait and its own record. Confirmed by reading: a change then a tab switch within the second wrote nothing for the changed tab. Sorted into 0.2.1 (a crash then loses those markups). Tests only. | `App.svelte` `scheduleRecovery` | confirmed (reading) | 0.2.1 |
 | 133 | ~~Two recovery offers on one launch may collide in `ask()`.~~ **Built 29 November**, `b6246fe`: a question asked while another is up waits its turn. Read: opening files one at a time (items 2 to 5) already keeps two offers apart, except in the moment after a password is entered; `ask()` replaced the question on screen, whose answer never came, so its record was kept and then written over by the next one for that file. Sorted into 0.2.1. Tests only. | `App.svelte` `ask` | confirmed (reading) | 0.2.1 |
 | 134 | After a failed commit, some edited annotations are drawn twice until the next save. Confirmed by reading (29 November): `hideAfterSave` runs before the commit, so after a failure the original file is reopened and an edited annotation from it is hidden by an `/NM` it doesn't have there. Display only: nothing is written wrongly. | `App.svelte` `writeSave`, `markupDoc.ts` `hideAfterSave` | confirmed (reading) | 0.2.2 (sorted 29 November: can't lose work or change a file) |
-| 135 | ~~**"Save a copy" does nothing** if the reopen after a failed commit also fails.~~ **Built 29 November**, `829cdc1`: the copy is written from the frames the failed save fetched; if one is missing, it says which page and why. Save a copy stays on in the menu and on Ctrl+Shift+S for such a tab (`69cba8c`). Tests only. Left: closing the tab still offers Save, which can't work there. | `App.svelte` `writeSave`, Save a copy | confirmed | 0.2.1 |
+| 135 | ~~**"Save a copy" does nothing** if the reopen after a failed commit also fails.~~ **Built 29 November**, `829cdc1`: the copy is written from the frames the failed save fetched; if one is missing, it says which page and why. Save a copy stays on in the menu and on Ctrl+Shift+S for such a tab (`69cba8c`). Tests only. Left: closing the tab still offers Save, which can't work there (0.2.2). | `App.svelte` `writeSave`, Save a copy | confirmed | 0.2.1 |
 | 136 | ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save.~~ **Built 28 November**, `2459d2d`. Tests only. | `annot/mod.rs` `clear_stale_temps` | reported | 0.2.1 |
 | 137 | ~~Ctrl+S pressed twice isn't guarded.~~ **Built 28 November**, `c67b9cc`. Tests only. | `shell/limiter.ts` `single` | reported | 0.2.1 |
 | 138 | ~~No checks that a markup's numbers are finite (a NaN would block every save with an obscure error).~~ **Done 28 November**, `a88faa7`, with item 7, which was a source of one. | `shell/save.ts` `nonFiniteMarkup` | reported | 0.2.1 |
 | 139 | ~~**Text from other apps is decoded as Latin-1**, not PDFDocEncoding.~~ **Built 29 November**, `5a62e87`; the writer now decodes as the reader does. Shown. | `annot/read.rs` | confirmed | 0.2.1 |
 | 140 | ~~A UTF-8 `/NM` fails the save.~~ **Built 29 November**, `5a62e87` (with 139: the writer's own decoder had no UTF-8 branch), test `63aac57`. Confirmed: an annotation whose `/NM` is its id is found by name, and the save failed with "no annotation". Sorted into 0.2.1. Shown. | `annot/writer.rs` | confirmed | 0.2.1 |
-| 141 | ~~**Deleting an annotation leaves its `/IRT` replies** behind.~~ **Built 29 November**, `6c6b997`: replies, and replies to them, go with it, with their pop-ups. Shown. Left: a reply written inline in `/Annots` (no object number; against the standard) stays. | `annot/writer.rs` | confirmed | 0.2.1 |
+| 141 | ~~**Deleting an annotation leaves its `/IRT` replies** behind.~~ **Built 29 November**, `6c6b997`: replies, and replies to them, go with it, with their pop-ups. Shown. Left: a reply written inline in `/Annots` (no object number; against the standard) stays (0.2.2). | `annot/writer.rs` | confirmed | 0.2.1 |
 | 142 | ~~A second pop-up can be written for an annotation.~~ **Built 29 November**, `b213696`. Not handled already, as the scope thought: a pop-up that names its note as `/Parent` with no `/Popup` back got a second one beside it on a redraw. Sorted into 0.2.1. Shown. | `annot/writer.rs` `write_popup` | confirmed | 0.2.1 |
 | 143 | ~~**A dimension changed in another app loses its own `/Measure`.**~~ **Built 29 November**, `5affe15`: another app's dimension, which has no scale of its own in Vellum (item 1), keeps the file's `/Measure` when redrawn; one given a scale by hand gets Vellum's. Its `/Contents` is still Vellum's value. Shown. | `annot/writer.rs`, `annot/measure.rs` | confirmed | 0.2.1 |
 | 144 | Annotation positions after a rebuilt (repaired) save are assumed to keep their order. **Not shown, 29 November**: tests (`1f57492`) delete by position through a rebuilt save on a broken file, plain and with an appended update that rewrote `/Annots`; lopdf's repair (where positions are read) and PDFium's rewrite (where they are applied) agree, and the order holds after. Left here, not struck: a file the two repair differently could still exist. | `annot/mod.rs` `prepare`, `markupDoc.ts` `reread` | checked (tests) | not placed (nothing to fix) |
