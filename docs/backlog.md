@@ -84,8 +84,16 @@ of its own yet.
 
 ## Markup and measuring
 
-- **The dimension loupe shows the dimension being placed**, which covers the very targets
-  you're trying to click on. The loupe should show the drawing only.
+- ~~**The dimension loupe shows the dimension being placed**, which covers the very targets
+  you're trying to click on. The loupe should show the drawing only.~~ **Done 30 November**
+  ([0.2.1-scope.md](0.2.1-scope.md), M3): the drawing only, and only while picking points.
+- **Say what the next click does, in the status bar, where it isn't obvious** (Matt, 30
+  November 2026). While a tool is part-way through, a short line saying what the next click
+  or drag does and what Shift changes: a Length's line after its two ends ("click to place
+  the dimension line; Shift: straight between the points"), an Angle's second arm, a
+  callout's box after its leader, Calibrate's second point. Today it's only in the tool's
+  tooltip (each kind's `say`, `markup/tools.ts` `toolHowTo`), which is out of sight while
+  drawing. Only where the step is unclear, not a running commentary on every tool.
 - **Object snap for dimensions**: snap to what's in the drawing (line ends, corners,
   intersections) while placing a dimension.
 - **Measuring scales, round two**: the PDF's own scale (viewports), the title block and
