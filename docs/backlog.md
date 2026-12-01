@@ -126,7 +126,7 @@ of its own yet.
   ([0.2.1-scope.md](0.2.1-scope.md), D). Building it into the save is in 0.2.2
   ([roadmap.md](roadmap.md)); what Symbol doesn't have stays with "Fonts".
   ~~Marking the text box as it's typed (a "?" on the properties bar).~~ **Done 28 November**
-  ([0.2.1-scope.md](0.2.1-scope.md)), not yet released.
+  ([0.2.1-scope.md](0.2.1-scope.md)), released in 0.2.1.
 - **Markup on images** (photos, scans), not an image editor: the same markup tools over an
   image file. Today markups can't be saved into an image.
 - **Snapping, alignment and z-order for annotations**: snap and align markups to each other,
@@ -280,8 +280,8 @@ where it is and how sure. It stays there, not copied here; this entry is the poi
 read). Items 131 to 161 are what the review before 0.2.0 left for later, moved there from
 this file on 29 November 2026.
 
-- ~~**For a patch (items 1 to 20).**~~ **Built 28 to 29 November, on the `0.2.1`
-  branch**, not yet released, and tried by Matt on 28 and 30 November. What was left of 1, 4,
+- ~~**For a patch (items 1 to 20).**~~ **Built 28 to 29 November, released in
+  0.2.1**, and tried by Matt on 28 and 30 November. What was left of 1, 4,
   8, 13 and 16 was settled in 0.2.1's part 2 (8 and 13 built; 1, 4 and 16 ruled out), and
   what couldn't be tried is dropped with its reason ([0.2.1-scope.md](0.2.1-scope.md)). They were the faults that can lose work, change a file, or give a wrong number or sheet. The worst: opening a file re-values its measurements and a save then
   rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is

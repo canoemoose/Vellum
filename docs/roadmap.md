@@ -32,8 +32,7 @@ The reasoning behind the order:
 
 No new features, and nothing that is only a nicety: those are 0.2.2.
 
-**Where it stands (1 December 2026): built, tried and merged into `main`; out once its
-GitHub release is published.** In it: the review's items 1 to 20, the "?" mark as it's typed, the
+**Released 1 December 2026.** In it: the review's items 1 to 20, the "?" mark as it's typed, the
 "Save first?" question, the three Save faults named below, and part 2 of the scope: the
 Recovery, Save and Writer faults sorted into 0.2.1, the two mini map bugs (the map now
 scrolls under a dragged box), the loupe (drawing only, and only while picking points), the
