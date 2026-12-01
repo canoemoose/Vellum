@@ -287,12 +287,12 @@ this file on 29 November 2026.
   rewrites them (1); a file arriving, or a tab switch, while a question, a dialog or a save is
   waiting on the tab in front (2 to 5); an opacity slider dragged back undoing later edits (6);
   unsaved markups never printing (8); "1:1,000" typed as a scale being read as 1:1 (10).
-- **Carried over from the review before 0.2.0 (131 to 161)**: 12 built on the `0.2.1` branch
+- **Carried over from the review before 0.2.0 (131 to 161)**: 12 built in 0.2.1
   (131 to 133, 135 to 143), 19 open. 0.2.2 takes eight of them (134, 147, 148, 153, 155, 157,
   158, 160); 144 wasn't shown by its tests; the other ten aren't placed in a release, and
   were reported by their reviewers and not re-read since.
 - **Small ones (21 to 108)**, by area, for the tweaks patch. 27 (gradients taken as the scale)
-  is built on the `0.2.1` branch.
+  is built in 0.2.1.
 - **Left over from 0.2.1, for 0.2.2** ([roadmap.md](roadmap.md)): what its closing review listed
   and didn't fix ([0.2.1-scope.md](0.2.1-scope.md), "What the closing review found (part 2)":
   141's inline reply, 135's Save offered on close, M2's handler without a test, M1's wheel

@@ -32,8 +32,8 @@ The reasoning behind the order:
 
 No new features, and nothing that is only a nicety: those are 0.2.2.
 
-**Where it stands (30 November 2026): built and tried; not released.** On the `0.2.1`
-branch (not merged into `main`): the review's items 1 to 20, the "?" mark as it's typed, the
+**Where it stands (1 December 2026): built, tried and merged into `main`; out once its
+GitHub release is published.** In it: the review's items 1 to 20, the "?" mark as it's typed, the
 "Save first?" question, the three Save faults named below, and part 2 of the scope: the
 Recovery, Save and Writer faults sorted into 0.2.1, the two mini map bugs (the map now
 scrolls under a dragged box), the loupe (drawing only, and only while picking points), the
@@ -105,8 +105,8 @@ part 2, the rest, both built and tried.
 **From the full review** (a suggestion: run on 26 November 2026, before this patch and not
 after it, so its findings are here to be chosen from)
 
-- ~~**Items 1 to 20 of [review-full.md](review-full.md).**~~ **Built 28 to 29 November, on the
-  `0.2.1` branch** ([0.2.1-scope.md](0.2.1-scope.md)). Matt tried most on 28 November. Still open:
+- ~~**Items 1 to 20 of [review-full.md](review-full.md).**~~ **Built 28 to 29 November**
+  ([0.2.1-scope.md](0.2.1-scope.md)). Matt tried most on 28 November. Still open:
   - Not tried by hand: the two printer fixes (14, 15; no physical printer), a tab switch
     during a slow save (4) and manual layout's wait (16), all dropped 30 November (Matt: too
     fast, or no printer; left to the tests); the scale reader's thousands (12) and the masked
@@ -130,7 +130,7 @@ after it, so its findings are here to be chosen from)
 
 **Done early, on 26 November 2026, before 0.2.1 (Matt's choice on the day).** The record is
 [review-full.md](review-full.md) and its brief [review-full-brief.md](review-full-brief.md):
-130 items; 1 to 20 and 27 are fixed on the `0.2.1` branch, the rest not yet. (The record now also holds what the
+130 items; 1 to 20 and 27 are fixed in 0.2.1, the rest not yet. (The record now also holds what the
 review before 0.2.0 left unfixed, as items 131 to 161.) What follows is the section as written
 before it ran, kept for the reasoning.
 

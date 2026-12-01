@@ -10,10 +10,11 @@ Svelte 5 + TypeScript. Released: 0.2.0 (25 November 2026), from `main`.
   1 to 130 are the full code review of 26 November 2026; 131 to 161 are what the review before
   0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
   outstanding in it: cite the numbers, not that file). Items 1 to 20, 136 to 138 and part 2's
-  27, 131 to 133 and 135 to 143 are fixed on the `0.2.1` branch (not merged, not released); the
+  27, 131 to 133 and 135 to 143 are fixed in 0.2.1; the
   rest are not fixed. Read it before working in an area.
-- 0.2.1 is built and tried (30 November 2026) but not released, and lives on the `0.2.1`
-  branch until it is: `main` stays as released plus small fixes. Its scope is
+- 0.2.1 is built and tried (30 November 2026) and was merged into `main` on 1 December 2026,
+  after the checks passed on GitHub. It counts as released only once its GitHub release is
+  published (the "Released" line above says which version is out). Its scope is
   [docs/0.2.1-scope.md](docs/0.2.1-scope.md), parts 1 and 2; what was left over went to
   0.2.2 ([docs/roadmap.md](docs/roadmap.md)). A scope file is only complete when everything in it is built and tested, built and
   moved to the backlog's "For Matt to check", or ruled out with a reason.

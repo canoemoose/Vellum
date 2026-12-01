@@ -2,8 +2,8 @@
 
 Everything the review before 0.2.0 didn't read ([review-0.2.0.md](review-0.2.0.md)), read once
 at `33f46e9` (0.2.0 plus the Ctrl+wheel fix). Scope, areas and what counted as a finding:
-[review-full-brief.md](review-full-brief.md). **Fixed on the `0.2.1` branch (28 to 30 November 2026; not
-merged into `main`, not released): items 1 to 20 (the Patch table's last column), 27, and of
+[review-full-brief.md](review-full-brief.md). **Fixed in 0.2.1 (28 to 30 November 2026; merged into
+`main` on 1 December): items 1 to 20 (the Patch table's last column), 27, and of
 those carried over, 131 to 133 and 135 to 143. Nothing else has been fixed: the rest is the
 list.**
 Comments in the code may point here by item number once fixes go in, so the numbers stay.
@@ -32,7 +32,7 @@ Counts: 130 items. 20 for a patch, 87 small ones for the tweaks patch, 22 for th
 Sorted by how bad and how likely. Items 2 to 5 are one fault seen four ways: the shell lets a
 file arrive, or a tab change, while something is waiting on the tab that was in front.
 
-The last column is the fix, on the `0.2.1` branch
+The last column is the fix, in 0.2.1
 ([0.2.1-scope.md](0.2.1-scope.md)). Three of the fixes (2 to 5, 8 and 13) were themselves
 corrected in `e942f75` after a second read: that file's "What the review after the run found".
 A row whose title is struck through is fixed; every row from 21 on is not. Each row gives its
