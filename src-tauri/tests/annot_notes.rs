@@ -256,3 +256,25 @@ fn redrawing_a_note_reuses_a_popup_that_names_it_as_parent_without_a_link_back()
     assert_eq!(p, popid, "the pop-up it had, now linked both ways");
     assert_eq!(pd.get(b"Open").unwrap().as_bool().unwrap(), true);
 }
+
+#[test]
+fn deleting_a_note_deletes_a_reply_written_inline_in_annots() {
+    // docs/review-full.md, 141 (the rest). Against the standard, but met: a reply written
+    // straight into /Annots as a dictionary, with no object number, and a pop-up of its own.
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let rect = || Object::Array(vec![10.into(), 180.into(), 30.into(), 200.into()]);
+    let nid = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("n1"), "Rect" => rect() });
+    let rpop = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Popup", "Rect" => rect() });
+    let reply = dictionary! { "Type" => "Annot", "Subtype" => "Text", "IRT" => Object::Reference(nid), "Popup" => Object::Reference(rpop), "Rect" => rect() };
+    let other = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Text", "NM" => Object::string_literal("n2"), "Rect" => rect() });
+    let list = vec![Object::Reference(nid), Object::Dictionary(reply), Object::Reference(other), Object::Reference(rpop)];
+    doc.get_dictionary_mut(pid).unwrap().set("Annots", list);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let out = annot::apply(bytes, "", &[Change::Delete { page: 0, nm: "n1".into(), at: None }]).unwrap();
+    let doc = Document::load_mem(&out).unwrap();
+    let pid = *doc.get_pages().values().next().unwrap();
+    let left = doc.get_dictionary(pid).unwrap().get(b"Annots").unwrap().as_array().unwrap().clone();
+    assert_eq!(left, vec![Object::Reference(other)], "the note, its inline reply and the reply's pop-up go");
+}

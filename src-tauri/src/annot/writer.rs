@@ -565,9 +565,17 @@ impl Writer {
     pub fn delete(&mut self, page: usize, nm: &str, at: Option<usize>) -> Result<(), String> {
         let index = self.find(page, nm, at)?;
         let entries = self.annots(page)?;
-        let dict = |id: Option<ObjectId>| id.and_then(|id| self.get(id)).and_then(|o| o.as_dict().ok());
-        let link = |id: Option<ObjectId>, k: &[u8]| dict(id).and_then(|d| d.get(k).ok()).and_then(|o| o.as_reference().ok());
-        // The annotation, then its replies, and theirs, on this page (a direct entry has no
+        // Each /Annots entry's own dictionary, referenced or written inline: a reply written
+        // straight into /Annots (no object number, against the standard) still names what it
+        // replies to (docs/review-full.md, 141).
+        let pid = self.page_id(page)?;
+        let raw: Vec<Object> = match self.get(pid).and_then(|o| o.as_dict().ok()).and_then(|d| d.get(b"Annots").ok()).map(|o| self.resolve(o)) {
+            Some(Object::Array(a)) => a.clone(),
+            _ => vec![],
+        };
+        let entry = |i: usize| raw.get(i).and_then(|o| self.resolve(o).as_dict().ok());
+        let entry_link = |i: usize, k: &[u8]| entry(i).and_then(|d| d.get(k).ok()).and_then(|o| o.as_reference().ok());
+        // The annotation, then its replies, and theirs, on this page (an inline entry has no
         // object number, so nothing can reply to it).
         let mut doomed: Vec<usize> = vec![index];
         let mut ids: Vec<ObjectId> = entries[index].id.into_iter().collect();
@@ -575,7 +583,7 @@ impl Writer {
         while i < ids.len() {
             let to = ids[i];
             for e in &entries {
-                if !doomed.contains(&e.index) && link(e.id, b"IRT") == Some(to) {
+                if !doomed.contains(&e.index) && entry_link(e.index, b"IRT") == Some(to) {
                     doomed.push(e.index);
                     ids.extend(e.id);
                 }
@@ -583,10 +591,12 @@ impl Writer {
             i += 1;
         }
         // Notes (stage 7): each one's /Popup, and any Popup whose /Parent is one of them, so
-        // none is left orphaned.
-        for id in &ids {
-            let popup = link(Some(*id), b"Popup");
+        // none is left orphaned. An inline reply's own /Popup goes with it too.
+        for &d in doomed.clone().iter() {
+            let popup = entry_link(d, b"Popup");
             doomed.extend(entries.iter().filter(|e| popup.is_some() && e.id == popup).map(|e| e.index));
+        }
+        for id in &ids {
             doomed.extend(self.popups_of(&entries, *id));
         }
         // From the end, so the positions stay right as they go.
