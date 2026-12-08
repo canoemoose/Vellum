@@ -6,7 +6,7 @@
 // deleted but not restyled. Pure.
 
 import { type LineEnd, type Markup, type MarkupKind, type Pt, type Rect, type Rgb, type Style, type TextStyle, DEFAULT_TEXT, LINE_STYLE, normRect } from "./base";
-import type { Family } from "./fonts";
+import { type Face, type Family, fontResource } from "./fonts";
 import { type Frame, toPage } from "./pdf";
 import { LE } from "./annotation";
 import { readReedit } from "./reedit";
@@ -161,6 +161,15 @@ function styleOf(a: FileAnnot, base: Style = LINE_STYLE): Style {
   };
 }
 
+// Vellum's own resource names (/HeBO, /TiBI, /CoOb...), matched exactly before the general
+// rules: lower-cased, the general rules read /HeBO as bold only and /TiBI, /HeOb and /CoOb as
+// plain. docs/review-full.md, 22.
+const OWN_FACES = new Map<string, Face>(
+  (["helvetica", "times", "courier"] as const).flatMap((family) =>
+    [false, true].flatMap((bold) => [false, true].map((italic): [string, Face] => [fontResource({ family, bold, italic }), { family, bold, italic }])),
+  ),
+);
+
 /** The text style from a FreeText's /DA ("0 0 1 rg /Helv 12 Tf") and /Q. */
 export function textStyleOf(da: string | null | undefined, q: number | null | undefined): TextStyle {
   const t: TextStyle = { ...DEFAULT_TEXT };
@@ -170,12 +179,16 @@ export function textStyleOf(da: string | null | undefined, q: number | null | un
       const name = tf[1].toLowerCase();
       const size = Number(tf[2]);
       if (size > 0) t.size = size;
-      let family: Family = "helvetica";
-      if (/^(ti|times)/.test(name)) family = "times";
-      else if (/^(co|cour)/.test(name)) family = "courier";
-      t.family = family;
-      t.bold = /bo|bold|black|heavy/.test(name.replace(/^(cour|co)/, ""));
-      t.italic = /it|obl|italic|oblique/.test(name.replace(/^(ti|times)/, ""));
+      const own = OWN_FACES.get(tf[1]);
+      if (own) Object.assign(t, own);
+      else {
+        let family: Family = "helvetica";
+        if (/^(ti|times)/.test(name)) family = "times";
+        else if (/^(co|cour)/.test(name)) family = "courier";
+        t.family = family;
+        t.bold = /bo|bold|black|heavy/.test(name.replace(/^(cour|co)/, ""));
+        t.italic = /it|obl|italic|oblique/.test(name.replace(/^(ti|times)/, ""));
+      }
     }
     const rg = /([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+rg/.exec(da);
     const g = /(?:^|\s)([\d.]+)\s+g(?:\s|$)/.exec(da);

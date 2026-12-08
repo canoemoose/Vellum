@@ -233,6 +233,21 @@ describe("conversions", () => {
     expect(textStyleOf("/Helvetica-BoldOblique 10 Tf", null)).toMatchObject({ bold: true, italic: true });
     expect(textStyleOf(null, null)).toMatchObject({ size: 10, family: "helvetica" });
   });
+
+  it("read back every face Vellum writes in /DA (docs/review-full.md, 22)", () => {
+    for (const family of ["helvetica", "times", "courier"] as const) {
+      for (const bold of [false, true]) {
+        for (const italic of [false, true]) {
+          const m = mk("text", { rect: [100, 100, 260, 130], text: "Hi", textStyle: { size: 12, colour: [0, 0, 1], family, bold, italic } });
+          const spec = toSpec(m, A4);
+          expect(textStyleOf(spec.defaultAppearance, spec.quadding), `${family} ${spec.defaultAppearance}`).toMatchObject({ family, bold, italic });
+        }
+      }
+    }
+    // Other apps' names still go by the general rules.
+    expect(textStyleOf("/Times-BoldItalic 10 Tf", null)).toMatchObject({ family: "times", bold: true, italic: true });
+    expect(textStyleOf("/Courier-Oblique 10 Tf", null)).toMatchObject({ family: "courier", bold: false, italic: true });
+  });
 });
 
 describe("ids across pages", () => {
