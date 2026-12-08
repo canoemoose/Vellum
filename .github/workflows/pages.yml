@@ -19,23 +19,26 @@ on:
     types: [published]
   workflow_dispatch:
 
+# Each job is given only what it needs, below.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # One deploy at a time; a newer one waits rather than cancelling one half-deployed.
 concurrency:
   group: pages
   cancel-in-progress: false
 
+# Two jobs, not one: in a single job, deploy-pages asks for the run's artifacts a fraction of a
+# second after the upload, and GitHub's list sometimes hasn't caught up yet ("Found 0
+# artifact(s)"; two pushes to main failed that way, 25 November and 8 December 2026). By the
+# time a second job has started, the artifact is listed.
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: read
+      pages: read # configure-pages reads the site's address
     steps:
       # Always the default branch's page. A release runs this workflow at the release's tag,
       # which would otherwise publish the page as it was when the tag was cut.
@@ -60,5 +63,16 @@ jobs:
         with:
           path: site-dist
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
