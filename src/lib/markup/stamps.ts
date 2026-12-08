@@ -468,6 +468,34 @@ export function sanitiseOwnTexts(raw: unknown, custom?: unknown): OwnText[] {
   return out;
 }
 
+/**
+ * What's wrong with giving one of your own text stamps this (tidied) wording, or null if
+ * nothing: a built-in stamp's wording, or one you already have (`except` is the stamp being
+ * renamed). Kept wordings are never twice, so without this a clash would silently drop a stamp
+ * with its colour and second line (docs/review-full.md, 81).
+ */
+function clash(texts: OwnText[], label: string, except = -1): string | null {
+  if (BUILT_IN.some((b) => b.label === label)) return `"${label}" is a built-in stamp.`;
+  if (texts.some((t, k) => k !== except && t.label === label)) return `You already have a stamp that says "${label}".`;
+  return null;
+}
+
+/** Your own text stamps with one renamed; null where nothing changes, or why it can't be. */
+export function renameOwnText(texts: OwnText[], i: number, value: string): { texts: OwnText[] } | { refused: string } | null {
+  const label = cleanLabel(value);
+  if (!label || !texts[i] || label === texts[i].label) return null;
+  const refused = clash(texts, label, i);
+  return refused ? { refused } : { texts: texts.map((t, k) => (k === i ? { ...t, label } : t)) };
+}
+
+/** Your own text stamps with one added at the end, or why it can't be. */
+export function addOwnText(texts: OwnText[], value: string, colour: Rgb): { texts: OwnText[] } | { refused: string } | null {
+  const label = cleanLabel(value);
+  if (!label) return null;
+  const refused = clash(texts, label);
+  return refused ? { refused } : { texts: [...texts, { label, colour }] };
+}
+
 /** A stamp by reference (stage 8): what to arm again, never the picture itself. */
 export type StampRef = { type: "text"; label: string; colour: Rgb } | { type: "image"; id: string };
 

@@ -12,7 +12,8 @@
   import RowIcon from "./RowIcons.svelte";
 
   interface Props {
-    onAdd: (label: string, colour: Rgb) => void;
+    /** False if refused (a wording that's taken): what's typed stays, to be changed. */
+    onAdd: (label: string, colour: Rgb) => boolean | void;
     /** What a field would say now (a chip's tooltip). */
     fieldValue?: (field: string) => string;
     /** Esc with nothing typed (the grid closes it). */
@@ -31,10 +32,9 @@
 
   function add() {
     const label = cleanLabel(wording);
-    if (!label) return;
+    if (!label || p.onAdd(label, colour) === false) return;
     wording = "";
     round++;
-    p.onAdd(label, colour);
   }
 </script>
 

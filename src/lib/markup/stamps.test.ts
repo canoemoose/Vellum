@@ -11,7 +11,7 @@ import { reeditEntry } from "./reedit";
 import { dragHandle, handles, hits, moveBy } from "./geometry";
 import {
   type ImageContent, type StrokesContent, type TextContent, BUILT_IN, aspectOf, cleanLabel, contentOps, defaultSub, fromBase64,
-  imageContent, imageResName, naturalSize, pngSize, sha256, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
+  addOwnText, imageContent, imageResName, naturalSize, pngSize, renameOwnText, sha256, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
 } from "./stamps";
 import { SIGNATURE_WIDTH, STAMP_WIDTH, armStamp, boxAt, dragCorner, fitBox, stamp as stampKind } from "./kinds/stamp";
 import { textWidth } from "./fonts";
@@ -218,5 +218,39 @@ describe("the stamp kind", () => {
     expect(entry).not.toContain(c.png);
     expect(JSON.parse(entry).markup.content).toEqual({ type: "image", hash: c.hash, w: 2, h: 1 });
     expect(spec.vellum).toBe(entry);
+  });
+});
+
+// docs/review-full.md, 81
+describe("your own text stamps, renamed or added", () => {
+  const red: [number, number, number] = [0.85, 0.1, 0.1];
+  const blue: [number, number, number] = [0.05, 0.35, 0.8];
+  const mine = [
+    { label: "CHECKED", colour: red, line: "{file}" },
+    { label: "ISSUED", colour: blue, sub: false },
+  ];
+
+  it("refuses a rename to a wording you already have, and keeps both stamps", () => {
+    const r = renameOwnText(mine, 1, "checked");
+    expect(r).toEqual({ refused: 'You already have a stamp that says "CHECKED".' });
+  });
+
+  it("refuses a rename to a built-in stamp's wording", () => {
+    expect(renameOwnText(mine, 0, "Approved")).toEqual({ refused: '"APPROVED" is a built-in stamp.' });
+  });
+
+  it("renames to a new wording, keeping its colour and second line", () => {
+    expect(renameOwnText(mine, 0, "  checked  again ")).toEqual({ texts: [{ label: "CHECKED AGAIN", colour: red, line: "{file}" }, mine[1]] });
+  });
+
+  it("does nothing for an empty or unchanged wording", () => {
+    expect(renameOwnText(mine, 0, "  ")).toBeNull();
+    expect(renameOwnText(mine, 0, "checked")).toBeNull();
+  });
+
+  it("refuses to add a duplicate or a built-in one, and adds a new one", () => {
+    expect(addOwnText(mine, "issued", red)).toEqual({ refused: 'You already have a stamp that says "ISSUED".' });
+    expect(addOwnText(mine, "superseded", red)).toEqual({ refused: '"SUPERSEDED" is a built-in stamp.' });
+    expect(addOwnText(mine, "draft", red)).toEqual({ texts: [...mine, { label: "DRAFT", colour: red }] });
   });
 });

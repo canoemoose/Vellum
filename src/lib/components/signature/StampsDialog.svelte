@@ -13,7 +13,7 @@
   import RowIcon from "./RowIcons.svelte";
   import FieldInput from "./FieldInput.svelte";
   import StampEditor from "./StampEditor.svelte";
-  import { type OwnText, type StampLine, type StampPrefs, BUILT_IN, DEFAULT_LINE, cleanLabel, cleanLine, lineOf, sanitiseOwnTexts, withLine } from "../../markup/stamps";
+  import { type OwnText, type StampLine, type StampPrefs, BUILT_IN, DEFAULT_LINE, addOwnText, cleanLine, lineOf, renameOwnText, sanitiseOwnTexts, withLine } from "../../markup/stamps";
   import { type StampItem, STAMP_EXTENSIONS, deleteStamp, listStamps, renameStamp } from "../../stamps/api";
   import { pngUrl } from "../../signature/api";
   import { userMessage } from "../../shell/messages";
@@ -66,13 +66,30 @@
   const setTexts = (next: OwnText[]) => p.onPrefs({ ...p.prefs, texts: sanitiseOwnTexts(next) });
   const setLine = (label: string, patch: StampLine) => p.onPrefs(withLine(p.prefs, label, patch));
 
+  // A wording that's built in or already yours is refused, with a message, not kept by dropping
+  // a stamp (docs/review-full.md, 81).
   function rename(i: number, value: string) {
-    const label = cleanLabel(value);
-    if (!label || label === texts[i].label) return;
-    setTexts(texts.map((t, k) => (k === i ? { ...t, label } : t)));
+    const r = renameOwnText(texts, i, value);
+    if (!r) return;
+    if ("refused" in r) error = r.refused;
+    else {
+      error = "";
+      setTexts(r.texts);
+    }
   }
 
-  const addText = (label: string, colour: OwnText["colour"]) => setTexts([...texts, { label, colour }]);
+  /** False when refused, so the wording stays in the field to be changed. */
+  function addText(label: string, colour: OwnText["colour"]): boolean {
+    const r = addOwnText(texts, label, colour);
+    if (!r) return false;
+    if ("refused" in r) {
+      error = r.refused;
+      return false;
+    }
+    error = "";
+    setTexts(r.texts);
+    return true;
+  }
 
   async function renameImage(i: StampItem, value: string) {
     const name = value.replace(/\s+/g, " ").trim();
