@@ -923,6 +923,9 @@ export class MarkupTool {
     const d = this.doc;
     const sel = this.selected();
     if (!d || !sel.length) return false;
+    // It waits for a drag to end, as undo and nudge do; still the markups', so the view doesn't
+    // turn instead (docs/review-full.md, 31).
+    if (this.dragging) return true;
     if (sel.some((m) => !defOf(m).turnBy || !d.editable(m))) return true;
     this.opts.onLift?.(sel.map((m) => m.id));
     this.commit(this.markups.map((m) => (d.selection.has(m.id) ? touch(defOf(m).turnBy!(m, deg)) : m)));

@@ -74,6 +74,26 @@ describe("keys during a drag (docs/review-full.md, 31)", () => {
     expect(doc.markups).toEqual([]);
   });
 
+  it("[ and ] wait too: the selection isn't turned mid-drag, nor the view", async () => {
+    const { v } = await openViewer([{ w: 600, h: 400 }]);
+    v.setZoom(1);
+    v.centreOn(0, 300, 200);
+    const doc = new MarkupDoc();
+    const t = new MarkupTool(v, { styleFor: (k) => defaultStyle(k), textStyle: () => DEFAULT_TEXT, author: () => "Tester", onChange: () => {} });
+    t.attach(doc);
+    const square = [[100, 100], [200, 100], [200, 160], [100, 160]] as [number, number][];
+    t.addMarkups([{ id: "a", page: 0, kind: "polygon", vertices: square, style: defaultStyle("polygon"), meta } as Markup]);
+    t.select(["a"]);
+    const end = startDrag(t, v);
+    expect(t.turnBy(90)).toBe(true); // handled: the view doesn't turn instead
+    end();
+    const moved = (doc.byId("a") as MarkupOf<"polygon">).vertices;
+    // The drag took the left edge 40 pt right, and nothing turned it.
+    expect(moved.map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([[140, 100], [200, 100], [200, 160], [140, 160]]);
+    t.undo(); // one step: the drag
+    expect((doc.byId("a") as MarkupOf<"polygon">).vertices).toEqual(square);
+  });
+
   it("a tab switch mid-drag finishes the drag in its own tab, as one undo step", async () => {
     const { v, doc, t } = await setup();
     startDrag(t, v);
