@@ -96,10 +96,13 @@
     };
     const outside = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (open && !box.contains(t) && !pop?.contains(t)) {
-        typedDone();
-        close();
-      }
+      if (box.contains(t) || pop?.contains(t)) return;
+      // A weight typed is set now, before the press goes on to the canvas and picks out another
+      // markup: the field's blur comes after that, and would set it on the new one. After Enter
+      // the slider is closed but the field keeps the focus, so this is whether or not it's open
+      // (docs/review-full.md, 66).
+      typedDone();
+      if (open) close();
     };
     const up = () => {
       // Let the slider's own change event go first; then whatever is left is set.
