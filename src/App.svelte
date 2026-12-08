@@ -60,7 +60,7 @@
   // Stamps
   import SignaturesDialog, { type SignaturesView } from "./lib/components/signature/SignaturesDialog.svelte";
   import { armStamp, fieldValues, placeAt, setStampFields, stampVariant, withContent } from "./lib/markup/kinds/stamp";
-  import { type StampContent, BUILT_IN, blankStampReason, cleanLine, fillFields, filledStamp, lineOf, sanitiseOwnTexts, subFor, withLine, withSecondLine, refOf, textFromRef } from "./lib/markup/stamps";
+  import { type StampContent, BUILT_IN, blankStampReason, cleanLine, fillFields, filledStamp, lineOf, subFor, withLine, withOwnText, withSecondLine, refOf, textFromRef } from "./lib/markup/stamps";
   import { setImageReady, preloadImage } from "./lib/engine/stampImages";
   import { type Picture, PICTURE_EXTENSIONS, getStamp, openPicture, pictureContent, signatureContent } from "./lib/stamps/api";
   import { type SignatureItem, listSignatures, signatureMessage } from "./lib/signature/api";
@@ -1081,11 +1081,19 @@
   /** What a stamp field would say placed on the page in view now (a chip's tooltip). */
   const fieldValue = (f: string) => fillFields(`{${f}}`, fieldValues(viewer?.currentPageIndex ?? null));
 
-  /** One of your own text stamps added from the grid's "+ Your wording" (kept, a tile of its own). */
-  function addOwnText(label: string, colour: Style["stroke"]) {
-    const texts = sanitiseOwnTexts([...settings.stamps.texts, { label, colour }]);
-    settings.stamps = { ...settings.stamps, texts };
-    save();
+  /**
+   * One of your own text stamps added from the grid's "+ Your wording" (kept, a tile of its own).
+   * Why not, if it can't be: a duplicate or a built-in wording, as Manage stamps says
+   * (docs/review-full.md, 81).
+   */
+  function addOwnText(label: string, colour: Style["stroke"]): string | null {
+    const r = withOwnText(settings.stamps, label, colour);
+    if (r && "refused" in r) return r.refused;
+    if (r) {
+      settings.stamps = r.prefs;
+      save();
+    }
+    return null;
   }
 
   /** The text stamp a grid's second-line section is for: the armed (or replaced) one's wording as kept. */

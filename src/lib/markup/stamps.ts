@@ -525,6 +525,17 @@ export function addOwnText(texts: OwnText[], value: string, colour: Rgb): { text
   return refused ? { refused } : { texts: [...texts, { label, colour }] };
 }
 
+/**
+ * Stamp settings with your own wording added from the stamp grid's "+ Your wording": the same
+ * rule as Manage stamps (addOwnText), so a duplicate is refused with why rather than dropped.
+ * docs/review-full.md, 81.
+ */
+export function withOwnText(prefs: StampPrefs, value: string, colour: Rgb): { prefs: StampPrefs } | { refused: string } | null {
+  const r = addOwnText(prefs.texts, value, colour);
+  if (!r || "refused" in r) return r;
+  return { prefs: { ...prefs, texts: sanitiseOwnTexts(r.texts) } };
+}
+
 /** A stamp by reference (stage 8): what to arm again, never the picture itself. */
 export type StampRef = { type: "text"; label: string; colour: Rgb } | { type: "image"; id: string };
 

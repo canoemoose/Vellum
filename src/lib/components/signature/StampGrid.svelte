@@ -61,8 +61,8 @@
     onPick: (c: StampContent, id?: string) => void;
     /** A signature picked from the list (its content is read from the library then). */
     onPickSignature: (item: SignatureItem) => void;
-    /** Your own wording was added: keep it with your own text stamps. */
-    onAddText: (label: string, colour: OwnText["colour"]) => void;
+    /** Your own wording was added: keep it with your own text stamps. Returns why not, if it can't be. */
+    onAddText: (label: string, colour: OwnText["colour"]) => string | null;
     onNewSignature: () => void;
     /** The full library (rename, delete, add a picture). */
     onManage: () => void;
@@ -171,11 +171,21 @@
     typing = true;
   }
 
-  /** One of your own added (OwnTextAdder, as in Manage stamps): kept, and armed to place. */
-  function added(label: string, colour: OwnText["colour"]) {
+  /**
+   * One of your own added (OwnTextAdder, as in Manage stamps): kept, and armed to place. Refused
+   * (a duplicate, a built-in wording), it says why and the wording stays in the field to be
+   * changed (docs/review-full.md, 81).
+   */
+  function added(label: string, colour: OwnText["colour"]): boolean {
+    const refused = p.onAddText(label, colour);
+    if (refused) {
+      error = refused;
+      return false;
+    }
+    error = "";
     typing = false;
-    p.onAddText(label, colour);
     pick(text(label, colour));
+    return true;
   }
 
   /** The second line's wording (its fields as chips). */

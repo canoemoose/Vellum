@@ -11,7 +11,7 @@ import { reeditEntry } from "./reedit";
 import { dragHandle, handles, hits, moveBy } from "./geometry";
 import {
   type ImageContent, type StrokesContent, type TextContent, BUILT_IN, aspectOf, cleanLabel, contentOps, defaultSub, fromBase64,
-  addOwnText, filledStamp, imageContent, imageResName, naturalSize, pngSize, renameOwnText, sha256, withSecondLine, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
+  addOwnText, withOwnText, sanitiseStampPrefs, filledStamp, imageContent, imageResName, naturalSize, pngSize, renameOwnText, sha256, withSecondLine, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
 } from "./stamps";
 import { SIGNATURE_WIDTH, STAMP_WIDTH, armStamp, boxAt, dragCorner, fitBox, stamp as stampKind } from "./kinds/stamp";
 import { textWidth } from "./fonts";
@@ -252,6 +252,15 @@ describe("your own text stamps, renamed or added", () => {
     expect(addOwnText(mine, "issued", red)).toEqual({ refused: 'You already have a stamp that says "ISSUED".' });
     expect(addOwnText(mine, "superseded", red)).toEqual({ refused: '"SUPERSEDED" is a built-in stamp.' });
     expect(addOwnText(mine, "draft", red)).toEqual({ texts: [...mine, { label: "DRAFT", colour: red }] });
+  });
+
+  it("refuses a duplicate from the grid's \"+ Your wording\" too, as Manage stamps does (docs/review-full.md, 81)", () => {
+    const prefs = { ...sanitiseStampPrefs({}), texts: mine };
+    expect(withOwnText(prefs, "issued", [0, 0, 1])).toEqual({ refused: 'You already have a stamp that says "ISSUED".' });
+    expect(withOwnText(prefs, "approved", red)).toEqual({ refused: '"APPROVED" is a built-in stamp.' });
+    expect(withOwnText(prefs, " ", red)).toBeNull();
+    const r = withOwnText(prefs, "draft", red);
+    expect(r && "prefs" in r && r.prefs).toEqual({ ...prefs, texts: [...mine, { label: "DRAFT", colour: red }] });
   });
 });
 
