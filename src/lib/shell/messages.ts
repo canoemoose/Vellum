@@ -44,6 +44,7 @@ const MESSAGES: Record<string, string> = {
   image_unsupported: "This image uses a format Vellum can't read yet.",
   image_damaged: "This image looks damaged and couldn't be read.",
   image_failed: "Couldn't open this image.",
+  image_too_large: "This image is too large to open (over 600 megapixels).",
   image_empty: "This image is empty.",
   not_found: "Couldn't {verb}: the file isn't there any more.",
   access_denied: "Couldn't {verb}: Windows didn't allow access.",

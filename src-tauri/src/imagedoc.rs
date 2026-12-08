@@ -28,6 +28,14 @@ use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::path::Path;
 
+/// The largest image that opens, in pixels (docs/review-full.md, 46). 600 MP takes an A0 sheet
+/// scanned at 600 dpi (559 MP) or an A2 at 1200 dpi; an A0 at 1200 dpi (2.2 GP) is refused.
+/// The decode and its RGBA copy are both in memory for a moment: 4.2 GB at the limit for 8-bit
+/// colour, 3 GB for grey. Anything over 120 MP is then kept at half resolution.
+pub const MAX_PIXELS: u64 = 600_000_000;
+/// The most a decoder may allocate: the limit at 16-bit RGBA, 8 bytes a pixel.
+const MAX_DECODE_BYTES: u64 = MAX_PIXELS * 8;
+
 /// File extensions routed to this module (lower case, no dot).
 pub const EXTENSIONS: &[&str] = &["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp", "gif"];
 
@@ -69,9 +77,22 @@ impl ImageDoc {
         if reader.format().is_none() {
             return Err(ERR_NOT_SUPPORTED.into());
         }
-        // The default limits refuse anything over 512 MB decoded; big scans are the point.
-        reader.no_limits();
+        // The default limits refuse anything over 512 MB decoded; big scans are the point. But
+        // not no limit at all: an allocation that fails aborts the process and closes every tab
+        // (docs/review-full.md, 46). The size is checked from the header before anything is
+        // allocated for it, and the decoder's own buffers are capped as a backstop.
+        let mut limits = image::Limits::no_limits();
+        limits.max_alloc = Some(MAX_DECODE_BYTES);
+        reader.limits(limits);
         let mut decoder = reader.into_decoder().map_err(decode_error)?;
+        let (dw, dh) = decoder.dimensions();
+        let mp = dw as u64 * dh as u64;
+        if mp > MAX_PIXELS {
+            return Err(crate::errcode::coded(
+                "image_too_large",
+                format!("{dw} x {dh} is {} MP, over the {} MP limit", (mp + 500_000) / 1_000_000, MAX_PIXELS / 1_000_000),
+            ));
+        }
         let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
         let mut img = DynamicImage::from_decoder(decoder).map_err(decode_error)?;
         img.apply_orientation(orientation);
@@ -179,7 +200,8 @@ fn decode_error(e: image::ImageError) -> String {
         image::ImageError::Unsupported(u) => {
             crate::errcode::coded("image_unsupported", format!("This image uses a format Vellum can't read yet ({u})"))
         }
-        image::ImageError::Limits(_) | image::ImageError::IoError(_) => crate::errcode::coded("image_failed", format!("Couldn't open this image: {e}")),
+        image::ImageError::Limits(_) => crate::errcode::coded("image_too_large", format!("Couldn't open this image: {e}")),
+        image::ImageError::IoError(_) => crate::errcode::coded("image_failed", format!("Couldn't open this image: {e}")),
         other => crate::errcode::coded("image_damaged", format!("This image looks damaged and couldn't be decoded ({other})")),
     }
 }
