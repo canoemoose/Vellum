@@ -291,7 +291,10 @@ this file on 29 November 2026.
   (131 to 133, 135 to 143), 19 open. 0.2.2 takes eight of them (134, 147, 148, 153, 155, 157,
   158, 160); 144 wasn't shown by its tests; the other ten aren't placed in a release, and
   were reported by their reviewers and not re-read since.
-- **Small ones (21 to 108)**, by area, for the tweaks patch. 27 (gradients taken as the scale)
+- **Small ones (21 to 108)**, by area: **scoped 8 December in
+  [0.2.2-scope.md](0.2.2-scope.md)**, with the carried-over items placed in 0.2.2 and the
+  roadmap's tweaks. Those that can lose work, change a file or act on the wrong document are
+  0.2.2; the rest 0.2.3. 27 (gradients taken as the scale)
   is built in 0.2.1.
 - **Left over from 0.2.1, for 0.2.2** ([roadmap.md](roadmap.md)): what its closing review listed
   and didn't fix ([0.2.1-scope.md](0.2.1-scope.md), "What the closing review found (part 2)":

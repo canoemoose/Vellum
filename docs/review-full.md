@@ -113,7 +113,7 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 | 36 | Crop grips keep working after the file is locked again. | `markupTool.ts:588-595` | confirmed |
 | 37 | Thumbnails and the mini map can keep a grey box where a picture is, until some markup changes. | `stampImages.ts:15-20`, `Thumbnails.svelte:76-82` | reported |
 | 38 | Highlight or copy across many pages reads the document that is active when each wait ends: a tab switch part way marks up, or copies from, the other drawing. | `textTool.ts:365-415`, `App.svelte:1231-1241` | plausible |
-| 39 | A click on a grip without moving records an empty undo step and marks the file changed (the harmless half of 20). | `markupTool.ts:742-748` | confirmed |
+| 39 | ~~A click on a grip without moving records an empty undo step and marks the file changed (the harmless half of 20).~~ **Built 28 November** with item 20 (`eaf6dd6`), found 8 December. | `markupTool.ts:742-748` | confirmed |
 
 ### Viewer engine
 

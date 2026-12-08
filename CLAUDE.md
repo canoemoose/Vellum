@@ -9,9 +9,12 @@ Svelte 5 + TypeScript. Released: 0.2.1 (1 December 2026), from `main`.
 - Known faults: [docs/review-full.md](docs/review-full.md), the one list (161 numbered items).
   1 to 130 are the full code review of 26 November 2026; 131 to 161 are what the review before
   0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
-  outstanding in it: cite the numbers, not that file). Items 1 to 20, 136 to 138 and part 2's
-  27, 131 to 133 and 135 to 143 are fixed in 0.2.1; the
+  outstanding in it: cite the numbers, not that file). Items 1 to 20, 39, 136 to 138 and part
+  2's 27, 131 to 133 and 135 to 143 are fixed in 0.2.1; the
   rest are not fixed. Read it before working in an area.
+- **In progress: 0.2.2 and 0.2.3**, scoped in [docs/0.2.2-scope.md](docs/0.2.2-scope.md) (the
+  review's remaining small items, Symbol in the save, the roadmap's tweaks). 0.2.2 is its
+  sections A and B, built on the `0.2.2` branch.
 - 0.2.1 (the review's patch items and the rest of the roadmap's trust and bugs list) was
   released on 1 December 2026. Its scope is
   [docs/0.2.1-scope.md](docs/0.2.1-scope.md), parts 1 and 2; what was left over went to

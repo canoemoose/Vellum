@@ -113,7 +113,7 @@ after it, so its findings are here to be chosen from)
   - Not tried by hand: the two printer fixes (14, 15; no physical printer), a tab switch
     during a slow save (4) and manual layout's wait (16), all dropped 30 November (Matt: too
     fast, or no printer; left to the tests); the scale reader's thousands (12) and the masked
-    image (18), moved to 0.2.2; the scale reader's other change (13: am/pm, sheet numbers)
+    image (18, ~~moved to 0.2.2~~ **Done 30 November**: Matt tried it then, 8 December); the scale reader's other change (13: am/pm, sheet numbers)
     left to its tests. ~~13's remainder (gradients) and Calibrate's dialog~~ **Done 30
     November.**
   - Left unfixed, listed in the scope: parts of 1, 4, 8, 13 and 16. ~~8 and 13~~ **built
@@ -160,6 +160,12 @@ patch", whatever its number ends up being.
 
 ## 0.2.2: tweaks
 
+**Scoped 8 December 2026: [0.2.2-scope.md](0.2.2-scope.md)**, which is now the list; this
+section is kept for the reasoning. Matt split it in two: **0.2.2** is the review's faults that
+can lose work, change a file or act on the wrong document (the scope's section A), with Symbol
+in the save (B); **0.2.3** is everything else below and the review's other small items (C to
+J). The dialog and tooltip look waits for a design talk.
+
 The loose ends, rounded up, with whatever small things the full review turns up. Each is small;
 anything that turns out not to be goes back to the backlog.
 
@@ -179,7 +185,7 @@ anything that turns out not to be goes back to the backlog.
   - After a failed commit, some edited annotations are drawn twice until the next save (134,
     display only).
   - Try by hand, on files made for it: a title-block scale with a dot or space for thousands
-    (12) and a large masked image (18). Both are shown by tests.
+    (12) ~~and a large masked image (18)~~ (18 **Done 30 November**). Both are shown by tests.
 - Left by the review before 0.2.0 (the numbers are in [review-full.md](review-full.md)):
   - Updater: a failed install says "Nothing has changed" even if the installer had started
     (153); the unsaved-markups question comes after the download, not before (155).
