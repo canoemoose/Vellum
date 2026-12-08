@@ -68,11 +68,16 @@
 
   // A wording that's built in or already yours is refused, with a message, not kept by dropping
   // a stamp (docs/review-full.md, 81).
+  /** Counts refused renames: the wording fields are made again, showing the wording kept. */
+  let refusals = $state(0);
+
   function rename(i: number, value: string) {
     const r = renameOwnText(texts, i, value);
     if (!r) return;
-    if ("refused" in r) error = r.refused;
-    else {
+    if ("refused" in r) {
+      error = r.refused;
+      refusals++;
+    } else {
       error = "";
       setTexts(r.texts);
     }
@@ -216,7 +221,7 @@
     <span class="group">Your text stamps</span>
     {#each texts as t, i (t.label)}
       <span class="cell like"><StampLikeness content={text(t)} size={10} sub={false} maxWidth={110} /></span>
-      <span class="cell"><FieldInput label="Wording" maxlength={60} caps value={t.label} preview={p.fieldValue} onCommit={(v) => rename(i, v)} /></span>
+      <span class="cell">{#key refusals}<FieldInput label="Wording" maxlength={60} caps value={t.label} preview={p.fieldValue} onCommit={(v) => rename(i, v)} />{/key}</span>
       {@render secondLine(t.label)}
       <span class="cell"><ColourSwatches value={t.colour} label="{t.label}'s colour" onPick={(c) => setTexts(texts.map((x, k) => (k === i ? { ...x, colour: c } : x)))} /></span>
       {@render deleteButton(t.label, t.label, () => setTexts(texts.filter((_, k) => k !== i)))}
