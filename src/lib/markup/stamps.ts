@@ -153,6 +153,16 @@ export function filledStamp(c: TextContent, v: FieldValues): TextContent {
   return { ...rest, label, sub, ...(hasFields(from.label) || (from.sub !== null && hasFields(from.sub)) ? { fields: from } : {}) };
 }
 
+/**
+ * A placed text stamp with its second line turned on (`sub`, its fields filled in now) or off
+ * (null). The main line stays as it was placed: "RECEIVED 12 NOV" isn't re-dated to today
+ * (docs/review-full.md, 148). The wording is kept as before, to be filled in again when asked.
+ */
+export function withSecondLine(c: TextContent, sub: string | null, v: FieldValues): TextContent {
+  const { fields, ...rest } = c;
+  return { ...filledStamp({ ...rest, label: fields?.label ?? c.label, sub }, v), label: c.label };
+}
+
 /** A second-line template as remembered: one line, trimmed, capped. */
 export const cleanLine = (s: string): string => s.replace(/\s+/g, " ").trim().slice(0, 80);
 

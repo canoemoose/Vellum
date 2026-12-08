@@ -60,7 +60,7 @@
   // Stamps
   import SignaturesDialog, { type SignaturesView } from "./lib/components/signature/SignaturesDialog.svelte";
   import { armStamp, fieldValues, placeAt, setStampFields, stampVariant, withContent } from "./lib/markup/kinds/stamp";
-  import { type StampContent, BUILT_IN, cleanLine, fillFields, filledStamp, lineOf, sanitiseOwnTexts, subFor, withLine, refOf, textFromRef } from "./lib/markup/stamps";
+  import { type StampContent, BUILT_IN, cleanLine, fillFields, filledStamp, lineOf, sanitiseOwnTexts, subFor, withLine, withSecondLine, refOf, textFromRef } from "./lib/markup/stamps";
   import { setImageReady, preloadImage } from "./lib/engine/stampImages";
   import { type Picture, PICTURE_EXTENSIONS, getStamp, openPicture, pictureContent, signatureContent } from "./lib/stamps/api";
   import { type SignatureItem, listSignatures, signatureMessage } from "./lib/signature/api";
@@ -1062,11 +1062,11 @@
     }
     const sub = label ? lineOf(settings.stamps, label).wording : settings.stamps.line;
     const placed = on ? sub : null;
-    // A placed stamp's second line is filled in for its page now (its main line as it was placed).
+    // A placed stamp's second line is filled in for its page now; its main line stays as it was
+    // placed (docs/review-full.md, 148).
     changeSelectedStamps((m) => {
       if (m.content.type !== "text" || !!m.content.sub === on) return m;
-      const { fields, ...c } = m.content;
-      return withContent(m, filledStamp({ ...c, label: fields?.label ?? c.label, sub: placed }, fieldValues(m.page)));
+      return withContent(m, withSecondLine(m.content, placed, fieldValues(m.page)));
     });
   }
 
@@ -1100,8 +1100,7 @@
     if (stampGrid?.replace)
       changeSelectedStamps((m) => {
         if (m.content.type !== "text") return m;
-        const { fields, ...c } = m.content;
-        return withContent(m, filledStamp({ ...c, label: fields?.label ?? c.label, sub }, fieldValues(m.page)));
+        return withContent(m, withSecondLine(m.content, sub, fieldValues(m.page)));
       });
   }
 

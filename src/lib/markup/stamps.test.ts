@@ -11,7 +11,7 @@ import { reeditEntry } from "./reedit";
 import { dragHandle, handles, hits, moveBy } from "./geometry";
 import {
   type ImageContent, type StrokesContent, type TextContent, BUILT_IN, aspectOf, cleanLabel, contentOps, defaultSub, fromBase64,
-  addOwnText, imageContent, imageResName, naturalSize, pngSize, renameOwnText, sha256, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
+  addOwnText, filledStamp, imageContent, imageResName, naturalSize, pngSize, renameOwnText, sha256, withSecondLine, stampDate, stampName, strokesBox, strokesContent, strokesOps, textOps, textSize, toBase64,
 } from "./stamps";
 import { SIGNATURE_WIDTH, STAMP_WIDTH, armStamp, boxAt, dragCorner, fitBox, stamp as stampKind } from "./kinds/stamp";
 import { textWidth } from "./fonts";
@@ -252,5 +252,27 @@ describe("your own text stamps, renamed or added", () => {
     expect(addOwnText(mine, "issued", red)).toEqual({ refused: 'You already have a stamp that says "ISSUED".' });
     expect(addOwnText(mine, "superseded", red)).toEqual({ refused: '"SUPERSEDED" is a built-in stamp.' });
     expect(addOwnText(mine, "draft", red)).toEqual({ texts: [...mine, { label: "DRAFT", colour: red }] });
+  });
+});
+
+// docs/review-full.md, 148
+describe("a placed stamp's second line turned on or off", () => {
+  const placedOn = { author: "Matt James", now: new Date(2026, 10, 12, 9, 5), file: "GA-01.pdf", page: 3 };
+  const today = { author: "Matt James", now: new Date(2026, 11, 8, 14, 30), file: "GA-01.pdf", page: 3 };
+  const red: [number, number, number] = [0.85, 0.1, 0.1];
+  const placed = filledStamp({ type: "text", label: "RECEIVED {date}", sub: null, colour: red }, placedOn);
+
+  it("keeps the main line as it was placed", () => {
+    expect(placed.label).toBe("RECEIVED 12 NOV 2026");
+    const on = withSecondLine(placed, "{author}, {time}", today);
+    expect(on.label).toBe("RECEIVED 12 NOV 2026");
+    expect(on.sub).toBe("Matt James, 14:30");
+    const off = withSecondLine(on, null, today);
+    expect(off.label).toBe("RECEIVED 12 NOV 2026");
+    expect(off.sub).toBeNull();
+  });
+
+  it("keeps the wording it was placed with, to be filled in again when asked", () => {
+    expect(withSecondLine(placed, "{author}", today).fields).toEqual({ label: "RECEIVED {date}", sub: "{author}" });
   });
 });
