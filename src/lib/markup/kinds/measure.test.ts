@@ -7,7 +7,7 @@ import { type PathOp, type TextOp, opsFor } from "../ops";
 import { toSpec } from "../spec";
 import type { Frame } from "../pdf";
 import { MM_PER_PT, type PageMeasure, setMeasureSource } from "../measure";
-import { MEASURE_BLUE, settleMeasure } from "../dimension";
+import { MEASURE_BLUE, type MeasureSpec, settleMeasure } from "../dimension";
 import { drawingLine, isMeasurement, measurementLine, measurementText, reformat, resizeLabels, revalue } from "../measurements";
 import { kindOf } from ".";
 import { arcRadius } from "./measureAngle";
@@ -160,6 +160,26 @@ describe("area", () => {
     expect(sp.contents).toBe("100.00 m², Perimeter 40.00 m");
     expect(sp.measure!.unit).toBe("m");
     expect(s * sp.measure!.factor).toBeCloseTo(10, 9);
+  });
+
+  it("saves a small area in the unit its label uses (docs/review-full.md, 25)", () => {
+    // A 0.5 m square at 1:100: 5 mm on paper, 0.25 m², labelled in mm² under Auto.
+    const q = pt(5);
+    const small = mk("measureArea", { vertices: [[0, 0], [q, 0], [q, q], [0, q]] });
+    expect(label(small)[0]).toBe("250000 mm²");
+    const ms = toSpec(small, A3).measure as MeasureSpec;
+    expect(ms.unit).toBe("mm");
+    // What another app reads: the area in user units, through /X squared, at the label's decimals.
+    const value = q * q * ms.factor * ms.factor * (ms.areaFactor ?? 1);
+    expect(value).toBeCloseTo(250000, 3);
+    expect(ms.areaPrecision ?? ms.precision).toBe(1);
+    // Always mm at its decimals; a large area stays in m² at Auto's two decimals.
+    const mm = mk("measureArea", { vertices: [[0, 0], [q, 0], [q, q], [0, q]] }, 100, { fmt: { units: "mm", decimals: 1 } });
+    expect(label(mm)[0]).toBe("250000.0 mm²");
+    expect(toSpec(mm, A3).measure).toMatchObject({ unit: "mm" });
+    const mms = toSpec(mm, A3).measure as MeasureSpec;
+    expect(mms.areaPrecision ?? mms.precision).toBe(10);
+    expect(toSpec(m, A3).measure).toMatchObject({ unit: "m", precision: 100 });
   });
 
   it("takes a fill, and is picked inside only when filled (or on its value)", () => {

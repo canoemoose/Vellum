@@ -9,7 +9,7 @@ import { type Seg, add, filled, sub } from "../draw";
 import { userPoints } from "../annotation";
 import { distToPolyline, dragPointGrip, insidePolygon, movePt, pointGrips, pointsBounds } from "../shape";
 import { formatArea, formatLength, formatPaper, formatPaperArea, labelPoint, paperMm, paperMm2, pathLength, polygonArea, realMm, realMm2, selfCrossing } from "../measure";
-import { type MeasureFields, MEASURE_STYLE, faceOf, labelAt, labelSize, measureSpec, newMeasure, onLabel, pageMeasureOf, settleMeasure } from "../dimension";
+import { type MeasureFields, MEASURE_STYLE, areaMeasureSpec, faceOf, labelAt, labelSize, newMeasure, onLabel, pageMeasureOf, settleMeasure } from "../dimension";
 import { defineKind } from "./kind";
 
 export interface MeasureAreaMarkup extends MarkupBase, MeasureFields {
@@ -83,8 +83,9 @@ export const measureArea = defineKind<MeasureAreaMarkup>({
     spec.vertices = userPoints(f, m.vertices);
     spec.intent = "PolygonDimension";
     spec.contents = areaLabel(m).join(", ");
-    // Areas are written in m² unless always-mm is chosen (formatArea), so the unit is too.
-    spec.measure = measureSpec(pageMeasureOf(m), m.fmt, Infinity);
+    // In the unit the label uses (formatArea), m² or mm². docs/review-full.md, 25.
+    const pm = pageMeasureOf(m);
+    spec.measure = areaMeasureSpec(pm, m.fmt, realMm2(polygonArea(m.vertices), pm));
   },
   bounds: (m) => pointsBounds(m.vertices),
   hits(m, p, t) {

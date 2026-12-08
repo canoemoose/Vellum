@@ -7,7 +7,7 @@
 import type { Pt, Rgb, Style } from "./base";
 import { type Op, type Seg, type TextOp, DIMENSION_HEAD, add, endedLine, mul, path, rot, sub, unit } from "./draw";
 import { type Face, HELVETICA, textWidth } from "./fonts";
-import { type MeasureFormat, type PageMeasure, AUTO_DECIMALS, areaDecimals, formatScale, isImperial, lengthUnit, measureSource, paperMm, sig3Decimals } from "./measure";
+import { type MeasureFormat, type PageMeasure, AUTO_DECIMALS, areaDecimals, areaUnit, formatScale, isImperial, lengthUnit, measureSource, paperMm, sig3Decimals } from "./measure";
 import { DEFAULT_FRACTION, MM_PER_FT, MM_PER_IN } from "./imperial"; // Imperial (stage 5 [A9])
 
 /** A dimension's ends (stage 5, D15): bars square to the line, 45 degree ticks, or filled arrows. */
@@ -313,4 +313,15 @@ export function measureSpec(pm: PageMeasure, fmt: MeasureFormat, typicalMm: numb
     areaFactor: inFeet ? 1 : 1 / 144,
     areaPrecision: 10 ** areaDecimals(fmt),
   };
+}
+
+/**
+ * The /Measure entry for an area of `mm2` real square millimetres (null with no scale), in the
+ * unit its label uses (formatArea): square millimetres below a square metre under Auto, so
+ * other apps don't read a small area as "0.00 sq m". docs/review-full.md, 25.
+ */
+export function areaMeasureSpec(pm: PageMeasure, fmt: MeasureFormat, mm2: number | null): MeasureSpec {
+  if (pm.ratio === null || mm2 === null || isImperial(fmt) || areaUnit(mm2, fmt) === "m") return measureSpec(pm, fmt, Infinity);
+  // Lengths in millimetres too (/X is one unit); the area at the label's decimals.
+  return { ...measureSpec(pm, fmt, 0), areaPrecision: fmt.units === "auto" ? 10 ** sig3Decimals(mm2) : 10 ** fmt.decimals };
 }
