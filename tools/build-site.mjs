@@ -1,4 +1,7 @@
-// Builds the homepage: copies site/ to an output folder and fills in the latest release.
+// Builds the site: copies site/ to an output folder and fills in the latest release on every page
+// (index.html and roadmap.html). Only the homepage has the release candidate line. Comments in the
+// pages, their scripts and the stylesheet are notes for whoever edits site/, so the copies served
+// leave them out.
 //
 //   node tools/build-site.mjs [--out <dir>]      (npm run site)
 //
@@ -23,7 +26,7 @@
 //
 // Writes to site-dist/ by default (gitignored). Needs no npm packages.
 
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -215,6 +218,42 @@ export function fillTemplate(html, values) {
   });
 }
 
+/**
+ * Fills one page of the site. The homepage keeps or drops its release candidate line; any other
+ * page fills only its placeholders, with its own address as the canonical one ("roadmap.html",
+ * or absolute when SITE_URL is set).
+ */
+export function fillPage(file, html, values, cand) {
+  if (file === "index.html") return fillTemplate(fillCandidate(html, cand), values);
+  const base = values.siteUrl === "./" ? "" : values.siteUrl;
+  return fillTemplate(html, { ...values, siteUrl: `${base}${file}` });
+}
+
+/**
+ * Takes out what a visitor needn't see in a page's source: <!-- comments --> and whole-line //
+ * comments in its inline scripts. A line left empty by it goes too. Only whole-line script
+ * comments are touched, so nothing inside a string or a URL can be cut.
+ */
+export function stripHtmlComments(html) {
+  return html
+    .replace(/[ \t]*<!--[\s\S]*?-->[ \t]*(\r?\n)?/g, (m, nl, offset, all) => {
+      const before = all.lastIndexOf("\n", offset - 1);
+      const lineStart = all.slice(before + 1, offset);
+      return lineStart.trim() === "" ? "" : nl ?? "";
+    })
+    .replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g, (_, open, body, close) => open + stripScriptComments(body) + close);
+}
+
+/** Takes out whole-line // comments from a script, and their lines. Nothing else is touched. */
+export function stripScriptComments(js) {
+  return js.replace(/^[ \t]*\/\/.*(\r?\n|$)/gm, "");
+}
+
+/** Takes the /* comments *\/ out of a stylesheet, and any line left empty by it. */
+export function stripCssComments(css) {
+  return css.replace(/^[ \t]*\/\*[\s\S]*?\*\/[ \t]*\r?\n/gm, "").replace(/[ \t]*\/\*[\s\S]*?\*\//g, "");
+}
+
 /** "https://x.github.io/Vellum" -> "https://x.github.io/Vellum/"; "" when unset (links stay relative). */
 export function siteBase(url) {
   const u = typeof url === "string" ? url.trim() : "";
@@ -266,15 +305,24 @@ async function main() {
   cpSync(join(icons, "128x128@2x.png"), join(out, "img", "apple-touch-icon.png"));
 
   const base = siteBase(process.env.SITE_URL);
-  const page = join(out, "index.html");
   const values = pageValues(info, list, base);
   if (info.ok && !values.pillText) {
     console.warn(`build-site: warning: no "Highlights:" line in the ${featureVersion(info.values.version)} release notes; the pill shows no feature text`);
   }
   const cand = candidate(list, info.values.version);
   if (cand) console.log(`build-site: offering the ${cand.version} release candidate`);
-  const html = fillTemplate(fillCandidate(readFileSync(page, "utf8"), cand), values);
-  writeFileSync(page, html);
+  for (const file of readdirSync(out).filter((f) => f.endsWith(".html"))) {
+    const page = join(out, file);
+    writeFileSync(page, stripHtmlComments(fillPage(file, readFileSync(page, "utf8"), values, cand)));
+  }
+  for (const file of readdirSync(out).filter((f) => f.endsWith(".js"))) {
+    const script = join(out, file);
+    writeFileSync(script, stripScriptComments(readFileSync(script, "utf8")));
+  }
+  for (const file of readdirSync(out).filter((f) => f.endsWith(".css"))) {
+    const sheet = join(out, file);
+    writeFileSync(sheet, stripCssComments(readFileSync(sheet, "utf8")));
+  }
 
   const what = info.ok ? `Vellum ${info.values.version}, ${info.values.installerSize || "size unknown"}` : "fallback link";
   console.log(`build-site: wrote ${out} (${what})`);

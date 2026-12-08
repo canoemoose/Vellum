@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A theme picked on another of the site's pages arrives as ?theme=dark: applied here, before
+       anything is drawn (theme.js). -->
+  <script>
+    (function () { var m = /[?&]theme=(light|dark)(&|$)/.exec(location.search); if (m) document.documentElement.dataset.theme = m[1]; })();
+  </script>
+  <title>Roadmap: what's coming to Vellum</title>
+  <meta name="description" content="What's coming to Vellum, the fast PDF viewer for drawings: what's next, what's planned and what's being looked into.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0d0f" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="{{siteUrl}}">
+  <link rel="icon" href="img/vellum.svg" type="image/svg+xml">
+  <link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Vellum">
+  <meta property="og:title" content="Roadmap: what's coming to Vellum">
+  <meta property="og:description" content="What's next for Vellum, the fast PDF viewer for drawings.">
+  <meta property="og:url" content="{{siteUrl}}">
+  <meta property="og:image" content="{{ogImage}}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Vellum showing a festival site drawing">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Roadmap: what's coming to Vellum">
+  <meta name="twitter:description" content="What's next for Vellum, the fast PDF viewer for drawings.">
+  <meta name="twitter:image" content="{{ogImage}}">
+</head>
+<body>
+  <!-- The header and footer are copies of the homepage's (site/index.html): change one, change both.
+       Keeping this page current: at each feature release, move its headline from Next to Recently
+       shipped and move the next release's items up from Planned (CLAUDE.md, Releasing).
+       No version numbers or dates above Recently shipped: the tests check. -->
+  <header class="nav">
+    <div class="wrap nav-row">
+      <a class="brand" href="index.html"><img src="img/vellum.svg" width="28" height="28" alt=""><span>Vellum</span></a>
+      <nav aria-label="Site">
+        <a class="nav-link" href="index.html#features">Features</a>
+        <a class="nav-link" href="index.html#install">Install</a>
+        <a class="nav-link nav-keep" href="roadmap.html" aria-current="page">Roadmap</a>
+        <a class="nav-link" href="https://github.com/canoemoose/Vellum">GitHub</a>
+        <a class="btn btn-sm" href="{{downloadUrl}}">Download</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="rm-hero" aria-labelledby="headline">
+      <div class="wrap">
+        <p class="eyebrow">Roadmap</p>
+        <h1 id="headline" class="sec-h">What's coming<br> <span class="l2">to Vellum.</span></h1>
+        <p class="sec-p">What's going to be built next, what's decided, and what's still being investigated. No dates: each
+          release ships when it's ready.</p>
+      </div>
+    </section>
+
+    <section class="rm-band rm-next" aria-labelledby="next-h">
+      <div class="wrap rm-row">
+        <div class="rm-head">
+          <span class="rm-mark" aria-hidden="true"></span>
+          <h2 id="next-h">Next</h2>
+        </div>
+        <ul class="rm-items">
+          <li class="rm-item">
+            <h3>Pages</h3>
+            <p>Reorder, rotate, delete and insert pages, and merge PDFs. Drag in the thumbnails, or in a page
+              grid for long drawing sets.</p>
+          </li>
+          <li class="rm-item">
+            <h3>More room for the drawing</h3>
+            <p>A full-screen view for reading a sheet or showing it in a meeting, and fewer bars around the
+              document.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Preferences</h3>
+            <p>Default colour, line weight and text size for each tool, and the author name saved on markups.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="rm-band rm-planned" aria-labelledby="planned-h">
+      <div class="wrap rm-row">
+        <div class="rm-head">
+          <span class="rm-mark" aria-hidden="true"></span>
+          <h2 id="planned-h">Planned</h2>
+        </div>
+        <ul class="rm-items">
+          <li class="rm-item">
+            <h3>Layers</h3>
+            <p>Switch a drawing's layers on and off.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Object snap</h3>
+            <p>Snap dimensions to endpoints, corners and intersections.</p>
+          </li>
+          <li class="rm-item">
+            <h3>OCR for scans</h3>
+            <p>Search the text on scanned sheets, and read the scale from a scanned title block.</p>
+          </li>
+          <li class="rm-item">
+            <h3>A count tool</h3>
+            <p>Click to count the symbols on a sheet, with a running total.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Fill in forms</h3>
+            <p>Fill in and save PDF form fields: checkboxes, text and drop-downs.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Mark up images</h3>
+            <p>The same markup tools on JPEG, PNG and TIFF, and drop an image onto a PDF page as markup.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="rm-band rm-exploring" aria-labelledby="exploring-h">
+      <div class="wrap rm-row">
+        <div class="rm-head">
+          <span class="rm-mark" aria-hidden="true"></span>
+          <h2 id="exploring-h">Exploring</h2>
+        </div>
+        <ul class="rm-items">
+          <li class="rm-item">
+            <h3>Digital signatures</h3>
+            <p>Certificate-based signing, and checking whether a signed PDF is still valid and unchanged
+              since it was signed. The signatures Vellum places today are markup, not certificates.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Password protection</h3>
+            <p>Saving encrypted, password-protected PDFs.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Compare revisions</h3>
+            <p>Two revisions of a drawing side by side, and what changed between them.</p>
+          </li>
+          <li class="rm-item">
+            <h3>Tabs that tear off</h3>
+            <p>Drag a tab out into its own window, or across to another one.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- not-planned:start -->
+    <section class="rm-band rm-not" aria-labelledby="not-h">
+      <div class="wrap rm-row">
+        <div class="rm-head">
+          <h2 id="not-h">Not planned</h2>
+        </div>
+        <p class="rm-not-p">Editing drawing content. Vellum marks drawings up; for changes to the geometry, go
+          back to the CAD source.</p>
+      </div>
+    </section>
+    <!-- not-planned:end -->
+
+    <section id="shipped" class="rm-band rm-shipped" aria-labelledby="shipped-h">
+      <div class="wrap rm-row">
+        <div class="rm-head">
+          <h2 id="shipped-h">Recently shipped</h2>
+        </div>
+        <ul class="rm-log">
+          <li>
+            <span class="rm-ver">0.2</span>
+            <div>
+              <h3>Markup, measuring and signatures</h3>
+              <p>Clouds, callouts, dimensions, stamps and signatures, saved as standard PDF annotations that
+                Acrobat and other viewers can open. Length, area, perimeter and angle, to a scale read from
+                the title block.</p>
+            </div>
+            <p class="rm-when">25 November 2026<br><a href="https://github.com/canoemoose/Vellum/releases/tag/v0.2.0">Release notes</a></p>
+          </li>
+          <li>
+            <span class="rm-ver">0.1</span>
+            <div>
+              <h3>The fast viewer</h3>
+              <p>The first release: big drawings open fast, wheel zoom and middle-drag pan like CAD, and prints
+                come out at a true scale.</p>
+            </div>
+            <p class="rm-when">13 November 2026<br><a href="https://github.com/canoemoose/Vellum/releases">All versions</a></p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="final" aria-labelledby="ask-h">
+      <div class="wrap">
+        <h2 id="ask-h" class="sec-h">Something missing?</h2>
+        <p class="maker">Open an issue on GitHub and tell us what you switch to another app for. (You need a
+          free GitHub account.)</p>
+        <div class="ctas">
+          <a class="btn" href="https://github.com/canoemoose/Vellum/issues/new">Ask for something</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <ul class="links">
+        <li><a href="https://github.com/canoemoose/Vellum">Source on GitHub</a></li>
+        <li><a href="{{notesUrl}}">Release notes</a></li>
+        <li><a href="https://github.com/canoemoose/Vellum/releases">All versions</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
+        <li><a href="https://github.com/canoemoose/Vellum/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="https://github.com/canoemoose/Vellum#licence">Third-party notices</a> (also in the app: Help &gt; About)</li>
+      </ul>
+      <div class="foot-note">
+        <p>No tracking on this page: no cookies, no analytics, nothing loaded from anywhere else.</p>
+        <p>The app's update check is one request to GitHub and sends nothing about you or your files.</p>
+      </div>
+    </div>
+  </footer>
+  <script src="theme.js"></script>
+</body>
+</html>

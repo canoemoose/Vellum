@@ -56,7 +56,7 @@
     --glow2: rgba(45, 212, 191, 0.14);
     --grid: rgba(255, 255, 255, 0.075);
     --shot-shadow: drop-shadow(0 40px 80px rgba(0, 0, 0, 0.6));
-    --card-shadow: none;
+    --card-shadow: 0 0 transparent; /* not "none": it goes in shadow lists, where none is invalid */
     --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(20, 184, 166, 0.28);
     color-scheme: dark;
   }
@@ -80,7 +80,7 @@
   --glow2: rgba(45, 212, 191, 0.14);
   --grid: rgba(255, 255, 255, 0.075);
   --shot-shadow: drop-shadow(0 40px 80px rgba(0, 0, 0, 0.6));
-  --card-shadow: none;
+  --card-shadow: 0 0 transparent; /* not "none": it goes in shadow lists, where none is invalid */
   --btn-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 30px rgba(20, 184, 166, 0.28);
   color-scheme: dark;
 }
@@ -426,13 +426,17 @@ li {
       radial-gradient(ellipse 40% 65% at 62% 50%, var(--glow), transparent 70%),
       radial-gradient(ellipse 25% 45% at 24% 45%, var(--glow2), transparent 70%);
   }
-  /* The nav runs the width of the hero block, so the mark sits over the headline and the
-     Download button over the window's right edge. --hero-text is wide enough for "Built for
-     drawings," on one line at the headline's size below. */
+  /* The nav runs the width of the hero block on every page, so it doesn't change width between
+     pages and on the homepage the mark sits over the headline and the Download button over the window's right edge. --hero-text is wide enough
+     for "Built for drawings," on one line at the headline's size below. --hero-pad keeps the
+     block off the screen's edges: about 5% of the width each side (96 px at 1920), the window
+     shrinking to make room. */
   .nav-row,
   .hero-grid {
     --hero-text: clamp(440px, 36vw, 620px);
-    max-width: calc(var(--hero-text) + 56px + clamp(1180px, 50vw, 1500px) + 48px);
+    --hero-pad: clamp(24px, 5vw, 120px);
+    max-width: calc(var(--hero-text) + 56px + clamp(1180px, 50vw, 1500px) + 2 * var(--hero-pad));
+    padding-inline: var(--hero-pad);
   }
   /* Text and window side by side, centred as one block. The window is 1180 px where there's
      room (a little more on very wide screens) and shrinks to fit where there isn't. */
@@ -444,7 +448,7 @@ li {
     margin-inline: auto;
     min-height: calc(100vh - 64px);
     min-height: calc(100svh - 64px);
-    padding: 48px 24px;
+    padding-block: 48px;
     text-align: left;
   }
   .hero h1 {
@@ -989,6 +993,17 @@ li {
   max-width: 50ch;
   margin: 0 auto 28px;
 }
+.final .more {
+  margin: 24px 0 0;
+  font-size: 15px;
+}
+.final .more a {
+  font-weight: 550;
+  text-decoration: none;
+}
+.final .more a:hover {
+  text-decoration: underline;
+}
 .maker strong {
   color: var(--tx);
 }
@@ -1049,10 +1064,16 @@ footer .links a {
   .wrap {
     padding-inline: 16px;
   }
-  /* On a phone the nav is the mark and the button. */
-  .brand span,
+  /* On a phone the nav is the name (the way home), Roadmap and the button. Roadmap goes on
+     its own page. */
+  .nav nav {
+    gap: 16px;
+  }
   .nav-link {
     display: none;
+  }
+  .nav-link.nav-keep:not([aria-current]) {
+    display: inline;
   }
   .hero-grid {
     padding: 40px 16px 0;
@@ -1098,5 +1119,190 @@ footer .links a {
   }
   .final {
     padding: 96px 0 88px;
+  }
+}
+
+/* Roadmap page (roadmap.html). Three bands, marked by how sure each item is: Next a filled dot
+   and solid cards, Planned a ring, Exploring a dashed ring and dashed cards. Then what's shipped. */
+
+.nav-link[aria-current="page"] {
+  color: var(--tx);
+}
+
+.rm-hero {
+  position: relative;
+  overflow-x: clip;
+  padding: 88px 0 24px;
+}
+.rm-hero::before {
+  content: "";
+  position: absolute;
+  inset: -64px 0 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 45% 55% at 30% 20%, var(--glow2), transparent 70%);
+}
+.rm-hero > * {
+  position: relative;
+}
+.rm-hero .sec-p {
+  margin-bottom: 0;
+}
+
+.rm-band {
+  padding: 56px 0;
+}
+.rm-band + .rm-band {
+  border-top: 1px solid var(--bd);
+}
+.rm-row {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.rm-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
+  align-items: center;
+}
+.rm-head h2 {
+  grid-column: 2;
+  font-size: 28px;
+  letter-spacing: -0.025em;
+  font-weight: 700;
+}
+.rm-mark {
+  grid-column: 1;
+  grid-row: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.rm-next .rm-mark {
+  background: var(--accent);
+  border: 1px solid var(--accent-bd);
+}
+.rm-planned .rm-mark {
+  border: 2px solid var(--accent);
+}
+.rm-exploring .rm-mark {
+  border: 2px dashed var(--tx3);
+}
+
+.rm-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+}
+.rm-item {
+  padding: 20px 22px 22px;
+  border: 1px solid var(--bd);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--card), var(--card2));
+  box-shadow: var(--card-shadow);
+}
+/* Next glows: a thin lit top edge, light spilling down into the card, and a soft halo around it.
+   The glow colours are the hero's, so dark gets the stronger glow it has there. */
+.rm-next .rm-item {
+  border-color: var(--bd2);
+  background:
+    radial-gradient(120% 70% at 50% 0%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--card), var(--card2));
+  box-shadow: inset 0 1.5px 0 var(--accent), 0 10px 32px -10px var(--glow), var(--card-shadow);
+}
+/* Four items: two by two, not three and one left over. */
+.rm-exploring .rm-items {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.rm-exploring .rm-item {
+  border: 1px dashed var(--bd2);
+  background: transparent;
+  box-shadow: none;
+}
+.rm-item h3 {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  margin-bottom: 6px;
+}
+.rm-item p {
+  font-size: 15px;
+  color: var(--tx3);
+  margin: 0;
+}
+
+.rm-not-p {
+  color: var(--tx3);
+  max-width: 60ch;
+  margin: 2px 0 0;
+}
+.rm-not .rm-head h2,
+.rm-shipped .rm-head h2 {
+  grid-column: 1 / -1;
+}
+
+.rm-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rm-log li {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) auto;
+  gap: 20px;
+  padding: 18px 0;
+}
+.rm-log li + li {
+  border-top: 1px solid var(--bd);
+}
+.rm-log li:first-child {
+  padding-top: 0;
+}
+.rm-ver {
+  font: 600 20px var(--font-num);
+  color: var(--link);
+}
+.rm-log h3 {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+  margin-bottom: 6px;
+}
+.rm-log p {
+  font-size: 15px;
+  color: var(--tx3);
+  margin: 0;
+}
+.rm-log .rm-when {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .rm-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+@media (max-width: 720px) {
+  .rm-hero {
+    padding-top: 56px;
+  }
+  .rm-band {
+    padding: 40px 0;
+  }
+  .rm-exploring .rm-items {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rm-log li {
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 4px 14px;
+  }
+  .rm-log .rm-when {
+    grid-column: 2;
+    text-align: left;
+    white-space: normal;
   }
 }

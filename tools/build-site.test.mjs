@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { RELEASES_URL, candidate, downloadInfo, fillCandidate, featureVersion, escapeHtml, fillTemplate, highlights, pageValues, pillText, formatDate, formatSize, pickInstaller, siteBase, versionFromTag } from "./build-site.mjs";
+import { RELEASES_URL, candidate, downloadInfo, fillCandidate, fillPage, stripHtmlComments, stripCssComments, stripScriptComments, featureVersion, escapeHtml, fillTemplate, highlights, pageValues, pillText, formatDate, formatSize, pickInstaller, siteBase, versionFromTag } from "./build-site.mjs";
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
 
@@ -241,23 +241,149 @@ describe("pageValues", () => {
   });
 });
 
+describe("fillPage", () => {
+  const page = '<link href="{{siteUrl}}">\n<!-- candidate:start --><p>rc</p><!-- candidate:end -->\n';
+  it("gives the homepage the site's address and drops its release candidate line when there's none", () => {
+    expect(fillPage("index.html", page, { siteUrl: "https://x.test/" }, null)).toBe('<link href="https://x.test/">\n');
+  });
+  it("gives any other page its own address, absolute or relative", () => {
+    const other = '<link href="{{siteUrl}}">';
+    expect(fillPage("roadmap.html", other, { siteUrl: "https://x.test/" }, null)).toBe('<link href="https://x.test/roadmap.html">');
+    expect(fillPage("roadmap.html", other, { siteUrl: "./" }, null)).toBe('<link href="roadmap.html">');
+  });
+  it("still throws on a placeholder the build doesn't supply", () => {
+    expect(() => fillPage("roadmap.html", "{{nope}}", {}, null)).toThrow(/nope/);
+  });
+});
+
 describe("the real page", () => {
   const html = read("site/index.html");
   const values = pageValues(downloadInfo(null), null, "");
 
   it("uses only placeholders the build fills, and none survive", () => {
     for (const cand of [null, { version: "0.2.0-rc1", url: RELEASES_URL }]) {
-      const out = fillTemplate(fillCandidate(html, cand), values);
+      const out = fillPage("index.html", html, values, cand);
       expect(out).not.toMatch(/\{\{|candidate:/);
       expect(out.includes("release candidate")).toBe(Boolean(cand));
     }
   });
-  it("hard-codes no host, so a custom domain needs no change", () => {
-    expect(html).not.toMatch(/github\.io/);
+  it("links to the roadmap", () => {
+    expect(html).toMatch(/href="roadmap\.html"/);
   });
-  it("loads nothing from another site", () => {
-    const srcs = [...html.matchAll(/\b(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]);
-    const links = [...html.matchAll(/<link [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-    for (const u of [...srcs, ...links]) expect(u).not.toMatch(/^(https?:)?\/\//);
+});
+
+describe("the roadmap page", () => {
+  const html = read("site/roadmap.html");
+  const values = pageValues(downloadInfo(null), null, "https://x.test/");
+
+  it("uses only placeholders the build fills, and none survive", () => {
+    const out = fillPage("roadmap.html", html, values, { version: "0.2.0-rc1", url: RELEASES_URL });
+    expect(out).not.toMatch(/\{\{|candidate:|release candidate/);
+    expect(out).toContain('href="https://x.test/roadmap.html"');
   });
+  it("names no version numbers or dates for what isn't shipped", () => {
+    // Icons' coordinates aren't versions: leave the SVG out.
+    const upcoming = html.slice(0, html.indexOf('id="shipped"')).replace(/<svg[\s\S]*?<\/svg>/g, "");
+    expect(upcoming).not.toMatch(/\b\d+\.\d+(\.\d+)?\b/);
+    expect(upcoming).not.toMatch(/\b(20\d\d|January|February|March|April|May|June|July|August|September|October|November|December)\b/);
+    expect(upcoming).not.toMatch(/\b(spring|summer|autumn|winter|this year|next year)\b/i);
+  });
+  it("links home and to the request form", () => {
+    expect(html).toMatch(/href="index\.html"/);
+    expect(html).toContain("https://github.com/canoemoose/Vellum/issues/new");
+  });
+});
+
+for (const file of ["site/index.html", "site/roadmap.html"]) {
+  describe(`${file}, like every page`, () => {
+    const html = read(file);
+    it("hard-codes no host, so a custom domain needs no change", () => {
+      expect(html).not.toMatch(/github\.io/);
+    });
+    it("loads nothing from another site", () => {
+      const srcs = [...html.matchAll(/(?:src|srcset)="([^"]+)"/g)].map((m) => m[1]);
+      const links = [...html.matchAll(/<link [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+      for (const u of [...srcs, ...links]) expect(u).not.toMatch(/^(https?:)?\/\//);
+    });
+  });
+}
+
+describe("stripHtmlComments", () => {
+  it("takes out a comment on a line of its own, and the line", () => {
+    expect(stripHtmlComments("<a>\n  <!-- note -->\n  <b>\n")).toBe("<a>\n  <b>\n");
+  });
+  it("takes out a comment over several lines", () => {
+    expect(stripHtmlComments("<a>\n  <!-- one\n       two -->\n  <b>\n")).toBe("<a>\n  <b>\n");
+  });
+  it("keeps what shares a line with a comment", () => {
+    expect(stripHtmlComments("<a> <!-- x -->\n<b>\n")).toBe("<a>\n<b>\n");
+    expect(stripHtmlComments("<a><!-- x --><b>\n")).toBe("<a><b>\n");
+  });
+  it("takes out whole-line comments in a script, and nothing else there", () => {
+    const html = '<script>\n  // note\n  var u = "https://x.test/a"; // kept: not a whole line\n</script>\n';
+    expect(stripHtmlComments(html)).toBe('<script>\n  var u = "https://x.test/a"; // kept: not a whole line\n</script>\n');
+  });
+});
+
+describe("stripCssComments", () => {
+  it("takes out comments on their own lines and after a value", () => {
+    const css = "/* top\n   more */\n:root {\n  --a: #fff; /* why */\n  /* note */\n  --b: 1px;\n}\n";
+    expect(stripCssComments(css)).toBe(":root {\n  --a: #fff;\n  --b: 1px;\n}\n");
+  });
+  it("leaves a stylesheet without comments alone", () => {
+    expect(stripCssComments('a {\n  content: "";\n}\n')).toBe('a {\n  content: "";\n}\n');
+  });
+});
+
+describe("the served site has no comments", () => {
+  const values = pageValues(downloadInfo(null), null, "");
+  it("in either page", () => {
+    for (const file of ["index.html", "roadmap.html"]) {
+      const out = stripHtmlComments(fillPage(file, read(`site/${file}`), values, null));
+      expect(out).not.toContain("<!--");
+      expect(out).not.toMatch(/^\s*\/\//m);
+      expect(out).toMatch(/<\/html>\s*$/);
+    }
+  });
+  it("in the theme script, which still parses", () => {
+    const out = stripScriptComments(read("site/theme.js"));
+    expect(out).not.toMatch(/^\s*\/\//m);
+    expect(() => new Function(out)).not.toThrow();
+  });
+  it("in the stylesheet", () => {
+    const css = read("site/style.css");
+    const out = stripCssComments(css);
+    expect(out).not.toMatch(/\/\*|\*\//);
+    // Every rule survives: as many braces as before.
+    expect(out.split("{").length).toBe(css.split("{").length);
+    expect(out.split("}").length).toBe(css.split("}").length);
+  });
+});
+
+describe("stripScriptComments", () => {
+  it("takes out whole-line comments only", () => {
+    expect(stripScriptComments('// a\nvar x = "//not this"; // nor this\n  // b\ny();\n')).toBe('var x = "//not this"; // nor this\ny();\n');
+  });
+});
+
+describe("the theme carried between pages", () => {
+  const head = (file) => /<script>\s*(\(function \(\) \{ var m[\s\S]*?)<\/script>/.exec(read(file))?.[1];
+  for (const file of ["site/index.html", "site/roadmap.html"]) {
+    it(`${file} applies ?theme= before the stylesheet loads`, () => {
+      const html = read(file);
+      expect(html.indexOf("theme=")).toBeLessThan(html.indexOf('rel="stylesheet"'));
+      const run = (search) => {
+        const root = { dataset: {} };
+        new Function("location", "document", head(file))({ search }, { documentElement: root });
+        return root.dataset.theme;
+      };
+      expect(run("?theme=dark")).toBe("dark");
+      expect(run("?x=1&theme=light")).toBe("light");
+      expect(run("?theme=purple")).toBeUndefined();
+      expect(run("")).toBeUndefined();
+    });
+    it(`${file} loads theme.js, which carries the theme in its links`, () => {
+      expect(read(file)).toContain('<script src="theme.js"></script>');
+    });
+  }
 });

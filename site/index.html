@@ -3,6 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- A theme picked on another of the site's pages arrives as ?theme=dark: applied here, before
+       anything is drawn (theme.js). -->
+  <script>
+    (function () { var m = /[?&]theme=(light|dark)(&|$)/.exec(location.search); if (m) document.documentElement.dataset.theme = m[1]; })();
+  </script>
   <title>Vellum: a fast PDF viewer for drawings</title>
   <meta name="description" content="A fast PDF and image viewer for people who open drawings, not documents. Free, for Windows 10 and 11.">
   <meta name="color-scheme" content="light dark">
@@ -30,12 +35,14 @@
   <meta name="twitter:image" content="{{ogImage}}">
 </head>
 <body>
+  <!-- The header and footer are copied in roadmap.html: change one, change both. -->
   <header class="nav">
     <div class="wrap nav-row">
       <a class="brand" href="#top"><img src="img/vellum.svg" width="28" height="28" alt=""><span>Vellum</span></a>
       <nav aria-label="Page">
         <a class="nav-link" href="#features">Features</a>
         <a class="nav-link" href="#install">Install</a>
+        <a class="nav-link nav-keep" href="roadmap.html">Roadmap</a>
         <a class="nav-link" href="https://github.com/canoemoose/Vellum">GitHub</a>
         <a class="btn btn-sm" href="{{downloadUrl}}">Download</a>
       </nav>
@@ -195,7 +202,7 @@
           <img class="lt" src="img/hero-light.webp" width="2146" height="1343" loading="lazy" decoding="async" alt="The same drawing in Vellum's light theme.">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="57" y1="0" x2="43" y2="100"/></svg>
         </div>
-        <div class="theme-set" id="theme-set" role="group" aria-label="This page's theme" hidden>
+        <div class="theme-set" role="group" aria-label="This page's theme" data-theme-ui hidden>
           <button type="button" data-theme-set="dark" aria-pressed="false">Dark</button>
           <button type="button" data-theme-set="light" aria-pressed="false">Light</button>
         </div>
@@ -232,6 +239,7 @@
         <div class="ctas">
           <a class="btn" href="{{downloadUrl}}">{{downloadLabel}}</a>
         </div>
+        <p class="more"><a href="roadmap.html">See what's coming <span aria-hidden="true">→</span></a></p>
       </div>
     </section>
   </main>
@@ -242,6 +250,7 @@
         <li><a href="https://github.com/canoemoose/Vellum">Source on GitHub</a></li>
         <li><a href="{{notesUrl}}">Release notes</a></li>
         <li><a href="https://github.com/canoemoose/Vellum/releases">All versions</a></li>
+        <li><a href="roadmap.html">Roadmap</a></li>
         <li><a href="https://github.com/canoemoose/Vellum/blob/main/LICENSE">MIT licence</a></li>
         <li><a href="https://github.com/canoemoose/Vellum#licence">Third-party notices</a> (also in the app: Help &gt; About)</li>
       </ul>
@@ -257,9 +266,8 @@
   </footer>
 
   <script>
-    // The page's only script, and nothing needs it: without it there are no theme buttons, the
-    // page follows the system theme and there's no Mac or Linux note. Nothing is stored; a
-    // refresh goes back to the system theme.
+    // Nothing needs this: without it there's no Mac or Linux note. The theme buttons are in
+    // theme.js.
     (function () {
       // On a Mac or Linux computer, say the download won't run there. Phones and tablets have
       // their own note from CSS (an iPad calls itself a Mac), so they're left out here.
@@ -275,41 +283,8 @@
       // installer: take the note away.
       var phone = document.querySelector(".phone-only");
       if (phone && /win/i.test(platform)) phone.hidden = true;
-
-      var buttons = document.getElementById("theme-set");
-      if (!buttons) return;
-
-      // Theme override. Screenshots pick dark or light with <source media="(prefers-color-scheme:
-      // dark)">, which follows the system, not the page, so those media queries are rewritten too.
-      var DARK = "(prefers-color-scheme: dark)";
-      var sources = [].slice.call(document.querySelectorAll("source[media*='prefers-color-scheme: dark']"));
-      sources.forEach(function (s) { s.dataset.media = s.media; });
-      var metas = [].slice.call(document.querySelectorAll("meta[name='theme-color']"));
-      var system = matchMedia(DARK);
-      function apply(theme) {
-        document.documentElement.dataset.theme = theme;
-        // Dark: the dark sources always apply (their other conditions, like a width, still hold).
-        // Light: they never do, so each picture falls through to its light one.
-        sources.forEach(function (s) { s.media = theme === "dark" ? s.dataset.media.replace(DARK, "(min-width: 0px)") : "not all"; });
-        var colour = theme === "dark" ? "#0c0d0f" : "#f7f7f5";
-        metas.forEach(function (m) { m.content = colour; });
-        mark(theme);
-      }
-      function mark(theme) {
-        [].forEach.call(buttons.querySelectorAll("button"), function (b) {
-          b.setAttribute("aria-pressed", String(b.dataset.themeSet === theme));
-        });
-      }
-      [].forEach.call(buttons.querySelectorAll("button"), function (b) {
-        b.addEventListener("click", function () { apply(b.dataset.themeSet); });
-      });
-      mark(system.matches ? "dark" : "light");
-      // Until a button is pressed the page follows the system, so keep the pressed one in step.
-      system.addEventListener("change", function () {
-        if (!document.documentElement.dataset.theme) mark(system.matches ? "dark" : "light");
-      });
-      buttons.hidden = false;
     })();
   </script>
+  <script src="theme.js"></script>
 </body>
 </html>
