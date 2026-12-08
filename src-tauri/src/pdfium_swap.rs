@@ -344,17 +344,23 @@ pub struct Decoded {
     pub samples: Vec<u8>,
 }
 
-/// Decode a JPEG at full size. None if it can't (CMYK, 12-bit, damaged).
-pub fn decode_jpeg(jpeg: &[u8]) -> Option<Decoded> {
+/// Decode a JPEG at full size, `w` x `h` as the PDF says. None if it can't (CMYK, 12-bit,
+/// damaged) or its own header gives another size. The header is read and checked before
+/// anything is decoded: the decoder allocates for the header's size, and a crafted one would
+/// otherwise ask for gigabytes before any check ran (docs/review-full.md, 47).
+pub fn decode_jpeg(jpeg: &[u8], w: u32, h: u32) -> Option<Decoded> {
     let mut d = jpeg_decoder::Decoder::new(jpeg);
-    let samples = d.decode().ok()?;
+    d.read_info().ok()?;
     let info = d.info()?;
+    if (info.width as u32, info.height as u32) != (w, h) {
+        return None;
+    }
     let channels = match info.pixel_format {
         jpeg_decoder::PixelFormat::L8 => 1,
         jpeg_decoder::PixelFormat::RGB24 => 3,
         _ => return None,
     };
-    let (w, h) = (info.width as u32, info.height as u32);
+    let samples = d.decode().ok()?;
     (samples.len() >= w as usize * h as usize * channels).then_some(Decoded { w, h, channels, samples })
 }
 
@@ -884,10 +890,7 @@ unsafe fn ours_bitmap(b: &dyn PdfiumLibraryBindings, o: FPDF_PAGEOBJECT, info: &
             return None;
         }
         b.FPDFImageObj_GetImageDataRaw(o, raw.as_mut_ptr() as *mut _, len as _);
-        let mut img = decode_jpeg(&raw)?;
-        if img.w != info.w || img.h != info.h {
-            return None;
-        }
+        let mut img = decode_jpeg(&raw, info.w, info.h)?;
         if let Some(icc) = &info.icc {
             if !icc_to_srgb(&mut img, icc) {
                 return None;

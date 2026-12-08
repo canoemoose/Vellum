@@ -309,14 +309,15 @@ fn colours_agree_within_a_level_on_average_and_one_percent_far() {
 #[test]
 fn decode_keeps_every_pixel_and_refuses_garbage() {
     let j = jpeg(&quadrants(1001, 517), 1001, 517);
-    let d = decode_jpeg(&j).unwrap();
+    let d = decode_jpeg(&j, 1001, 517).unwrap();
     assert_eq!((d.w, d.h, d.channels, d.samples.len()), (1001, 517, 3, 1001 * 517 * 3));
     assert!(d.samples[(100 * 1001 + 10) * 3] > 200, "top left red");
-    assert!(decode_jpeg(b"not a jpeg").is_none());
+    assert!(decode_jpeg(b"not a jpeg", 1001, 517).is_none());
+    assert!(decode_jpeg(&j, 1000, 517).is_none(), "not the size the PDF says");
     let grey = ImageBuffer::from_fn(64, 64, |_, _| Luma([77u8]));
     let mut g = Vec::new();
     JpegEncoder::new_with_quality(&mut g, 90).write_image(grey.as_raw(), 64, 64, image::ExtendedColorType::L8).unwrap();
-    assert_eq!(decode_jpeg(&g).unwrap().channels, 1);
+    assert_eq!(decode_jpeg(&g, 64, 64).unwrap().channels, 1);
 }
 
 fn rgb_img(w: u32, h: u32, px: [u8; 3]) -> Decoded {

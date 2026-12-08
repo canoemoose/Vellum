@@ -106,3 +106,30 @@ fn an_image_under_the_limit_still_gets_as_far_as_decoding() {
     let e = vellum_lib::imagedoc::ImageDoc::from_bytes(&png).map(|_| ()).expect_err("no data");
     assert!(!e.starts_with("[image_too_large]"), "under the limit, so not refused for size: {e:?}");
 }
+
+/// A real 16 x 16 grey JPEG whose frame header (SOF0) is changed to claim `w` x `h`.
+fn crafted_jpeg(w: u16, h: u16) -> Vec<u8> {
+    use image::ImageEncoder;
+    let grey = vec![128u8; 16 * 16];
+    let mut j = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut j, 90)
+        .write_image(&grey, 16, 16, image::ExtendedColorType::L8)
+        .unwrap();
+    let sof = j.windows(2).position(|m| m == [0xFF, 0xC0]).expect("a baseline frame header");
+    // FF C0, length (2), precision (1), height (2), width (2).
+    j[sof + 5..sof + 7].copy_from_slice(&h.to_be_bytes());
+    j[sof + 7..sof + 9].copy_from_slice(&w.to_be_bytes());
+    j
+}
+
+#[test]
+fn a_jpeg_in_a_pdf_is_checked_against_its_size_before_it_is_decoded() {
+    // docs/review-full.md, 47. The PDF says 16 x 16; the JPEG's own header says 9000 x 9000
+    // (81 MB of grey). The old code decoded first, allocating for the header's size, and only
+    // then compared.
+    let _g = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
+    let j = crafted_jpeg(9000, 9000);
+    let (r, largest) = largest_during(|| vellum_lib::pdfium_swap::decode_jpeg(&j, 16, 16));
+    assert!(largest < BIG, "nothing big allocated, but {largest} bytes were asked for at once");
+    assert!(r.is_none(), "not the size the PDF says");
+}
