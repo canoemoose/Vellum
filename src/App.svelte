@@ -2080,7 +2080,12 @@
     }
     tabs = { tabs: after.tabs, activeId: null };
     if (after.activeId !== null) await activate(after.activeId);
-    else setTitle(null);
+    else {
+      setTitle(null);
+      // No tab left: the markup tool lets go of the closed document, so Undo can't change it
+      // (docs/review-full.md, 60).
+      readingFollowsDoc();
+    }
   }
 
   async function closeOthers(id: number) {
