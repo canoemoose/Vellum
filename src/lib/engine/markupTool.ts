@@ -132,6 +132,9 @@ export class MarkupTool {
 
   /** Show another tab's markups (or none). */
   attach(doc: MarkupDoc | null): void {
+    // A drag under way in the tab being left is finished there, as its own undo step, rather than
+    // dropped with its markups left where it had them and nothing to undo (docs/review-full.md, 31).
+    if (this.gesture && doc !== this.doc) this.up(0, 0, { shift: false, ctrl: false, alt: false });
     this.finishText();
     this.gesture = null;
     this.clicking = null;
@@ -305,7 +308,17 @@ export class MarkupTool {
     this.commit(this.markups.filter((m) => m.id !== id));
   }
 
+  /**
+   * A drag is under way: undo, redo, delete, nudge, cut and paste wait for it to end. Each move of
+   * a drag replaces the present from where the drag began, so an undo would be silently put back
+   * by the next move, and a delete undone (docs/review-full.md, 31).
+   */
+  private get dragging(): boolean {
+    return this.gesture !== null;
+  }
+
   undo(): void {
+    if (this.dragging) return; // docs/review-full.md, 31
     this.finishText();
     this.previewBase = null; // a hanging preview is dropped (docs/review-full.md, 6)
     if (this.doc?.history.undo()) {
@@ -315,6 +328,7 @@ export class MarkupTool {
   }
 
   redo(): void {
+    if (this.dragging) return; // docs/review-full.md, 31
     this.finishText();
     this.previewBase = null;
     if (this.doc?.history.redo()) {
@@ -326,6 +340,7 @@ export class MarkupTool {
   // ---------------------------------------------------------------- editing commands
 
   deleteSelection(): boolean {
+    if (this.dragging) return false; // docs/review-full.md, 31
     const d = this.doc;
     if (!d?.selection.size) return false;
     // What the lock keeps stays (and stays selected).
@@ -337,6 +352,7 @@ export class MarkupTool {
 
   /** Move the selection by (dx, dy) screen pixels, as arrow keys do. */
   nudge(dxPx: number, dyPx: number): boolean {
+    if (this.dragging) return false; // docs/review-full.md, 31
     const d = this.doc;
     if (!d?.selection.size) return false;
     // Text markups don't move: a selection of only those takes no undo step.
@@ -369,7 +385,7 @@ export class MarkupTool {
 
   /** Copy the selection, then delete it: one undo step. */
   cut(): boolean {
-    if (!this.copy()) return false;
+    if (this.dragging || !this.copy()) return false; // docs/review-full.md, 31
     const d = this.doc!;
     // What the lock keeps is copied (copying is free) but not cut.
     const gone = new Set(this.selected().filter((m) => !defOf(m).ofText && !defOf(m).fixed && d.editable(m)).map((m) => m.id));
@@ -448,12 +464,12 @@ export class MarkupTool {
    */
   async paste(where: "pointer" | "centre" = "pointer"): Promise<boolean> {
     const doc = this.doc;
-    if (!doc) return false;
+    if (!doc || this.dragging) return false; // docs/review-full.md, 31
     const target = this.pasteTarget(where);
     const clip: ClipRead = this.opts.clipboard ? await this.opts.clipboard.read() : this.memClip ? { kind: "markups", json: this.memClip } : { kind: "none" };
     // The target is a page of the document in front when Paste was pressed: another tab brought
     // forward while the clipboard was read gets nothing (docs/review-full.md, 35).
-    if (this.doc !== doc || !target) return false;
+    if (this.doc !== doc || !target || this.dragging) return false;
     if (clip.kind === "picture") {
       if (!this.opts.onPicture) return false;
       this.opts.onPicture(clip, target.page, target.p);

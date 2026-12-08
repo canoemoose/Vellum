@@ -2580,7 +2580,8 @@
     if (e.repeat && !(ctrl && e.key === "Tab")) return;
     let handled = true;
     if (ctrl && e.key === "Tab") {
-      const t = cycle(tabs, e.shiftKey ? -1 : 1);
+      // Not in the middle of a drag: the tab waits for it to end (docs/review-full.md, 31).
+      const t = markupTool?.active ? null : cycle(tabs, e.shiftKey ? -1 : 1);
       if (t) activate(t.id);
     } else if (ctrl && !e.shiftKey && k === "w") {
       if (active) closeTab(active.id);
