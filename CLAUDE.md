@@ -101,6 +101,10 @@ publishing the draft is what makes installed copies offer the update. In order:
    releases needn't repeat it; with no such line the pill shows only the version.
 5. GitHub serves the previous version's update file for up to a minute after publishing, so
    wait before testing with Help > Check for updates.
+6. For a feature release, bring the homepage's roadmap page (`site/roadmap.html`) up to date:
+   its headline moves from Next to Recently shipped, and the next release's items move up from
+   Planned. No version numbers or dates above Recently shipped (the tests check). Patch
+   releases leave it alone, unless one ships something the page lists.
 
 Notes:
 

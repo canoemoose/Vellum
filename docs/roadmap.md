@@ -7,6 +7,10 @@ a patch of their own, 0.2.2). The contents of each release are still a suggestio
 brief is written. Read through and brought up to date on 30 November 2026, at the end of
 0.2.1.
 
+The public version is the homepage's roadmap page, `site/roadmap.html` ([its
+brief](roadmap-page-brief.md)): features only, no version numbers or dates. Keep it in step at
+each feature release (CLAUDE.md, Releasing).
+
 The [backlog](backlog.md) is everything that isn't built, in no order. This file is the order:
 what goes in which release, and why. It only names items; the detail stays in the backlog and
 the scopes that points to. Every backlog item of any size is either in a release below or
@@ -289,7 +293,8 @@ for, and nothing free does it well. Not scoped at all yet.
 
 ## 0.7.0: Windows
 
-Headline: **tabs that tear off into their own window.** Large and touches everything, which is
+Headline: **tabs that tear off into their own window**, and move between windows (Matt, 8
+December 2026). Large and touches everything, which is
 why it's last; comparison covers much of the need before it.
 
 These two are far enough off that the order is a guess. They are here so that they have a
