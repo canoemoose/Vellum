@@ -64,7 +64,11 @@
   style:padding="{Math.max(0, p.pad - lift * t.size) * p.scale}px {p.pad * p.scale}px"
   style:color={colour}
   oninput={(e) => p.onInput((e.currentTarget as HTMLTextAreaElement).value)}
-  onblur={() => p.onDone()}
+  onblur={() => {
+    // Switching to another app isn't leaving the box: the typing resumes on return
+    // (docs/review-full.md, 28).
+    if (document.hasFocus()) p.onDone();
+  }}
   onkeydown={(e) => {
     e.stopPropagation(); // typing never reaches the viewer's or the shell's shortcuts
     if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {

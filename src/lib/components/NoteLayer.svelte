@@ -242,7 +242,11 @@
       aria-label="Note"
       spellcheck="true"
       style:height="{editorAt.h}px"
-      onblur={done}
+      onblur={() => {
+        // Switching to another app isn't leaving the note: the typing resumes on return
+        // (docs/review-full.md, 28).
+        if (document.hasFocus()) done();
+      }}
       onkeydown={(e) => {
         e.stopPropagation(); // typing never reaches the viewer's or the shell's shortcuts
         if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
