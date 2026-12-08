@@ -16,7 +16,7 @@
   import { FILL_COLOURS, LINE_COLOURS } from "../markup/palette";
   import StampLikeness from "./signature/StampLikeness.svelte";
   import PopChoice from "./PopChoice.svelte";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import { unshownTip } from "../shell/save";
   import { DASHES, dashOption } from "../markup/dash";
   import { outFrom } from "../shell/popout";
@@ -83,6 +83,8 @@
     text: TextStyle | null;
     /** The kind's name, "Arrow", with its tool out or one selected; "2 markups" for several. */
     label: string;
+    /** What the bar is for (the tool and the selected ids): the colour picker closes when it changes. */
+    subject?: string;
     /**
      * A stamp or signature selected (or just placed): a button with its likeness, after the label,
      * that opens the stamp grid to swap it for another (Matt's review).
@@ -171,6 +173,17 @@
 
   /** The custom colour picker that's open, and for which palette. */
   let picker = $state<{ which: "stroke" | "fill" | "text"; value: Rgb; anchor: DOMRect; opener: HTMLElement } | null>(null);
+
+  // The selection (or tool) changed under it, by the keyboard say: the picker closes, so it
+  // doesn't recolour what it wasn't opened for (docs/review-full.md, 68). Compared by value: the
+  // bar's props are made afresh on every change, a pick included.
+  let pickerFor = untrack(() => p.subject);
+  $effect(() => {
+    const s = p.subject;
+    if (s === pickerFor) return;
+    pickerFor = s;
+    untrack(() => (picker = null));
+  });
 
   function openPicker(e: MouseEvent, which: "stroke" | "fill" | "text", value: Rgb | null) {
     if (picker?.which === which) {

@@ -351,13 +351,16 @@
     const mt = markupTool;
     if (!mt || !pdfDoc) return null;
     const tool = toolById(mt.tool);
+    // What the bar is for, as a string: the custom colour picker closes when it changes, so it
+    // never recolours a selection it wasn't opened for (docs/review-full.md, 68).
+    const subject = `${mt.tool}|${[...(mt.doc?.selection ?? [])].join(",")}`;
     // The Stamp and Signature tools (Matt's review): no bar until one is placed; then the bar is
     // that one's (still selected), and what's changed there is remembered for the next.
     if (tool && (tool.id === "stamp" || tool.id === "signature")) {
       const sel = mt.selected();
       const m = sel.length === 1 && sel[0].kind === "stamp" ? sel[0] : null;
       const bar = m ? barFor([subjectOf(m)]) : null;
-      return m && bar ? { bar, kinds: [m.kind], tool: tool.id, style: m.style, text: null, label: labelOf(m), sides: null } : null;
+      return m && bar ? { bar, kinds: [m.kind], tool: tool.id, style: m.style, text: null, label: labelOf(m), sides: null, subject } : null;
     }
     if (tool?.kind) {
       // Stage 8: a stamp tool's bar follows what it has armed (a text stamp has a colour).
@@ -369,7 +372,7 @@
       if (!bar) return null;
       const own = styleFor(settings.markup, tool.id);
       const style = armed?.content.type === "text" ? { ...own, stroke: armed.content.colour } : own;
-      return { bar, kinds: [tool.kind], tool: tool.id, style, text: bar.text ? textFor(settings.markup, tool.id) : null, label: tool.label, sides: bar.sides ? sidesFor(settings.markup, tool.id) : null };
+      return { bar, kinds: [tool.kind], tool: tool.id, style, text: bar.text ? textFor(settings.markup, tool.id) : null, label: tool.label, sides: bar.sides ? sidesFor(settings.markup, tool.id) : null, subject };
     }
     // docs/edit-lock-brief.md, 2: what the file's lock keeps is selected but offers nothing to
     // change, so it has no bar (Matt's review: not even a label; the padlock says it). Mixed in,
@@ -380,7 +383,7 @@
     if (!bar) return null;
     const kinds = [...new Set(sel.map((m) => m.kind))];
     const t = sel.find((m) => "textStyle" in m) as Extract<Markup, { textStyle: TextStyle }> | undefined;
-    return { bar, kinds, tool: null, style: sel[0].style, text: t ? t.textStyle : null, label: sel.length === 1 ? labelOf(sel[0]) : `${sel.length} markups`, sides: bar.sides ? mt.selectedSides() : null };
+    return { bar, kinds, tool: null, style: sel[0].style, text: t ? t.textStyle : null, label: sel.length === 1 ? labelOf(sel[0]) : `${sel.length} markups`, sides: bar.sides ? mt.selectedSides() : null, subject };
   });
 
   /**
@@ -3191,7 +3194,7 @@
         <!-- Floats over the top of the canvas: showing or hiding it never resizes the canvas,
              so the drawing doesn't move under the pointer. -->
         <PropertiesStrip
-          bar={strip.bar} kinds={strip.kinds} style={strip.style} text={strip.text} label={strip.label} unshown={stripUnshown}
+          bar={strip.bar} kinds={strip.kinds} style={strip.style} text={strip.text} label={strip.label} subject={strip.subject} unshown={stripUnshown}
           {...measureStrip}
           sides={strip.sides} onSides={stripSides}
           {...dimensionStrip}
