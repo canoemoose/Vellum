@@ -391,7 +391,7 @@ describe("the theme carried between pages", () => {
 
 // docs/review-full.md, 103: --out is deleted before the copy, so it must be a folder of its own.
 describe("the output folder", () => {
-  const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\/]$/, "");
+  const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
   const tracked = trackedFiles(root);
   const refuse = (dir) => outRefusal(resolve(root, dir), root, tracked);
 
@@ -416,6 +416,12 @@ describe("the output folder", () => {
     expect(refuse("src/lib")).toMatch(/tracks/);
     expect(refuse("./tools/../src")).toMatch(/tracks/);
     expect(refuse("tools/build-site.mjs")).toMatch(/tracks/);
+  });
+  it("refuses git's own folder, which holds nothing git tracks", () => {
+    expect(refuse(".git")).toMatch(/git's own/);
+    expect(refuse(".git/hooks")).toMatch(/git's own/);
+    expect(outRefusal("/r/.GIT", "/r", [], true)).toMatch(/git's own/);
+    expect(refuse(".github-old")).toBeNull();
   });
   it("matches case-insensitively where the file system does", () => {
     expect(outRefusal("/r/SRC", "/r", ["src/a.ts"], true)).toMatch(/tracks/);

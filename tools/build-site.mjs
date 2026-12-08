@@ -281,13 +281,13 @@ async function fetchApi(url, token) {
 
 /** The files git tracks in the repository at `root`, relative and with forward slashes. */
 export function trackedFiles(root) {
-  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split(" ").filter(Boolean);
+  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\0").filter(Boolean);
 }
 
 /**
  * Why the output folder `out` mustn't be used, or null if it may: it is deleted before the copy,
  * so it has to be a folder inside the repository at `root`, not the repository itself, holding
- * nothing git tracks (`tracked`, from trackedFiles). `caseless` where the file system ignores
+ * nothing git tracks (`tracked`, from trackedFiles), and not .git. `caseless` where the file system ignores
  * case. docs/review-full.md, 103.
  */
 export function outRefusal(out, root, tracked, caseless = process.platform === "win32") {
@@ -296,6 +296,8 @@ export function outRefusal(out, root, tracked, caseless = process.platform === "
   if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return `${out} is outside the repository`;
   const fold = (p) => (caseless ? p.toLowerCase() : p);
   const dir = fold(rel.split(sep).join("/"));
+  // The repository's history: inside it, and holding nothing git tracks.
+  if (dir === ".git" || dir.startsWith(".git/")) return `${out} is git's own folder`;
   const hit = tracked.find((f) => fold(f) === dir || fold(f).startsWith(`${dir}/`));
   return hit ? `git tracks files in ${out} (${hit})` : null;
 }
