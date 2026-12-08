@@ -80,6 +80,8 @@ describe("settleTab (review 2)", () => {
     const a: T = { id: 1, dirty: true };
     const ok = await settleTab(a, {
       dirty: (t) => t.dirty,
+      canSave: () => true,
+      saveCopy: async () => true,
       activeId: () => active,
       activate: async (id) => void (active = id),
       ask: async () => {
@@ -100,6 +102,8 @@ describe("settleTab (review 2)", () => {
     const saved: number[] = [];
     const ok = await settleTab({ id: 1, dirty: true }, {
       dirty: (t) => t.dirty,
+      canSave: () => true,
+      saveCopy: async () => true,
       activeId: () => 2,
       activate: async () => {},
       ask: async () => "Save",
@@ -117,6 +121,8 @@ describe("settleTab (review 2)", () => {
     const discarded: number[] = [];
     const deps = (answer: string | null) => ({
       dirty: () => true,
+      canSave: () => true,
+      saveCopy: async () => true,
       activeId: () => 1,
       activate: async () => {},
       ask: async () => answer,

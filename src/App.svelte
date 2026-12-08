@@ -28,7 +28,7 @@
   import { type FileInfo, type Stamp, copyBlocked, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { KeyedDelay, RecoveryRecords, forChangedFile, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
-  import { settleTab as settleTabWith } from "./lib/shell/settle";
+  import { type SettleDeps, settleAll as settleAllWith, settleTab as settleTabWith } from "./lib/shell/settle";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
   import EditLock from "./lib/components/EditLock.svelte"; // Existing annotations
   import type { Dock } from "./lib/shell/dock";
@@ -1576,15 +1576,28 @@
     }
   }
 
+  /**
+   * Whether Save can write the tab's file. Not after a save whose reopen failed: the file isn't
+   * shown, so in front the viewer has no document, and behind it the tab kept no view.
+   */
+  function tabCanSave(x: Tab): boolean {
+    if (x.kind !== "pdf" || x.status !== "open") return true; // Save says why itself
+    return x.id === tabs.activeId ? !!viewer?.doc : !!x.view;
+  }
+
+  const settleDeps: SettleDeps<Tab> = {
+    dirty: (x) => x.marks.dirty,
+    canSave: tabCanSave,
+    activeId: () => tabs.activeId,
+    activate,
+    ask: (xs, buttons) => ask("Unsaved markups", unsavedMessage(xs.map((x) => x.title)), buttons),
+    saveActive,
+    saveCopy,
+    discard: (x) => recovery.drop(recoveryKey(pathKey(x.path))),
+  };
+
   function settleTabNow(t: Tab): Promise<boolean> {
-    return settleTabWith(t, {
-      dirty: (x) => x.marks.dirty,
-      activeId: () => tabs.activeId,
-      activate,
-      ask: (x) => ask("Unsaved markups", unsavedMessage([x.title]), ["Save", "Don't save", "Cancel"]),
-      saveActive,
-      discard: (x) => recovery.drop(recoveryKey(pathKey(x.path))),
-    });
+    return settleTabWith(t, settleDeps);
   }
 
   /** Before Vellum closes (window close, update): save, discard or cancel. True to go ahead. */
@@ -1597,20 +1610,8 @@
     }
   }
 
-  async function settleAllNow(): Promise<boolean> {
-    const dirty = dirtyTabs();
-    if (!dirty.length) return true;
-    const a = await ask("Unsaved markups", unsavedMessage(dirty.map((t) => t.title)), [dirty.length > 1 ? "Save all" : "Save", "Don't save", "Cancel"]);
-    if (a === "Don't save") {
-      for (const t of dirty) await recovery.drop(recoveryKey(pathKey(t.path)));
-      return true;
-    }
-    if (a !== "Save" && a !== "Save all") return false;
-    for (const t of dirty) {
-      await activate(t.id);
-      if (!(await saveActive())) return false;
-    }
-    return true;
+  function settleAllNow(): Promise<boolean> {
+    return settleAllWith(tabs.tabs, settleDeps);
   }
 
   // ---------------------------------------------------------------- crash recovery
