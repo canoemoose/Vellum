@@ -19,6 +19,14 @@ describe("stamp fields", () => {
     expect(fillFields("{author}, {file}, {date}", { ...v, file: "" })).toBe("Matt James, 15 Nov 2026");
   });
 
+  // docs/review-full.md, 149
+  it("tidies separators in the stamp's own wording, never in what a field fills in", () => {
+    expect(fillFields("{file}", { ...v, file: "--GA--101--" })).toBe("--GA--101--");
+    expect(fillFields("{author} - {file}", { ...v, author: "", file: "A--B -/- C.pdf" })).toBe("A--B -/- C.pdf");
+    expect(fillFields("{file}, {author}", { ...v, author: "", file: "rev-" })).toBe("rev-");
+    expect(fillFields("CHECKED, , {page}", v)).toBe("CHECKED, 3"); // its own wording is still tidied
+  });
+
   it("leaves braces that aren't a field as typed, and takes \\{ and \\} as braces", () => {
     expect(fillFields("{drawing} by {author}", v)).toBe("{drawing} by Matt James");
     expect(fillFields("\\{author\\} is {author}", v)).toBe("{author} is Matt James");

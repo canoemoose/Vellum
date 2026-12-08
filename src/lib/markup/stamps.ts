@@ -130,15 +130,21 @@ export function fillFields(s: string, v: FieldValues): string {
   };
   // \{ and \} are braces as typed (held aside so the tidying below doesn't touch them).
   const OPEN = "\u0001", CLOSE = "\u0002";
+  // So are the fields' values: the tidying is of the stamp's own wording around a field that
+  // came out empty, never of what a field filled in ("A--B.pdf" keeps its dashes:
+  // docs/review-full.md, 149). An empty field is gone before the tidying, so its separator goes.
+  const held: string[] = [];
+  const hold = (x: string) => (x ? `\u0003${held.push(x) - 1}\u0004` : "");
   return s
     .replace(/\\([{}])/g, (_, b: string) => (b === "{" ? OPEN : CLOSE))
     .replace(/\{(\w+)\}/g, (all, k: string) => {
       const key = k.toLowerCase() as StampField;
-      return STAMP_FIELDS.includes(key) ? value[key] : all;
+      return STAMP_FIELDS.includes(key) ? hold(value[key]) : all;
     })
     .replace(/\s*([,;|·/-])(\s*[,;|·/-])+/g, "$1")
     .replace(/^[\s,;|·/-]+|[\s,;|·/-]+$/g, "")
     .replace(/\s+/g, " ")
+    .replace(/\u0003(\d+)\u0004/g, (_, i: string) => held[Number(i)])
     .replaceAll(OPEN, "{")
     .replaceAll(CLOSE, "}");
 }
