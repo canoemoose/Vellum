@@ -170,14 +170,15 @@
   const pos = $derived(dockPosition(p.dock, p.areaW, p.areaH, w, h));
 
   /** The custom colour picker that's open, and for which palette. */
-  let picker = $state<{ which: "stroke" | "fill" | "text"; value: Rgb; anchor: DOMRect } | null>(null);
+  let picker = $state<{ which: "stroke" | "fill" | "text"; value: Rgb; anchor: DOMRect; opener: HTMLElement } | null>(null);
 
   function openPicker(e: MouseEvent, which: "stroke" | "fill" | "text", value: Rgb | null) {
     if (picker?.which === which) {
       picker = null;
       return;
     }
-    picker = { which, value: value ?? [0.5, 0.5, 0.5], anchor: (e.currentTarget as HTMLElement).getBoundingClientRect() };
+    const opener = e.currentTarget as HTMLElement;
+    picker = { which, value: value ?? [0.5, 0.5, 0.5], anchor: opener.getBoundingClientRect(), opener };
   }
 
   function pick(c: Rgb) {
@@ -638,7 +639,7 @@
 {/snippet}
 
 {#if picker}
-  <ColourPicker value={picker.value} anchor={picker.anchor} onPick={pick} onClose={() => (picker = null)} />
+  <ColourPicker value={picker.value} anchor={picker.anchor} opener={picker.opener} onPick={pick} onClose={() => (picker = null)} />
 {/if}
 
 <style>

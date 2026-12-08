@@ -13,6 +13,8 @@
     value: Rgb;
     /** Where to open: the swatch's rectangle on screen. */
     anchor: DOMRect;
+    /** The swatch that opened it: a press there is left to the swatch, which closes it. */
+    opener?: HTMLElement;
     onPick: (c: Rgb) => void;
     onClose: () => void;
   }
@@ -105,7 +107,10 @@
 
   onMount(() => {
     const outside = (e: PointerEvent) => {
-      if (!picking && !box.contains(e.target as Node)) p.onClose();
+      // Not a press on the swatch that opened it: its own click closes it, and closing it here
+      // first would have that click open it again (docs/review-full.md, 67).
+      const t = e.target as Node;
+      if (!picking && !box.contains(t) && !p.opener?.contains(t)) p.onClose();
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !picking) {

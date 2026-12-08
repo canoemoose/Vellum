@@ -16,6 +16,8 @@
   let { value, onPick, label = "Colour", colours = LINE_COLOURS }: Props = $props();
 
   let anchor = $state<DOMRect | null>(null);
+  /** The custom swatch, so a press on it is left to its own click (docs/review-full.md, 67). */
+  let opener = $state<HTMLElement>();
   const css = (c: readonly number[]) => `rgb(${c.map((v) => Math.round(v * 255)).join(", ")})`;
   const isCustom = $derived(value !== null && !colours.some((q) => sameColour(q.c, value)));
 </script>
@@ -27,6 +29,7 @@
   {/each}
   <button
     type="button"
+    bind:this={opener}
     class="sw custom"
     class:on={isCustom}
     aria-label="Custom colour"
@@ -38,7 +41,7 @@
 </span>
 
 {#if anchor}
-  <ColourPicker value={value ?? [0, 0, 0]} {anchor} onPick={(c) => onPick(c)} onClose={() => (anchor = null)} />
+  <ColourPicker value={value ?? [0, 0, 0]} {anchor} {opener} onPick={(c) => onPick(c)} onClose={() => (anchor = null)} />
 {/if}
 
 <style>
