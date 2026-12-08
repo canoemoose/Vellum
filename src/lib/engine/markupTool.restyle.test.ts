@@ -6,13 +6,15 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { installFakes, openViewer } from "./testkit";
 import { MarkupTool } from "./markupTool";
 import { MarkupDoc } from "./markupDoc";
-import { type Markup, type Style, DEFAULT_TEXT, defaultStyle } from "../markup/types";
+import { type LineEnd, type Markup, type Style, DEFAULT_TEXT, applyStyle, arrowEnds, defaultStyle } from "../markup/types";
 
 beforeEach(installFakes);
 
 const meta = { author: "Tester", created: "2026-11-15T10:00:00Z", modified: "2026-11-15T10:00:00Z" };
 const rect = (id: string, style: Partial<Style> = {}): Markup => ({ id, page: 0, kind: "rect", rect: [100, 100, 200, 160], style: { ...defaultStyle("rect"), ...style }, meta }) as Markup;
 const text = (id: string): Markup => ({ id, page: 0, kind: "text", rect: [100, 200, 300, 240], text: "Hello", textStyle: { ...DEFAULT_TEXT }, style: defaultStyle("text"), meta }) as Markup;
+
+const arrow = (id: string, ends: [LineEnd, LineEnd]): Markup => ({ id, page: 0, kind: "arrow", from: [100, 300], to: [300, 300], style: { ...defaultStyle("arrow"), ends }, meta }) as Markup;
 
 /** A tab holding `ms` as saved (not dirty, nothing to undo), all of them selected. */
 async function setup(ms: Markup[]) {
@@ -78,5 +80,29 @@ describe("a restyle that changes nothing (docs/review-full.md, 74)", () => {
     t.undo();
     expect(doc.byId("b")!.style.width).toBe(1);
     expect(doc.history.canUndo).toBe(false);
+  });
+});
+
+describe("one end of several arrows (docs/review-full.md, 64)", () => {
+  it("changing Head changes only the heads: each arrow keeps its own tail", async () => {
+    const { doc, t } = await setup([arrow("a", ["dot", "open"]), arrow("b", ["bar", "open"]), arrow("c", ["none", "open"])]);
+    expect(t.restyle({ end: { at: 1, to: "filled" } })).toBe(true);
+    expect(["a", "b", "c"].map((id) => arrowEnds(doc.byId(id)!.style))).toEqual([["dot", "filled"], ["bar", "filled"], ["none", "filled"]]);
+    // And Tail only the tails.
+    t.restyle({ end: { at: 0, to: "slash" } });
+    expect(["a", "b", "c"].map((id) => arrowEnds(doc.byId(id)!.style))).toEqual([["slash", "filled"], ["slash", "filled"], ["slash", "filled"]]);
+  });
+
+  it("never makes an arrow a line: one whose tail is None keeps its head when None is chosen", async () => {
+    const { doc, t } = await setup([arrow("a", ["dot", "open"]), arrow("b", ["none", "open"])]);
+    t.restyle({ end: { at: 1, to: "none" } });
+    expect(arrowEnds(doc.byId("a")!.style)).toEqual(["dot", "none"]);
+    expect(arrowEnds(doc.byId("b")!.style)).toEqual(["none", "open"]);
+  });
+
+  it("a tool's remembered style takes the end into its own ends, never stores the patch", () => {
+    const s = applyStyle({ ...defaultStyle("arrow"), ends: ["dot", "open"] }, { end: { at: 1, to: "bar" } });
+    expect(s.ends).toEqual(["dot", "bar"]);
+    expect("end" in s).toBe(false);
   });
 });

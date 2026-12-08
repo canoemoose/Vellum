@@ -7,7 +7,7 @@
   // the sides it's a thin column where the drawing area is tall enough for the largest bar (a
   // text box's), else a wider stack of sections: decided by the area, never by the tool, so it
   // doesn't jump about. Each palette ends with a custom colour (ColourPicker, with an eyedropper).
-  import { type Align, type LineEnd, type MarkupKind, type Rgb, type Style, type TextStyle, DEFAULT_TEXT, SPACINGS, arrowEnds, fillOpacity, fullText } from "../markup/types";
+  import { type Align, type LineEnd, type MarkupKind, type Rgb, type Style, type StylePatch, type TextStyle, DEFAULT_TEXT, SPACINGS, arrowEnds, fillOpacity, fullText } from "../markup/types";
   import { type Family, cssFamily } from "../markup/fonts";
   import { type Dock, type Edge, DOCK_MARGIN, dockAt, dockPosition, isSide } from "../shell/dock";
   import { sameColour as same } from "../markup/colour";
@@ -114,7 +114,7 @@
     areaW: number;
     areaH: number;
     /** live: a slider being dragged (show it, don't record it); a final call without follows. */
-    onStyle: (patch: Partial<Style>, live?: boolean) => void;
+    onStyle: (patch: StylePatch, live?: boolean) => void;
     onText: (patch: Partial<TextStyle>) => void;
     /** The bar was dragged (done: let go, so remember it). */
     onDock: (d: Dock, done: boolean) => void;
@@ -151,11 +151,9 @@
     const d = name === null ? p.style.dash : (DASHES.find((o) => o.name === name)?.dash ?? null);
     return d?.length ? d.map((v) => v * 1.4).join(" ") : "none";
   };
-  function setEnd(i: 0 | 1, e: LineEnd) {
-    const ends = arrowEnds(p.style);
-    ends[i] = e;
-    p.onStyle({ ends });
-  }
+  // Just the one end, set on each markup's own pair: the first one's whole pair would overwrite
+  // every other arrow's other end (docs/review-full.md, 64).
+  const setEnd = (i: 0 | 1, e: LineEnd) => p.onStyle({ end: { at: i, to: e } });
 
   const css = (c: Rgb) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
   const vertical = $derived(isSide(p.dock.edge));

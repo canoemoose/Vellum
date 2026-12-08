@@ -24,7 +24,7 @@
   import { confirm as confirmSave, styleFor, textFor, sidesFor } from "./lib/markup/prefs";
   import type { Frame } from "./lib/markup/pdf";
   import { TEXT_PAD } from "./lib/markup/ops";
-  import type { Markup, Style, TextStyle } from "./lib/markup/types";
+  import { type Markup, type Style, type StylePatch, type TextStyle, applyStyle } from "./lib/markup/types";
   import { type FileInfo, type Stamp, copyBlocked, copyName, nonFiniteMarkup, recoveryKey, saveFirstQuestion, stampTexts, unshownChars, saveConfirmation, unlockWarnings, unsavedMessage, winAnsiWarning } from "./lib/shell/save";
   import { KeyedDelay, RecoveryRecords, forChangedFile, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
@@ -441,7 +441,7 @@
   /** The properties bar's dock while it's being dragged (saved when let go). */
   let liveDock = $state<Dock | null>(null);
 
-  function stripStyle(patch: Partial<Style>, live = false) {
+  function stripStyle(patch: StylePatch, live = false) {
     const mt = markupTool;
     if (!mt || !strip) return;
     // A slider being dragged: show it on the markups, but remember nothing until it's let go.
@@ -452,7 +452,7 @@
     // Each tool remembers its last style: set with the tool out (rule 7).
     const id = strip.tool;
     if (id) {
-      settings.markup = { ...settings.markup, styles: { ...settings.markup.styles, [id]: { ...styleFor(settings.markup, id), ...patch } } };
+      settings.markup = { ...settings.markup, styles: { ...settings.markup.styles, [id]: applyStyle(styleFor(settings.markup, id), patch) } }; // docs/review-full.md, 64
       save();
     }
     // Stage 8: a text stamp's colour is what it places next.

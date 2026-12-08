@@ -38,6 +38,25 @@ export function arrowEnds(s: Style): [LineEnd, LineEnd] {
   return Array.isArray(s.ends) && s.ends.length === 2 && ok(s.ends[0]) && ok(s.ends[1]) ? [s.ends[0], s.ends[1]] : [...DEFAULT_ENDS];
 }
 
+/**
+ * A change of style from the properties bar: any of a style's settings, or just one end of an
+ * arrow (0 the tail, 1 the head), so a change of head leaves each arrow's own tail as it is
+ * (docs/review-full.md, 64). `end` is never stored: applyStyle turns it into `ends`.
+ */
+export type StylePatch = Partial<Style> & { end?: { at: 0 | 1; to: LineEnd } };
+
+/** Style `s` with `patch` over it, an end set on `s`'s own ends (docs/review-full.md, 64). */
+export function applyStyle(s: Style, patch: StylePatch): Style {
+  const { end, ...rest } = patch;
+  const next: Style = { ...s, ...rest };
+  if (end) {
+    const ends = arrowEnds(next);
+    ends[end.at] = end.to;
+    next.ends = ends;
+  }
+  return next;
+}
+
 export type Align = "left" | "center" | "right";
 
 export interface TextStyle {

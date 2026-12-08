@@ -10,7 +10,7 @@ import { type Op, opsFor } from "../markup/ops";
 import { fitText } from "../markup/textbox";
 import { rebase } from "../markup/history";
 import { type HandleId, dragHandle, handleAt, handleCursor, handles, hits, insideMarquee, moveBy, partAt, orthoFrom, rectPts, shapeBounds, simplify, snapAngle, squareFrom, turnOf } from "../markup/geometry";
-import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, newId, normRect, sameStyle, sameTextStyle } from "../markup/types";
+import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, type StylePatch, applyStyle, arrowEnds, newId, normRect, sameStyle, sameTextStyle } from "../markup/types";
 import { type Draw, type DrawContext, type KindDef, type Shape, MIN_BOX_PX, aimsAtDrawing, pointLock } from "../markup/kinds/kind";
 import { defOf, kindOf } from "../markup/kinds";
 import { toolById, withPreset } from "../markup/tools";
@@ -479,13 +479,17 @@ export class MarkupTool {
   /** The markups as they were before a live preview (a slider being dragged), if one is showing. */
   private previewBase: Markup[] | null = null;
 
-  private styled(from: Markup[], sel: Set<string>, patch: Partial<Style>, text?: Partial<TextStyle>): Markup[] {
+  private styled(from: Markup[], sel: Set<string>, patch: StylePatch, text?: Partial<TextStyle>): Markup[] {
     const d = this.doc;
     return from.map((m) => {
       // An annotation Vellum can't redraw keeps its own look (kind.ts, fixed); one the lock
       // keeps isn't restyled.
       if (!sel.has(m.id) || defOf(m).fixed || (d && !d.editable(m))) return m;
-      let next = { ...m, style: { ...m.style, ...patch } } as Markup;
+      // An end is set on each markup's own pair (docs/review-full.md, 64); an arrow that isn't a
+      // line keeps its ends rather than lose both (rule A1: the bar offers that only from the first).
+      let style = applyStyle(m.style, patch);
+      if (m.kind === "arrow" && patch.end && arrowEnds(style).every((e) => e === "none")) style = { ...style, ends: arrowEnds(m.style) };
+      let next = { ...m, style } as Markup;
       if (text && "textStyle" in next) next = { ...next, textStyle: { ...next.textStyle, ...text } };
       // One that already looks like this is left exactly as it is: no undo step, not re-dated,
       // the tab not dirtied (docs/review-full.md, 74). Per markup, so the rest of a selection
@@ -501,7 +505,7 @@ export class MarkupTool {
    * Show a style on the selected markups without an undo step (while a slider is dragged).
    * The next restyle() makes it one step from where the preview started.
    */
-  preview(patch: Partial<Style>): boolean {
+  preview(patch: StylePatch): boolean {
     const d = this.doc;
     if (!d?.selection.size) return false;
     if (!this.previewBase) this.opts.onLift?.([...this.changeable()]);
@@ -513,7 +517,7 @@ export class MarkupTool {
   }
 
   /** Change the style of the selected markups. */
-  restyle(patch: Partial<Style>, text?: Partial<TextStyle>): boolean {
+  restyle(patch: StylePatch, text?: Partial<TextStyle>): boolean {
     const d = this.doc;
     if (this.previewBase && d) {
       d.history.replace(rebase(this.previewBase, this.markups));
