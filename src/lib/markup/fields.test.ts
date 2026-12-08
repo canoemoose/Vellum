@@ -2,7 +2,7 @@
 // {time}, {file} and {page}, filled in when the stamp is placed; \{ and \} for braces as typed.
 
 import { describe, expect, it } from "vitest";
-import { DEFAULT_LINE, type FieldValues, cleanLabel, fillFields, filledStamp, hasFields, lineOf, sanitiseOwnTexts, sanitiseStampPrefs, subFor, withLine } from "./stamps";
+import { DEFAULT_LINE, type FieldValues, blankStampReason, cleanLabel, fillFields, filledStamp, hasFields, lineOf, sanitiseOwnTexts, sanitiseStampPrefs, subFor, withLine } from "./stamps";
 
 const v: FieldValues = { author: "Matt James", now: new Date(2026, 10, 15, 9, 5), file: "GA-101 rev C.pdf", page: 3 };
 
@@ -25,6 +25,17 @@ describe("stamp fields", () => {
     expect(fillFields("{author} - {file}", { ...v, author: "", file: "A--B -/- C.pdf" })).toBe("A--B -/- C.pdf");
     expect(fillFields("{file}, {author}", { ...v, author: "", file: "rev-" })).toBe("rev-");
     expect(fillFields("CHECKED, , {page}", v)).toBe("CHECKED, 3"); // its own wording is still tidied
+  });
+
+  // docs/review-full.md, 147
+  it("refuses a stamp whose main line is only an author, with no author set", () => {
+    const red: [number, number, number] = [0.85, 0.1, 0.1];
+    const c = filledStamp({ type: "text", label: "{AUTHOR}", sub: "{date}", colour: red }, { ...v, author: "" });
+    expect(c.label).toBe("{AUTHOR}"); // what would be printed
+    expect(blankStampReason(c, { ...v, author: " " })).toBe("Set an author first");
+    expect(blankStampReason(filledStamp({ ...c, fields: undefined, label: "{AUTHOR}" }, v), v)).toBeNull();
+    expect(blankStampReason(filledStamp({ type: "text", label: "CHECKED {AUTHOR}", sub: null, colour: red }, { ...v, author: "" }), { ...v, author: "" })).toBeNull();
+    expect(blankStampReason({ type: "text", label: "APPROVED", sub: "{author}", colour: red }, { ...v, author: "" })).toBeNull();
   });
 
   it("leaves braces that aren't a field as typed, and takes \\{ and \\} as braces", () => {

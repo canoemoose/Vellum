@@ -169,6 +169,19 @@ export function withSecondLine(c: TextContent, sub: string | null, v: FieldValue
   return { ...filledStamp({ ...rest, label: fields?.label ?? c.label, sub }, v), label: c.label };
 }
 
+/**
+ * Why a text stamp can't be placed, or null if it can: a main line that's only the author, with
+ * no author set, would come out blank (and filledStamp would print "{AUTHOR}"). The author can't
+ * be set in the app yet: it's the computer's user name, or `author` in the markup settings
+ * (docs/review-full.md, 147).
+ */
+export function blankStampReason(c: StampContent, v: FieldValues): string | null {
+  if (c.type !== "text") return null;
+  const wording = c.fields?.label ?? c.label;
+  if (fillFields(wording, v) !== "") return null;
+  return /\{author\}/i.test(wording) && !v.author.trim() ? "Set an author first" : null;
+}
+
 /** A second-line template as remembered: one line, trimmed, capped. */
 export const cleanLine = (s: string): string => s.replace(/\s+/g, " ").trim().slice(0, 80);
 

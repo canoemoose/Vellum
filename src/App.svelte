@@ -60,7 +60,7 @@
   // Stamps
   import SignaturesDialog, { type SignaturesView } from "./lib/components/signature/SignaturesDialog.svelte";
   import { armStamp, fieldValues, placeAt, setStampFields, stampVariant, withContent } from "./lib/markup/kinds/stamp";
-  import { type StampContent, BUILT_IN, cleanLine, fillFields, filledStamp, lineOf, sanitiseOwnTexts, subFor, withLine, withSecondLine, refOf, textFromRef } from "./lib/markup/stamps";
+  import { type StampContent, BUILT_IN, blankStampReason, cleanLine, fillFields, filledStamp, lineOf, sanitiseOwnTexts, subFor, withLine, withSecondLine, refOf, textFromRef } from "./lib/markup/stamps";
   import { setImageReady, preloadImage } from "./lib/engine/stampImages";
   import { type Picture, PICTURE_EXTENSIONS, getStamp, openPicture, pictureContent, signatureContent } from "./lib/stamps/api";
   import { type SignatureItem, listSignatures, signatureMessage } from "./lib/signature/api";
@@ -624,6 +624,12 @@
     }
     // An angle dragged out as a line has two points: no angle.
     if (m.kind === "measureAngle") return m.vertices.length === 3;
+    // A stamp that would come out blank isn't placed (docs/review-full.md, 147).
+    const blank = m.kind === "stamp" ? blankStampReason(m.content, fieldValues(m.page)) : null;
+    if (blank) {
+      notify(blank);
+      return false;
+    }
     return true;
   }
   $effect(() => {
@@ -1020,6 +1026,8 @@
     if (c.type === "image") preloadImage(c.hash, c.png);
     // A text stamp's fields, filled in for the page the one it replaces is on.
     const filled = c.type === "text" ? filledStamp(c, fieldValues(sel[0].page)) : c;
+    const blank = blankStampReason(filled, fieldValues(sel[0].page)); // docs/review-full.md, 147
+    if (blank) return notify(blank);
     mt.updateMarkup(withContent(sel[0], filled, signature));
   }
 
