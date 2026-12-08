@@ -12,8 +12,7 @@
 import { type MarkupBase, type Pt, type Rect, type TextStyle, LINE_STYLE, WHITE, arrowEnds, normRect } from "../base";
 import { type Op, endedLine, textHeight } from "../draw";
 import { boxHandles, distToPolyline, insidePolygon, movePt, pointsBounds, rectPts, snapAngle } from "../shape";
-import { LE, boxInset, userPoints } from "../annotation";
-import { rectToUser } from "../pdf";
+import { LE, userPoints } from "../annotation";
 import { defineKind } from "./kind";
 import { dragTextBox, fitText, refitText, textBoxSpec, textOps } from "../textbox";
 
@@ -93,7 +92,7 @@ export const callout = defineKind<CalloutMarkup>({
     return ops;
   },
   spec(m, f, spec) {
-    // The text box's keys (FreeText, its text, /DA, /DS, /Q, background), then the callout's.
+    // The text box's keys (FreeText, its text, /DA, /DS, /Q, background, /RD), then the callout's.
     textBoxSpec(m, f, spec);
     spec.intent = "FreeTextCallout";
     const line = leader(m);
@@ -101,8 +100,6 @@ export const callout = defineKind<CalloutMarkup>({
       spec.callout = userPoints(f, line);
       spec.lineEnds = [LE[arrowEnds(m.style)[1]]];
     }
-    // /RD: where the box sits inside /Rect, which also holds the leader.
-    spec.inset = boxInset(rectToUser(f, normRect(m.rect)), spec.rect);
   },
   bounds: (m) => pointsBounds([m.tip, ...(m.elbow ? [m.elbow] : []), ...rectPts(normRect(m.rect))]),
   hits(m, p, t) {

@@ -6,8 +6,8 @@ import { type HandleId, dragBox } from "./shape";
 import { type MarkupBase, type Pt, type Rect, type Rgb, type Style, type TextStyle, faceOf, fullText, normRect } from "./base";
 import { type Op, type Seg, ASCENT, TEXT_PAD, box, filled, innerWidth, path, textHeight, textLines } from "./draw";
 import { fontResource, textWidth } from "./fonts";
-import { type AnnotSpec, hex, r3 } from "./annotation";
-import type { Frame } from "./pdf";
+import { type AnnotSpec, boxInset, hex, r3 } from "./annotation";
+import { type Frame, rectToUser } from "./pdf";
 
 /** What a text box holds: a box, its text and text style, and the markup's style. */
 export interface TextBox {
@@ -17,7 +17,7 @@ export interface TextBox {
   style: Style;
 }
 
-/** A FreeText annotation's keys for a text box: its text, /DA, /DS, /Q, background, /Rotate. */
+/** A FreeText annotation's keys for a text box: its text, /DA, /DS, /Q, background, /Rotate, /RD. */
 export function textBoxSpec(m: TextBox, f: Frame, spec: AnnotSpec): void {
   const s = m.style;
   spec.subtype = "FreeText";
@@ -39,6 +39,9 @@ export function textBoxSpec(m: TextBox, f: Frame, spec: AnnotSpec): void {
   if (s.fill) spec.colour = s.fill;
   // Acrobat keeps text upright on a rotated page, when it redraws it, by this.
   if (f.quarterTurns % 4) spec.rotate = (((f.quarterTurns % 4) + 4) % 4) * 90;
+  // /RD: where the box sits inside /Rect (which is padded, and for a callout holds the leader
+  // too), so reading the keys back doesn't take /Rect as the box and grow it. docs/review-full.md, 23.
+  spec.inset = boxInset(rectToUser(f, normRect(m.rect)), spec.rect);
 }
 
 /** The box with grip `h` dragged to p, stopped where its text would no longer fit. */

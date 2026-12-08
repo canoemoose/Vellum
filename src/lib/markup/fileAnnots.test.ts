@@ -166,6 +166,19 @@ describe("other apps' annotations", () => {
     expect((one(A4, base({ subtype: "StrikeOut", quadPoints: [0, 0, 1, 0, 0, 1, 1, 1] })).markup as MarkupOf<"textmark">).variant).toBe("strike");
   });
 
+  it("keep a text box the size it was when read back from its keys, again and again (docs/review-full.md, 23)", () => {
+    for (const quarterTurns of [0, 1]) {
+      const f: Frame = { quarterTurns, bbox: [0, 0, 595, 842] };
+      const first = mk("text", { rect: [100, 100, 260, 130], text: "Check", textStyle: { size: 12, colour: [0, 0, 1] } }, { width: 2 });
+      let m: Markup = first;
+      for (let round = 0; round < 3; round++) {
+        m = one(f, { ...readBack(toSpec(m, f)), vellum: null }).markup;
+        expect(m.kind).toBe("text");
+        (m as MarkupOf<"text">).rect.forEach((v, i) => expect(v, `round ${round}, turn ${quarterTurns}`).toBeCloseTo(first.rect[i], 2));
+      }
+    }
+  });
+
   it("keep a type Vellum doesn't understand as one that can only be moved", () => {
     for (const subtype of ["FileAttachment", "Stamp", "Caret", "Sound", "Redact", "3D"]) {
       const got = one(A4, base({ subtype, rect: [100, 700, 124, 720], contents: "x" }));
