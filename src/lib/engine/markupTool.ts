@@ -447,10 +447,13 @@ export class MarkupTool {
    * as an Image markup. True if anything was pasted.
    */
   async paste(where: "pointer" | "centre" = "pointer"): Promise<boolean> {
-    if (!this.doc) return false;
+    const doc = this.doc;
+    if (!doc) return false;
     const target = this.pasteTarget(where);
     const clip: ClipRead = this.opts.clipboard ? await this.opts.clipboard.read() : this.memClip ? { kind: "markups", json: this.memClip } : { kind: "none" };
-    if (!this.doc || !target) return false;
+    // The target is a page of the document in front when Paste was pressed: another tab brought
+    // forward while the clipboard was read gets nothing (docs/review-full.md, 35).
+    if (this.doc !== doc || !target) return false;
     if (clip.kind === "picture") {
       if (!this.opts.onPicture) return false;
       this.opts.onPicture(clip, target.page, target.p);

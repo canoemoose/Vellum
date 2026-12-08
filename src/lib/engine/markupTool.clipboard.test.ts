@@ -180,3 +180,27 @@ describe("cut, select all and paste", () => {
     expect(await t.paste("centre")).toBe(false);
   });
 });
+
+describe("a tab switched while the clipboard is read (docs/review-full.md, 35)", () => {
+  it("pastes into neither tab: not the new one, at the old one's page", async () => {
+    let release: (c: ClipRead) => void = () => {};
+    const slow = { write: async () => {}, read: () => new Promise<ClipRead>((r) => (release = r)) };
+    const got: unknown[] = [];
+    const { t } = await setup(undefined, { clipboard: slow, onPicture: (...a) => got.push(a) });
+    const first = t.doc!;
+    const json = toClip([rect("r", [100, 100, 140, 140])], "other").json;
+    const pending = t.paste("centre");
+    const other = new MarkupDoc();
+    t.attach(other);
+    release({ kind: "markups", json });
+    expect(await pending).toBe(false);
+    expect(other.markups).toEqual([]);
+    expect(first.markups).toEqual([]);
+    // A picture likewise.
+    const pic = t.paste("centre");
+    t.attach(first);
+    release({ kind: "picture", png: "AAAA", w: 20, h: 10 });
+    expect(await pic).toBe(false);
+    expect(got).toEqual([]);
+  });
+});
