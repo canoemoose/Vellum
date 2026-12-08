@@ -72,6 +72,12 @@ export interface Content {
   /** Line (/CA) and fill (/ca) opacity for /GS0, if any operation uses it. */
   opacity: number | null;
   fillOpacity: number | null;
+  /**
+   * Every graphics state the operators name, [/CA, /ca] for /GS0, /GS1 and so on: one per
+   * distinct opacity, so a callout's filled end keeps the line's opacity while its box keeps the
+   * background's (docs/review-full.md, 21). Empty when none is named.
+   */
+  states: [number, number][];
   /** The fonts used: resource name to /BaseFont. */
   fonts: Record<string, string>;
 }
@@ -79,8 +85,18 @@ export interface Content {
 /** Drawing operations as appearance-stream operators in user space. */
 export function toContent(f: Frame, ops: Op[]): Content {
   const out: string[] = [];
-  let opacity: number | null = null;
-  let fillOpacity: number | null = null;
+  // The graphics states named so far. An operation sets only the opacities it uses (/CA if it
+  // strokes, /ca if it fills), so it shares a state with any other that agrees on those; what no
+  // operation sets is 1. docs/review-full.md, 21.
+  const states: { CA?: number; ca?: number }[] = [];
+  const gs = (CA: number | undefined, ca: number | undefined) => {
+    const fits = (g: { CA?: number; ca?: number }) => (CA === undefined || g.CA === undefined || g.CA === CA) && (ca === undefined || g.ca === undefined || g.ca === ca);
+    let i = states.findIndex(fits);
+    if (i < 0) i = states.push({}) - 1;
+    if (CA !== undefined) states[i].CA = CA;
+    if (ca !== undefined) states[i].ca = ca;
+    out.push(`/GS${i} gs`);
+  };
   const fonts: Record<string, string> = {};
   const pt = (x: number, y: number) => {
     const u = toUser(f, x, y);
@@ -93,7 +109,7 @@ export function toContent(f: Frame, ops: Op[]): Content {
       // The image's unit square onto its box: (0, 0) is the picture's bottom left, which sits
       // at the box's bottom left on the page (y down); worked out through toUser so a rotated
       // page keeps the picture upright as rendered.
-      // Stage 8: a turned picture's corners turn about its centre first; see-through via /GS0.
+      // Stage 8: a turned picture's corners turn about its centre first; see-through via a graphics state.
       // Cropped: the whole picture's box (bigger, around this one) turns about this box's centre,
       // and the drawing is clipped to this box.
       const box = turnedCorners(op.rect, op.angle ?? 0);
@@ -109,27 +125,16 @@ export function toContent(f: Frame, ops: Op[]): Content {
       }
       const [tl, , br, bl] = whole;
       const o = toUser(f, bl[0], bl[1]), u = toUser(f, br[0], br[1]), v = toUser(f, tl[0], tl[1]);
-      if (op.opacity !== undefined && op.opacity < 1) {
-        fillOpacity = op.opacity;
-        out.push("/GS0 gs");
-      }
+      if (op.opacity !== undefined && op.opacity < 1) gs(undefined, op.opacity);
       out.push(`${n(u[0] - o[0])} ${n(u[1] - o[1])} ${n(v[0] - o[0])} ${n(v[1] - o[1])} ${n(o[0])} ${n(o[1])} cm`, `/${imageResName(op.hash)} Do`, "Q");
       continue;
     }
 
-    // Text markups: a blended path uses /GS0 (which carries /BM, AnnotSpec.blend) even when
-    // it isn't see-through, so the graphics state is named here when the path won't name it.
-    if (op.t === "path" && op.blend && !((!!op.stroke && op.strokeOpacity < 1) || (!!op.fill && op.fillOpacity < 1))) {
-      out.push("/GS0 gs");
-      opacity ??= 1;
-      fillOpacity ??= 1;
-    }
     if (op.t === "path") {
-      // One /GS0 serves every path: a markup's paths share its style.
+      // Text markups: a blended path names a graphics state (which carries /BM, AnnotSpec.blend)
+      // even when it isn't see-through.
       const so = !!op.stroke && op.strokeOpacity < 1, fo = !!op.fill && op.fillOpacity < 1;
-      if (so) opacity = op.strokeOpacity;
-      if (fo) fillOpacity = op.fillOpacity;
-      if (so || fo) out.push("/GS0 gs");
+      if (so || fo || op.blend) gs(op.stroke ? op.strokeOpacity : undefined, op.fill ? op.fillOpacity : undefined);
       if (op.stroke) out.push(`${rgb(op.stroke)} RG`);
       if (op.fill) out.push(`${rgb(op.fill)} rg`);
       out.push(`${n(op.width)} w`, op.decoration ? "1 j 0 J" : "1 j 1 J");
@@ -142,11 +147,8 @@ export function toContent(f: Frame, ops: Op[]): Content {
       }
       out.push(op.fill && op.stroke ? "B" : op.fill ? "f" : op.stroke ? "S" : "n");
     } else {
-      // Stage 8: see-through text (a stamp's opacity) fills through /GS0.
-      if (op.opacity !== undefined && op.opacity < 1) {
-        fillOpacity = op.opacity;
-        out.push("/GS0 gs");
-      }
+      // Stage 8: see-through text (a stamp's opacity) fills through a graphics state.
+      if (op.opacity !== undefined && op.opacity < 1) gs(undefined, op.opacity);
       const res = fontResource(op.face);
       fonts[res] = baseFont(op.face);
       if (op.clip) {
@@ -170,10 +172,7 @@ export function toContent(f: Frame, ops: Op[]): Content {
     }
     out.push("Q");
   }
-  // /GS0 sets both, so when it's used, name both (1 for whichever isn't see-through).
-  if (opacity !== null || fillOpacity !== null) {
-    opacity ??= 1;
-    fillOpacity ??= 1;
-  }
-  return { ops: out.join("\n"), opacity, fillOpacity, fonts };
+  // Each state sets both, 1 for whichever no operation through it uses.
+  const done = states.map((g): [number, number] => [g.CA ?? 1, g.ca ?? 1]);
+  return { ops: out.join("\n"), opacity: done[0]?.[0] ?? null, fillOpacity: done[0]?.[1] ?? null, states: done, fonts };
 }

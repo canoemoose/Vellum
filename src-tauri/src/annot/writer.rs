@@ -455,7 +455,15 @@ impl Writer {
 
     pub(super) fn appearance_stream(&mut self, a: &Appearance) -> Result<ObjectId, String> {
         let mut res = Dictionary::new();
-        if a.opacity.is_some() || a.fill_opacity.is_some() {
+        if !a.states.is_empty() {
+            // One graphics state per distinct opacity, so a callout's filled end keeps the
+            // line's opacity beside a see-through box (docs/review-full.md, 21).
+            let mut gs = Dictionary::new();
+            for (i, [line, fill]) in a.states.iter().enumerate() {
+                gs.set(format!("GS{i}").into_bytes(), dictionary! { "Type" => "ExtGState", "CA" => real(*line), "ca" => real(*fill) });
+            }
+            res.set("ExtGState", gs);
+        } else if a.opacity.is_some() || a.fill_opacity.is_some() {
             let line = a.opacity.unwrap_or(1.0);
             let fill = a.fill_opacity.or(a.opacity).unwrap_or(1.0);
             res.set("ExtGState", dictionary! { "GS0" => dictionary! { "Type" => "ExtGState", "CA" => real(line), "ca" => real(fill) } });
@@ -490,7 +498,7 @@ impl Writer {
     }
 
     // Text markups
-    /// Give appearance stream `ap`'s /GS0 the blend mode `bm` (/BM), making /GS0 if need be.
+    /// Give appearance stream `ap`'s graphics states the blend mode `bm` (/BM), making /GS0 if need be.
     fn set_blend(&mut self, ap: ObjectId, bm: &str) -> Result<(), String> {
         let st = self.inc.new_document.get_object_mut(ap).and_then(|o| o.as_stream_mut()).map_err(|e| e.to_string())?;
         let res = match st.dict.get_mut(b"Resources") {
@@ -504,8 +512,12 @@ impl Writer {
         if !matches!(gs.get(b"GS0"), Ok(Object::Dictionary(_))) {
             gs.set("GS0", dictionary! { "Type" => "ExtGState" });
         }
-        let Ok(Object::Dictionary(g0)) = gs.get_mut(b"GS0") else { unreachable!() };
-        g0.set("BM", Object::Name(bm.as_bytes().to_vec()));
+        // Every state the appearance names, as a markup blends as a whole (docs/review-full.md, 21).
+        for (_, g) in gs.iter_mut() {
+            if let Object::Dictionary(g) = g {
+                g.set("BM", Object::Name(bm.as_bytes().to_vec()));
+            }
+        }
         Ok(())
     }
 

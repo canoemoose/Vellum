@@ -15,6 +15,8 @@ export interface AnnotSpec {
     bbox: [number, number, number, number];
     opacity: number | null;
     fillOpacity: number | null;
+    /** Every graphics state the operators name, [/CA, /ca] for /GS0, /GS1… (docs/review-full.md, 21). */
+    states?: [number, number][];
     fonts: Record<string, string>;
     // Stamps: images the operators draw, by resource name (the same hash is written once).
     images?: Record<string, { hash: string; png: string }>;

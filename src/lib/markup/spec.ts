@@ -23,7 +23,7 @@ export function toSpec(m: Markup, f: Frame): AnnotSpec {
     nm: m.id,
     subtype: "Square",
     rect: box,
-    appearance: { ops: content.ops, bbox: box, opacity: content.opacity, fillOpacity: content.fillOpacity, fonts: content.fonts },
+    appearance: { ops: content.ops, bbox: box, opacity: content.opacity, fillOpacity: content.fillOpacity, states: content.states, fonts: content.fonts },
     author: m.meta.author || undefined,
     modified: pdfDate(m.meta.modified),
     created: pdfDate(m.meta.created),

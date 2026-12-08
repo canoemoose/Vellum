@@ -18,6 +18,11 @@ pub struct Appearance {
     /// Fill (/ca) opacity for /GS0; without it, the fill takes `opacity`.
     #[serde(default)]
     pub fill_opacity: Option<f64>,
+    /// Every graphics state the operators name, [/CA, /ca] for /GS0, /GS1 and so on, one per
+    /// distinct opacity (docs/review-full.md, 21). When given, it replaces `opacity` and
+    /// `fill_opacity`, which then describe /GS0 alone.
+    #[serde(default)]
+    pub states: Vec<[f64; 2]>,
     /// The operators use /Helv (Helvetica, WinAnsi).
     #[serde(default)]
     pub font: bool,

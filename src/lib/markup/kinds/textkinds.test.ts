@@ -101,6 +101,32 @@ describe("callout", () => {
     expect(spec.defaultAppearance).toContain("Tf");
   });
 
+  it("saves a filled or dot end with the line's opacity, not the background's (docs/review-full.md, 21)", () => {
+    const red = [0.9, 0.1, 0.1], yellow = [1, 1, 0.5];
+    for (const head of ["filled", "dot"] as const) {
+      for (const [line, back] of [[0.8, 0.2], [0.5, 1], [1, 0.3]]) {
+        const m = co({}) as MarkupOf<"callout">;
+        m.style = { ...m.style, stroke: red as never, fill: yellow as never, opacity: line, fillOpacity: back, ends: ["none", head] };
+        const c = toContent(A4, opsFor(m));
+        // The opacities each named graphics state sets: [/CA, /ca].
+        const states: [number, number][] = c.states ?? (c.opacity === null ? [] : [[c.opacity, c.fillOpacity ?? 1]]);
+        const blocks = c.ops.split(/^q$/m).filter((b) => b.trim());
+        const seen = { end: 0, back: 0, stroke: 0 };
+        for (const b of blocks) {
+          const g = b.match(/\/GS(\d+) gs/);
+          const [CA, ca] = g ? states[Number(g[1])] : [1, 1];
+          const paint = b.trim().split("\n").filter((l) => /^(f|S|B|n)$/.test(l)).pop();
+          if (/0\.9 0\.1 0\.1 rg/.test(b) && paint === "f") (seen.end++, expect(ca).toBeCloseTo(line));
+          if (/1 1 0\.5 rg/.test(b) && (paint === "f" || paint === "B")) (seen.back++, expect(ca).toBeCloseTo(back));
+          if (/RG/.test(b) && (paint === "S" || paint === "B")) (seen.stroke++, expect(CA).toBeCloseTo(line));
+        }
+        expect(seen.end).toBeGreaterThan(0);
+        expect(seen.back).toBeGreaterThan(0);
+        expect(seen.stroke).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("follows the page's rotation into user space", () => {
     const f: Frame = { quarterTurns: 1, bbox: [0, 0, 595, 842] };
     const spec = toSpec(co(), f);

@@ -90,6 +90,35 @@ fn the_blend_joins_an_existing_opacity() {
     assert!((g.get(b"ca").unwrap().as_float().unwrap() - 0.4).abs() < 1e-4);
 }
 
+/// The graphics state `name` of annotation `index`'s normal appearance.
+fn gs(out: &[u8], index: usize, name: &[u8]) -> lopdf::Dictionary {
+    let doc = lopdf::Document::load_mem(out).unwrap();
+    let d = dict_of(out, index);
+    let ap = d.get(b"AP").unwrap().as_dict().unwrap().get(b"N").unwrap().as_reference().unwrap();
+    let st = doc.get_object(ap).unwrap().as_stream().unwrap();
+    let res = st.dict.get(b"Resources").unwrap().as_dict().unwrap();
+    res.get(b"ExtGState").unwrap().as_dict().unwrap().get(name).unwrap().as_dict().unwrap().clone()
+}
+
+// docs/review-full.md, 21: a callout's filled end at the line's opacity beside its see-through
+// box needs two graphics states, and a blend mode goes into each.
+#[test]
+fn each_graphics_state_is_written_with_its_own_opacity() {
+    let mut s = yellow("hl", Some("Multiply"));
+    s.appearance.ops = "q /GS0 gs 1 1 0 rg 50 50 200 100 re f Q q /GS1 gs 1 0 0 rg 60 60 10 10 re f Q".into();
+    s.appearance.opacity = Some(0.8);
+    s.appearance.fill_opacity = Some(0.2);
+    s.appearance.states = vec![[0.8, 0.2], [1.0, 0.8]];
+    let out = annot::apply(half_black(), "", &[Change::Add { spec: s }]).unwrap();
+    let ca = |g: &lopdf::Dictionary, k: &[u8]| g.get(k).unwrap().as_float().unwrap();
+    let (g0, g1) = (gs(&out, 0, b"GS0"), gs(&out, 0, b"GS1"));
+    assert!((ca(&g0, b"CA") - 0.8).abs() < 1e-4 && (ca(&g0, b"ca") - 0.2).abs() < 1e-4);
+    assert!((ca(&g1, b"CA") - 1.0).abs() < 1e-4 && (ca(&g1, b"ca") - 0.8).abs() < 1e-4);
+    for g in [g0, g1] {
+        assert_eq!(g.get(b"BM").unwrap().as_name().unwrap(), b"Multiply");
+    }
+}
+
 #[test]
 fn quad_points_a_note_icon_and_a_callout_line_are_written() {
     let mut note = yellow("note", None);
