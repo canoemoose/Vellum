@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrastOnWhite, DEFAULT_INK, INKS, parseHex, recolour, toHex, tooLight } from "./ink";
+import { type Rgb, contrastOnWhite, DEFAULT_INK, INKS, importToSave, parseHex, recolour, toHex, tooLight } from "./ink";
 
 describe("hex colours", () => {
   it("parses and writes #rrggbb and #rgb", () => {
@@ -34,5 +34,35 @@ describe("contrast on white (APCA)", () => {
     expect(tooLight([0xff, 0xd7, 0x00])).toBe(true); // yellow
     expect(tooLight([0x87, 0xce, 0xeb])).toBe(true); // sky blue
     expect(tooLight([0xdd, 0xdd, 0xdd])).toBe(true); // pale grey
+  });
+});
+
+// docs/review-full.md, 84
+describe("an imported signature as saved", () => {
+  const original = Uint8Array.of(1);
+  const black = Uint8Array.of(2);
+  const blue = Uint8Array.of(3);
+  const recolourTo = (hex: string) => async (_png: Uint8Array, rgb: Rgb) => (toHex(rgb) === hex ? (hex === "#1c3a94" ? blue : black) : Uint8Array.of(9));
+
+  it("is in the ink chosen, not the one still shown while the new recolour is made", async () => {
+    // Black was shown; Blue was chosen and Save pressed before its recolour came back.
+    const shown = { png: black, from: original, ink: "#000000" };
+    expect(await importToSave(original, "#1c3a94", shown, recolourTo("#1c3a94"))).toBe(blue);
+  });
+
+  it("uses the recolour shown when it's the ink chosen's", async () => {
+    let made = 0;
+    const shown = { png: blue, from: original, ink: "#1c3a94" };
+    expect(await importToSave(original, "#1c3a94", shown, async () => (made++, Uint8Array.of(9)))).toBe(blue);
+    expect(made).toBe(0);
+  });
+
+  it("is the import itself in its own colour", async () => {
+    expect(await importToSave(original, null, { png: black, from: original, ink: "#000000" }, async () => Uint8Array.of(9))).toBe(original);
+  });
+
+  it("isn't a recolour of an earlier import", async () => {
+    const shown = { png: Uint8Array.of(7), from: Uint8Array.of(6), ink: "#1c3a94" };
+    expect(await importToSave(original, "#1c3a94", shown, recolourTo("#1c3a94"))).toBe(blue);
   });
 });

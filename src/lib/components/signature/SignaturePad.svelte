@@ -6,7 +6,7 @@
   import { open as openDialog } from "@tauri-apps/plugin-dialog";
   import SignatureFrame from "./SignatureFrame.svelte";
   import { Drawing, drawStrokes, INK, PEN_WIDTH, type Pt } from "../../signature/strokes";
-  import { INKS, parseHex, toHex, tooLight } from "../../signature/ink";
+  import { INKS, importToSave, parseHex, toHex, tooLight } from "../../signature/ink";
   import ColourSwatches from "../ColourSwatches.svelte";
   import type { Rgb } from "../../markup/base";
   import { initialAdjust, type Adjust } from "../../signature/frame";
@@ -39,7 +39,8 @@
   let version = $state(0);
   /** An imported signature: as the importer made it, and as shown (recoloured, maybe). */
   let imported = $state<{ png: Uint8Array; url: string } | null>(null);
-  let shown = $state<{ png: Uint8Array; url: string } | null>(null);
+  /** A recolour carries which import (`from`) and ink it was made for. */
+  let shown = $state<{ png: Uint8Array; url: string; from?: Uint8Array; ink?: string } | null>(null);
   /** A photo: its path, its preview and how it's framed. */
   type Photo = { path: string; image: ImageBitmap; adjust: Adjust };
   /** The photo the current import came from (to adjust it again). */
@@ -104,7 +105,7 @@
     }
     recolourPng(src.png, parseHex(hex)!)
       .then((png) => {
-        if (seq === recolourSeq) setShown({ png, url: pngUrl(png) });
+        if (seq === recolourSeq) setShown({ png, url: pngUrl(png), from: src.png, ink: hex });
       })
       .catch((e) => {
         console.error("[signature] recolour failed:", e);
@@ -113,7 +114,7 @@
   });
 
   /** Show an import's version; revokes the previous one's URL unless it's the original's. */
-  function setShown(next: { png: Uint8Array; url: string } | null) {
+  function setShown(next: typeof shown) {
     if (shown && shown !== imported && shown.url !== next?.url) URL.revokeObjectURL(shown.url);
     shown = next;
   }
@@ -292,8 +293,9 @@
     try {
       let item: SignatureItem;
       if (imported) {
-        const png = inkHex === null ? imported.png : shown && shown !== imported ? shown.png : null;
-        if (!png) throw new Error("The ink is still being changed. Try again in a moment.");
+        // The ink chosen's recolour, waited for if it's still being made (docs/review-full.md, 84).
+        const s = shown?.from && shown.ink ? { png: shown.png, from: shown.from, ink: shown.ink } : null;
+        const png = await importToSave(imported.png, inkHex, s, recolourPng);
         item = await addSignature(name, "imported", png);
       } else {
         const out = await drawingToPng(drawing.strokes, inkHex ?? INK);

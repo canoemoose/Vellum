@@ -52,3 +52,31 @@ export function contrastOnWhite([r, g, b]: Rgb): number {
 export function tooLight(rgb: Rgb): boolean {
   return contrastOnWhite(rgb) < 45;
 }
+
+/** An import's recolour as shown: which import it's of, and in which ink. */
+export interface ShownRecolour {
+  png: Uint8Array;
+  /** The import's own PNG it was made from. */
+  from: Uint8Array;
+  /** "#rrggbb", or null for the import's own colour. */
+  ink: string | null;
+}
+
+/**
+ * The PNG to save for an import in the ink chosen (null: its own colour). The recolour shown is
+ * used only if it's this import's in this ink; otherwise one is made and waited for, so Save
+ * pressed while a new ink's recolour is under way doesn't store the previous ink
+ * (docs/review-full.md, 84).
+ */
+export async function importToSave(
+  imported: Uint8Array,
+  ink: string | null,
+  shown: ShownRecolour | null,
+  recolourPng: (png: Uint8Array, rgb: Rgb) => Promise<Uint8Array>,
+): Promise<Uint8Array> {
+  if (ink === null) return imported;
+  if (shown && shown.from === imported && shown.ink === ink) return shown.png;
+  const rgb = parseHex(ink);
+  if (!rgb) throw new Error(`not an ink: ${ink}`);
+  return recolourPng(imported, rgb);
+}
