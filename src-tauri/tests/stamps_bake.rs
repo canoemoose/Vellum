@@ -58,6 +58,15 @@ enum Layout {
     Inherited,
     /// No /Contents at all.
     Empty,
+    /// A `cm` that halves everything, then a `q` left open: the wrap's own `Q` would pop that
+    /// `q` and leave the `cm` in force (docs/review-full.md, 145).
+    CmThenOpenQ,
+    /// A stray `Q` first (one more than the content pushed), then a `cm` and a clip: the `Q`
+    /// would pop the wrap's own `q`, so the `cm` lands at the bottom of the stack.
+    StrayQThenCm,
+    /// As CmThenOpenQ, compressed, with `Q`s hidden where they aren't operators: in a string
+    /// (one with an escaped bracket), a comment and an inline image's data.
+    OpenQHidden,
 }
 
 fn black_image(doc: &mut Document) -> lopdf::ObjectId {
@@ -102,6 +111,26 @@ fn fixture(layouts: &[Layout], shared: bool) -> Vec<u8> {
                 pages_res = Some(dictionary! { "XObject" => dictionary! { "VellumStamp0" => Object::Reference(img) } });
             }
             Layout::Empty => {}
+            Layout::CmThenOpenQ => {
+                let c = s(&mut doc, "0.5 0 0 0.5 0 0 cm q 0 0 300 200 re W n 0 0 0 rg 40 40 200 120 re f");
+                page.set("Contents", Object::Reference(c));
+            }
+            Layout::StrayQThenCm => {
+                let c = s(&mut doc, "Q 0.5 0 0 0.5 0 0 cm 0 0 300 200 re W n 0 0 0 rg 40 40 200 120 re f");
+                page.set("Contents", Object::Reference(c));
+            }
+            Layout::OpenQHidden => {
+                let mut ops = b"0.5 0 0 0.5 0 0 cm q /P <</Alt (Q\\) Q (Q))>> BDC 0 0 0 rg 40 40 200 120 re f EMC % Q Q\n".to_vec();
+                ops.extend_from_slice(b"q 10 0 0 10 5 5 cm BI /W 4 /H 1 /CS /G /BPC 8 ID ");
+                ops.extend_from_slice(&[b' ', b'Q', b' ', 0]);
+                ops.extend_from_slice(b" EI Q");
+                ops.extend(std::iter::repeat_n(b' ', 400));
+                let mut st = Stream::new(Dictionary::new(), ops);
+                st.compress().unwrap();
+                assert!(st.dict.has(b"Filter"), "the fixture's content is compressed");
+                let c = doc.add_object(st);
+                page.set("Contents", Object::Reference(c));
+            }
         }
         if !matches!(l, Layout::Inherited) {
             if shared {
@@ -248,6 +277,23 @@ fn baking_with_inherited_resources_keeps_their_names() {
     let res = doc.get_dictionary(pid).unwrap().get(b"Resources").unwrap().as_dict().unwrap();
     let xo = res.get(b"XObject").unwrap().as_dict().unwrap();
     assert!(xo.has(b"VellumStamp0") && xo.has(b"VellumStamp1"));
+}
+
+#[test]
+fn baking_after_content_that_leaves_a_q_open_over_a_cm() {
+    // docs/review-full.md, 145. Without closing the content's own `q` first, the stamp would
+    // come out half size at the bottom left and clipped.
+    check_bake(&fixture(&[Layout::CmThenOpenQ], false), 0, "cm then open q");
+}
+
+#[test]
+fn baking_after_content_with_a_stray_q() {
+    check_bake(&fixture(&[Layout::StrayQThenCm], false), 0, "stray Q then cm");
+}
+
+#[test]
+fn baking_counts_only_real_operators_in_compressed_content() {
+    check_bake(&fixture(&[Layout::OpenQHidden], false), 0, "hidden Qs, compressed");
 }
 
 #[test]
@@ -414,4 +460,26 @@ fn a_turned_stamp_bakes_turned() {
     }
     assert!(!is_blue(&b, (r[0] + 3.0, r[3] - 3.0)), "the upright box's top left corner is empty");
     assert!(!is_blue(&b, (r[2] - 3.0, r[1] + 3.0)), "the upright box's bottom right corner is empty");
+}
+
+#[test]
+fn counting_q_skips_strings_comments_names_and_inline_images() {
+    // docs/review-full.md, 145: only operators count.
+    use vellum_lib::annot::bake::QCount;
+    let count = |s: &[u8]| {
+        let mut q = QCount::default();
+        q.feed(s);
+        q
+    };
+    assert_eq!(count(b"q q Q"), QCount { depth: 1, min: 0 });
+    assert_eq!(count(b"Q 1 0 0 1 0 0 cm q"), QCount { depth: 0, min: -1 });
+    assert_eq!(count(b"q(Q (Q) \\) Q)Q"), QCount { depth: 0, min: 0 });
+    assert_eq!(count(b"q % Q Q\nq /Q <51> <</Q 1>> [(Q)] Tj"), QCount { depth: 2, min: 0 });
+    assert_eq!(count(b"q BI /W 2 /H 1 ID QQ EI Q q"), QCount { depth: 1, min: 0 });
+    assert_eq!(count(b"q BI /W 3 /H 1 ID  Q  EI Q"), QCount { depth: 0, min: 0 });
+    assert_eq!(count(b"qQ q1 Qx"), QCount::default(), "qQ, q1 and Qx are not operators");
+    // Open enough q that the content never pops past them, and close every level.
+    assert_eq!(QCount { depth: 1, min: 0 }.wrap(), (1, 2));
+    assert_eq!(QCount { depth: -1, min: -2 }.wrap(), (3, 2));
+    assert_eq!(QCount::default().wrap(), (1, 1));
 }
