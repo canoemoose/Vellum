@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Viewer } from "./viewer";
 import { StubRenderer, doc, flush, installFakes, stubCanvas } from "./testkit";
-import { TextTool } from "./textTool";
+import { TextTool, selectionLines } from "./textTool";
 import { SearchController } from "./search";
 import type { TextLayer, TextLink } from "../text/layer";
 import type { PageHits, SearchOptions } from "../text/searchModel";
@@ -157,6 +157,41 @@ describe("TextTool", () => {
     (tt as unknown as { selection: unknown }).selection = { anchor: { page: 0, index: 6 }, focus: { page: 2, index: 4 } };
     expect(await tt.selectedText()).toBe("page\n\nmiddle page\n\nlast");
     expect(r.layerCalls).not.toContain(1);
+  });
+
+  // docs/review-full.md, 38
+  describe("keeps to the document it started in when the tab changes part way", () => {
+    /** Each text layer read records its document; the first one switches the tab. */
+    async function switching(pages: string[]) {
+      const s = await setup(pages);
+      const calls: [number, number][] = [];
+      const other = { ...s.v.doc!, docId: 8 };
+      const text = (docId: number, page: number) => (docId === 8 ? "OTHER DRAWING" : pages[page]);
+      s.r.textLayer = async (docId: number, page: number) => {
+        calls.push([docId, page]);
+        s.v.doc = other; // the tab switches while this page is read
+        return lineLayer(text(docId, page));
+      };
+      s.r.pageText = async (docId: number, page: number) => {
+        calls.push([docId, page]);
+        return text(docId, page);
+      };
+      (s.tt as unknown as { selection: unknown }).selection = { anchor: { page: 0, index: 6 }, focus: { page: 2, index: 4 } };
+      return { ...s, calls };
+    }
+
+    it("copies", async () => {
+      const { tt, calls } = await switching(["first page", "middle page", "last page"]);
+      expect(await tt.selectedText()).toBe("page\n\nmiddle page\n\nlast");
+      expect(calls.every(([d]) => d === 7)).toBe(true);
+    });
+
+    it("marks up", async () => {
+      const { tt, calls } = await switching(["first page", "middle page", "last page"]);
+      const lines = await selectionLines(tt);
+      expect(lines.map((l) => l.text)).toEqual(["page", "middle page", "last"]);
+      expect(calls.every(([d]) => d === 7)).toBe(true);
+    });
   });
 
   it("forgets the selection when the document changes", async () => {

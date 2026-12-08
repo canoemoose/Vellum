@@ -71,7 +71,8 @@ export class TextTool {
 
   // ---------------------------------------------------------------- text layers
 
-  private get docId(): number | null {
+  /** The attached document's id (null with none). */
+  get docId(): number | null {
     return this.viewer.doc?.docId ?? null;
   }
 
@@ -96,11 +97,16 @@ export class TextTool {
     return e.index;
   }
 
-  /** Load a page's layer (once); resolves null for images or on failure. */
-  load(page: number): Promise<Entry | null> {
-    const id = this.docId;
+  /**
+   * Load a page's layer (once); resolves null for images or on failure. `docId` pins the
+   * document, for work that awaits page after page: a tab switch part way mustn't move it
+   * on to the other drawing (docs/review-full.md, 38).
+   */
+  load(page: number, docId?: number | null): Promise<Entry | null> {
+    const id = docId === undefined ? this.docId : docId;
     const r = this.viewer.renderer;
-    if (id === null || !r.textLayer || this.viewer.doc?.kind !== "pdf") return Promise.resolve(null);
+    if (id === null || !r.textLayer) return Promise.resolve(null);
+    if (id === this.docId && this.viewer.doc?.kind !== "pdf") return Promise.resolve(null);
     const k = this.key(id, page);
     const have = this.entries.get(k);
     if (have) return Promise.resolve(have);
@@ -366,16 +372,18 @@ export class TextTool {
     const s = this.selection;
     if (!s || isEmpty(s)) return "";
     const [a, b] = ordered(s);
+    const id = this.docId; // fixed: the tab may change while pages are read (docs/review-full.md, 38)
+    if (id === null) return "";
     const parts: string[] = [];
     for (let page = a.page; page <= b.page; page++) {
       const whole = page !== a.page && page !== b.page;
-      if (whole && this.viewer.renderer.pageText && this.docId !== null) {
+      if (whole && this.viewer.renderer.pageText) {
         // A page in the middle: all of it, without loading its boxes.
-        const t = await this.viewer.renderer.pageText(this.docId, page).catch(() => "");
+        const t = await this.viewer.renderer.pageText(id, page).catch(() => "");
         parts.push(t.replace(/\r\n?/g, "\n"));
         continue;
       }
-      const e = await this.load(page);
+      const e = await this.load(page, id);
       if (!e) continue;
       const r = rangeOnPage(s, page, e.layer.n);
       if (r) parts.push(textOf(e.layer, r[0], r[1]));
@@ -402,9 +410,11 @@ export async function selectionLines(tool: TextTool): Promise<SelectionLines[]> 
   const s = tool.selection;
   if (!s || isEmpty(s)) return [];
   const [a, b] = ordered(s);
+  const id = tool.docId; // fixed: the tab may change while pages are read (docs/review-full.md, 38)
+  if (id === null) return [];
   const out: SelectionLines[] = [];
   for (let page = a.page; page <= b.page; page++) {
-    const e = await tool.load(page);
+    const e = await tool.load(page, id);
     if (!e) continue;
     const r = rangeOnPage(s, page, e.layer.n);
     if (!r) continue;
@@ -422,8 +432,9 @@ export async function selectionEnd(tool: TextTool): Promise<{ page: number; quad
   const s = tool.selection;
   if (!s || isEmpty(s)) return null;
   const [a, b] = ordered(s);
+  const id = tool.docId;
   for (let page = b.page; page >= a.page; page--) {
-    const e = await tool.load(page);
+    const e = await tool.load(page, id);
     if (!e) continue;
     const r = rangeOnPage(s, page, e.layer.n);
     const quads = r ? lineQuads(e.layer, r[0], r[1]) : [];

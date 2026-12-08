@@ -249,8 +249,10 @@
   }
 
   async function copySelection() {
-    const text = await textTool?.selectedText();
-    if (!text) return;
+    const tt = textTool;
+    const id = tt?.docId;
+    const text = await tt?.selectedText();
+    if (!text || textTool !== tt || tt?.docId !== id) return; // the tab changed: docs/review-full.md, 38
     try {
       await navigator.clipboard.writeText(text);
     } catch (e) {
@@ -1269,7 +1271,9 @@
     const tt = textTool;
     const mt = markupTool;
     if (!tt || !mt || !pdfDoc || !tt.hasSelection) return;
+    const id = tt.docId;
     const lines = await selectionLines(tt);
+    if (textTool !== tt || markupTool !== mt || tt.docId !== id) return; // the tab changed: docs/review-full.md, 38
     const style = settings.textMarks[variant] ?? textMarkStyle(variant);
     const marks = textMarksFrom(lines, variant, style, settings.markup.author ?? author);
     if (!marks.length) return;
