@@ -167,9 +167,9 @@ describe("other apps' annotations", () => {
   });
 
   it("keep a text box the size it was when read back from its keys, again and again (docs/review-full.md, 23)", () => {
-    for (const quarterTurns of [0, 1]) {
+    for (const [quarterTurns, style] of [[0, { width: 2 }], [1, { width: 2 }], [0, { width: 0, fill: null }], [0, { width: 6 }]] as const) {
       const f: Frame = { quarterTurns, bbox: [0, 0, 595, 842] };
-      const first = mk("text", { rect: [100, 100, 260, 130], text: "Check", textStyle: { size: 12, colour: [0, 0, 1] } }, { width: 2 });
+      const first = mk("text", { rect: [100, 100, 260, 130], text: "Check", textStyle: { size: 12, colour: [0, 0, 1] } }, style);
       let m: Markup = first;
       for (let round = 0; round < 3; round++) {
         m = one(f, { ...readBack(toSpec(m, f)), vellum: null }).markup;
