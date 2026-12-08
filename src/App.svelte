@@ -29,6 +29,7 @@
   import { KeyedDelay, RecoveryRecords, forChangedFile, recoveryOffer, restoreTarget, restoredMarkups } from "./lib/shell/recovery";
   import { Arrivals } from "./lib/shell/arrivals";
   import { type SettleDeps, settleAll as settleAllWith, settleTab as settleTabWith } from "./lib/shell/settle";
+  import { dialogOpen } from "./lib/shell/modal";
   import { type AnnotRead, fromFile, stampHashes, withStampImages } from "./lib/markup/fileAnnots"; // Existing annotations
   import EditLock from "./lib/components/EditLock.svelte"; // Existing annotations
   import type { Dock } from "./lib/shell/dock";
@@ -1912,10 +1913,21 @@
    * or an export. Files arriving meanwhile wait (docs/review-full.md, 2 to 5).
    */
   function busyNow(): boolean {
-    // Calibrate's dialog only while its tab is in front: on another tab it's hidden, and a
-    // hidden dialog must not hold arriving files for good.
-    const calibrating = !!calib && calib.tabId === tabs.activeId;
-    return !!(choice || passwordFor || dialog || calibrating || printOpen || stampsDialog || signaturesDialog || marquee || saving > 0 || settling > 0 || exportState.progress);
+    return dialogUp() || !!(printOpen || marquee || saving > 0 || settling > 0 || exportState.progress);
+  }
+
+  /** Any dialog up (shell/modal.ts): what holds arriving files and what owns the keyboard. */
+  function dialogUp(): boolean {
+    return dialogOpen({
+      question: choice !== null,
+      dialog: dialog !== null,
+      password: passwordFor !== null,
+      signatures: signaturesDialog !== null,
+      stamps: stampsDialog,
+      // Calibrate's dialog only while its tab is in front: on another tab it's hidden, and a
+      // hidden dialog must not hold arriving files for good.
+      calibrating: !!calib && calib.tabId === tabs.activeId,
+    });
   }
 
   /** The crash-recovery check after each open (afterOpenMarkups), by tab id: a file arriving waits for it. */
@@ -2513,8 +2525,11 @@
 
   // ------------------------------------------------------------------ keyboard (shell-level; navigation keys live in input.ts)
 
-  /** A modal (a dialog, or the print dialog unless it's hidden for an area pick) owns the keyboard. */
-  const modalOpen = $derived(dialog !== null || choice !== null || (printOpen && !marquee));
+  /**
+   * A modal (any dialog, or the print dialog unless it's hidden for an area pick) owns the
+   * keyboard: the same dialogs that hold arriving files (docs/review-full.md, 59).
+   */
+  const modalOpen = $derived(dialogUp() || (printOpen && !marquee));
 
   // WebView2's own accelerators (reload, find, save page...) don't belong here. Capture phase,
   // so it runs before a dialog or menu can stop the key.

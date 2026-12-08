@@ -16,8 +16,13 @@
   let input: HTMLInputElement;
 
   $effect(() => {
-    // A wrong password: select it so the next attempt replaces it.
-    if (error && input) input.select();
+    // A wrong password: select it so the next attempt replaces it. On each attempt, not only
+    // when the message changes: a second wrong password has the same message, and the field
+    // lost focus while it was disabled (docs/review-full.md, 59).
+    if (error && !busy && input) {
+      input.focus();
+      input.select();
+    }
   });
 
   function submit(e: Event) {
