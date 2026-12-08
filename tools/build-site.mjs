@@ -27,7 +27,8 @@
 // Writes to site-dist/ by default (gitignored). Needs no npm packages.
 
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { execFileSync } from "node:child_process";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const REPO = "canoemoose/Vellum";
@@ -278,11 +279,34 @@ async function fetchApi(url, token) {
   }
 }
 
+/** The files git tracks in the repository at `root`, relative and with forward slashes. */
+export function trackedFiles(root) {
+  return execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split(" ").filter(Boolean);
+}
+
+/**
+ * Why the output folder `out` mustn't be used, or null if it may: it is deleted before the copy,
+ * so it has to be a folder inside the repository at `root`, not the repository itself, holding
+ * nothing git tracks (`tracked`, from trackedFiles). `caseless` where the file system ignores
+ * case. docs/review-full.md, 103.
+ */
+export function outRefusal(out, root, tracked, caseless = process.platform === "win32") {
+  const rel = relative(root, out);
+  if (rel === "") return `${out} is the repository itself`;
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) return `${out} is outside the repository`;
+  const fold = (p) => (caseless ? p.toLowerCase() : p);
+  const dir = fold(rel.split(sep).join("/"));
+  const hit = tracked.find((f) => fold(f) === dir || fold(f).startsWith(`${dir}/`));
+  return hit ? `git tracks files in ${out} (${hit})` : null;
+}
+
 async function main() {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const outArg = process.argv.indexOf("--out");
   const out = resolve(root, outArg > 0 ? process.argv[outArg + 1] : "site-dist");
-  if (out === root || !out.startsWith(root)) throw new Error(`build-site: refusing to write to ${out}`);
+  // Checked before anything is fetched or deleted. docs/review-full.md, 103.
+  const why = outRefusal(out, root, trackedFiles(root));
+  if (why) throw new Error(`build-site: refusing to write to ${out}: ${why}`);
 
   const token = process.env.GITHUB_TOKEN;
   const [latest, list] = await Promise.all([fetchApi(API_URL, token), fetchApi(LIST_URL, token)]);

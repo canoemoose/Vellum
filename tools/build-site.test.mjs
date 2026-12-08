@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { RELEASES_URL, candidate, downloadInfo, fillCandidate, fillPage, stripHtmlComments, stripCssComments, stripScriptComments, featureVersion, escapeHtml, fillTemplate, highlights, pageValues, pillText, formatDate, formatSize, pickInstaller, siteBase, versionFromTag } from "./build-site.mjs";
+import { RELEASES_URL, candidate, downloadInfo, fillCandidate, fillPage, stripHtmlComments, stripCssComments, stripScriptComments, featureVersion, outRefusal, trackedFiles, escapeHtml, fillTemplate, highlights, pageValues, pillText, formatDate, formatSize, pickInstaller, siteBase, versionFromTag } from "./build-site.mjs";
 
 const read = (p) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
 
@@ -386,4 +387,39 @@ describe("the theme carried between pages", () => {
       expect(read(file)).toContain('<script src="theme.js"></script>');
     });
   }
+});
+
+// docs/review-full.md, 103: --out is deleted before the copy, so it must be a folder of its own.
+describe("the output folder", () => {
+  const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\/]$/, "");
+  const tracked = trackedFiles(root);
+  const refuse = (dir) => outRefusal(resolve(root, dir), root, tracked);
+
+  it("reads the files git tracks", () => {
+    expect(tracked).toContain("package.json");
+    expect(tracked).toContain("tools/build-site.mjs");
+  });
+  it("takes the workflow's folder and the default", () => {
+    expect(read(".github/workflows/pages.yml")).toContain("build-site.mjs --out site-dist");
+    expect(refuse("site-dist")).toBeNull();
+    expect(refuse("bench-output/site")).toBeNull();
+  });
+  it("refuses a folder outside the repository, and the repository itself", () => {
+    expect(refuse("../Vellum-old")).toMatch(/outside/);
+    expect(refuse("..")).toMatch(/outside/);
+    expect(refuse(".")).toMatch(/repository itself/);
+    expect(refuse("")).toMatch(/repository itself/);
+  });
+  it("refuses a folder git tracks files in, however it's written", () => {
+    expect(refuse("site")).toMatch(/tracks/);
+    expect(refuse("src")).toMatch(/tracks/);
+    expect(refuse("src/lib")).toMatch(/tracks/);
+    expect(refuse("./tools/../src")).toMatch(/tracks/);
+    expect(refuse("tools/build-site.mjs")).toMatch(/tracks/);
+  });
+  it("matches case-insensitively where the file system does", () => {
+    expect(outRefusal("/r/SRC", "/r", ["src/a.ts"], true)).toMatch(/tracks/);
+    expect(outRefusal("/r/SRC", "/r", ["src/a.ts"], false)).toBeNull();
+    expect(outRefusal("/r/srcs", "/r", ["src/a.ts"], false)).toBeNull();
+  });
 });
