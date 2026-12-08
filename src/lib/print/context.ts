@@ -43,6 +43,14 @@ export interface PageRect {
   y1: number;
 }
 
+/**
+ * An area dragged for Pages > Area, with the document it was dragged on: the tabs stay
+ * clickable while the dialog is hidden for the drag (docs/review-full.md, 90).
+ */
+export interface PickedRect extends PageRect {
+  docId: number;
+}
+
 export interface PrintContext {
   /** Every open document, in tab order. */
   docs: PrintDoc[];
@@ -57,7 +65,7 @@ export interface PrintContext {
    * shell lets the user drag a rectangle on the active page. Resolves null if cancelled
    * (Escape or right-click).
    */
-  pickRegion(): Promise<PageRect | null>;
+  pickRegion(): Promise<PickedRect | null>;
   /** The shared renderer, for previews, thumbnails and opening extra files. */
   renderer: Renderer;
   /** Current theme, for anything the dialog draws on a canvas. */

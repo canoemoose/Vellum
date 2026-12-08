@@ -56,8 +56,13 @@ describe("pickSources", () => {
     expect(v.ok && v.sources[0].crop).toEqual({ x0: 10, y0: 20, x1: 50, y1: 60 });
     expect(pickSources({ ...ctx, viewRect: null }, "view", "", null).ok).toBe(false);
     expect(pickSources(ctx, "marquee", "", null).ok).toBe(false);
-    const m = pickSources(ctx, "marquee", "", { page: 1, x0: 0, y0: 0, x1: 5, y1: 5 });
+    const m = pickSources(ctx, "marquee", "", { docId: 2, page: 1, x0: 0, y0: 0, x1: 5, y1: 5 });
     expect(m.ok && m.sources[0].ref.page).toBe(1);
+  });
+
+  it("refuses an area dragged on another tab's document (docs/review-full.md, 90)", () => {
+    const m = pickSources(ctx, "marquee", "", { docId: 1, page: 1, x0: 0, y0: 0, x1: 5, y1: 5 });
+    expect(m).toEqual({ ok: false, error: "The area was dragged on another tab. Drag a new area on d2.pdf." });
   });
 
   it("copes with no document and a stale page number", () => {

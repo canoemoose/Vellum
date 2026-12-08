@@ -8,7 +8,7 @@
   import { PRINT_BOX, floating } from "../floating";
   import { groupPapers } from "../../print/paperOrder";
   import { save as saveDialog } from "@tauri-apps/plugin-dialog";
-  import { type PageRect, type PrintContext, isOpenPath } from "../../print/context";
+  import { type PickedRect, type PrintContext, isOpenPath } from "../../print/context";
   import {
     type Capabilities, type PrinterInfo, cancelPrinting, composeJob, errorText, listPrinters, printFeatures,
     printerCapabilities, printerMargins, printerProperties, releaseJob, savePdf, sendJob,
@@ -43,7 +43,7 @@
     landscape: { left: 12, top: 12, right: 12, bottom: 12 },
   });
   let vectorOk = $state(false);
-  let marquee = $state<PageRect | null>(null);
+  let marquee = $state<PickedRect | null>(null);
   let hidden = $state(false);
   let manual = $state(false);
   let sheetIndex = $state(0);

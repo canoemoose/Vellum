@@ -1,7 +1,7 @@
 // What the Pages choice means: the list of pages (or page regions) to lay out, from the
 // shell's PrintContext. Pure apart from the types.
 
-import type { PageRect, PrintContext, PrintDoc } from "./context";
+import type { PageRect, PickedRect, PrintContext, PrintDoc } from "./context";
 import type { Source } from "./model/auto";
 import type { PageRef } from "./model/job";
 import { parseRange } from "./model/pages";
@@ -36,7 +36,7 @@ export function pickSources(
   ctx: Pick<PrintContext, "docs" | "activeDocId" | "currentPage" | "viewRect">,
   mode: PagesMode,
   range: string,
-  marquee: PageRect | null,
+  marquee: PickedRect | null,
 ): SourcesResult {
   const doc = activeDoc(ctx);
   if (!doc) return { ok: false, error: "No document is open" };
@@ -54,7 +54,11 @@ export function pickSources(
     case "view":
       return ctx.viewRect ? { ok: true, sources: [regionSource(doc, ctx.viewRect)] } : { ok: false, error: "Nothing of the page is on screen." };
     case "marquee":
-      return marquee ? { ok: true, sources: [regionSource(doc, marquee)] } : { ok: false, error: "Drag an area on the page." };
+      if (!marquee) return { ok: false, error: "Drag an area on the page." };
+      // Dragged after switching tab while the dialog was hidden: its page and points belong to
+      // another document (docs/review-full.md, 90).
+      if (marquee.docId !== doc.docId) return { ok: false, error: `The area was dragged on another tab. Drag a new area on ${doc.title}.` };
+      return { ok: true, sources: [regionSource(doc, marquee)] };
   }
 }
 

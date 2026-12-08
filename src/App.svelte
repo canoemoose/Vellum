@@ -99,7 +99,7 @@
   import type { LayoutMode } from "./lib/view/layout";
   import { PT_TO_CSS, screenToWorld, ZOOM_PRESETS, mapUseful } from "./lib/view/viewMath";
   import { unrotatePoint } from "./lib/view/rotation";
-  import type { PageRect, PrintContext } from "./lib/print/context";
+  import type { PageRect, PickedRect, PrintContext } from "./lib/print/context";
   import { loadSettings, saveSettings, type Settings } from "./lib/settings";
   import {
     appendPerfLog, jsHeapMb, launchArgs, memoryStats, onForwardedFiles, openUrl, pickFiles, pickFolder, pickSavePdf, revealInExplorer,
@@ -2215,12 +2215,15 @@
     return x1 > x0 && y1 > y0 ? { page, x0, y0, x1, y1 } : null;
   }
 
-  function pickRegion(): Promise<PageRect | null> {
+  function pickRegion(): Promise<PickedRect | null> {
     if (!hasDoc) return Promise.resolve(null);
     return new Promise((res) => {
       marquee = (r) => {
         marquee = null;
-        res(r);
+        // With the document it was dragged on: Print refuses an area from another tab
+        // (docs/review-full.md, 90).
+        const docId = viewer?.doc?.docId;
+        res(r && docId !== undefined ? { ...r, docId } : null);
       };
     });
   }
