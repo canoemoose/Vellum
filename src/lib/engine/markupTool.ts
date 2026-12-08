@@ -10,7 +10,7 @@ import { type Op, opsFor } from "../markup/ops";
 import { fitText } from "../markup/textbox";
 import { rebase } from "../markup/history";
 import { type HandleId, dragHandle, handleAt, handleCursor, handles, hits, insideMarquee, moveBy, partAt, orthoFrom, rectPts, shapeBounds, simplify, snapAngle, squareFrom, turnOf } from "../markup/geometry";
-import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, type StylePatch, applyStyle, arrowEnds, newId, normRect, sameStyle, sameTextStyle } from "../markup/types";
+import { type Markup, type MarkupKind, type MarkupOf, type Pt, type Rect, type Style, type TextStyle, type StylePatch, applyStyle, arrowEnds, newId, normRect, sameStyle, sameTextStyle } from "../markup/types";
 import { type Draw, type DrawContext, type KindDef, type Shape, MIN_BOX_PX, aimsAtDrawing, pointLock } from "../markup/kinds/kind";
 import { defOf, kindOf } from "../markup/kinds";
 import { toolById, withPreset } from "../markup/tools";
@@ -165,6 +165,7 @@ export class MarkupTool {
     // Cropping ends when the picture is no longer the one thing selected (or has gone).
     const d = this.doc;
     if (this.cropId && (!d || d.selection.size !== 1 || !d.selection.has(this.cropId) || !d.byId(this.cropId))) this.cropId = null;
+    this.cropTarget(); // locked again: cropping ends (docs/review-full.md, 36)
     this.viewer.requestFrame();
     this.opts.onChange();
   }
@@ -175,7 +176,20 @@ export class MarkupTool {
   private cropId: string | null = null;
 
   get cropping(): boolean {
-    return this.cropId !== null;
+    return this.cropTarget() !== null;
+  }
+
+  /**
+   * The picture being cropped, while it may still be changed. The file locked again ends
+   * cropping: its grips would otherwise go on cropping what the lock keeps (docs/review-full.md,
+   * 36). The lock's switch doesn't go through the tool, so this is asked wherever crop grips act.
+   */
+  private cropTarget(): MarkupOf<"stamp"> | null {
+    const d = this.doc;
+    const m = this.cropId ? d?.byId(this.cropId) : undefined;
+    if (m?.kind === "stamp" && d!.editable(m)) return m;
+    this.cropId = null;
+    return null;
   }
 
   /** The one selected markup, if it's a picture that can be cropped. */
@@ -620,8 +634,8 @@ export class MarkupTool {
     }
     const { page, p } = at;
     // Cropping: its crop grips first; a press anywhere else ends cropping, and goes on as usual.
-    const cm = this.cropId ? this.doc.byId(this.cropId) : undefined;
-    if (cm?.kind === "stamp" && cm.page === page) {
+    const cm = this.cropTarget();
+    if (cm && cm.page === page) {
       const tol = this.tolPt(HANDLE_PX);
       const grip = cropHandles(cm).find((h) => Math.hypot(h.at[0] - p[0], h.at[1] - p[1]) <= tol);
       if (grip) {
@@ -832,8 +846,8 @@ export class MarkupTool {
         let h: HandleId | null = null;
         let turn = 0;
         // Cropping: the crop grips' cursors.
-        const cm = this.cropId ? this.doc.byId(this.cropId) : undefined;
-        if (cm?.kind === "stamp" && cm.page === at.page) {
+        const cm = this.cropTarget();
+        if (cm && cm.page === at.page) {
           const grip = cropHandles(cm).find((g) => Math.hypot(g.at[0] - at.p[0], g.at[1] - at.p[1]) <= this.tolPt(HANDLE_PX));
           if (grip) [h, turn] = [grip.id, cm.angle ?? 0];
         }
@@ -1374,7 +1388,7 @@ export class MarkupTool {
       // Stage 6: square grips (a box's) first, then round ones (corners on the shape) over them.
       // A shape with both shows its box as a dashed outline, so the square grips read as the box's.
       // Cropping: the whole picture faint around what shows, its crop box dashed, and the crop grips.
-      const crop = x.id === this.cropId && x.kind === "stamp";
+      const crop = x.id === this.cropTarget()?.id && x.kind === "stamp";
       if (crop) {
         const whole = uncropped(x);
         paintOps(ctx, faded(opsFor(whole), 0.35 * x.style.opacity), m);

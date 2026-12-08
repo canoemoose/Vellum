@@ -191,6 +191,31 @@ describe("cropping a picture in the tool (Matt's review)", () => {
     click(t, v, [500, 350]);
     expect(t.cropping).toBe(false);
   });
+
+  it("stops when the file is locked again: the grips no longer crop what the lock keeps (docs/review-full.md, 36)", async () => {
+    const { v, doc, t } = await setup();
+    armStamp({ type: "image", png: "AAAA", hash: "abcdef0123456789abcd", w: 200, h: 100 }, false);
+    t.setTool("image");
+    drag(t, v, [100, 100], [300, 200]);
+    t.setTool("select");
+    const id = doc.markups[0].id;
+    // As if it came with the file, which is unlocked.
+    doc.cameWithFile.add(id);
+    doc.unlocked = true;
+    t.select([id]);
+    t.setCropping(true);
+    expect(t.cropping).toBe(true);
+    // Locked from the switch, which doesn't go through the tool.
+    doc.unlocked = false;
+    expect(t.cropping).toBe(false);
+    const m0 = doc.markups[0] as MarkupOf<"stamp">;
+    const r = m0.rect;
+    drag(t, v, [r[2], (r[1] + r[3]) / 2], [r[2] - 50, (r[1] + r[3]) / 2]);
+    expect(doc.markups[0]).toBe(m0);
+    // Unlocked again, it isn't cropping by itself.
+    doc.unlocked = true;
+    expect(t.cropping).toBe(false);
+  });
 });
 
 describe("a text stamp's fields (Matt's review)", () => {
