@@ -65,3 +65,11 @@ fn a_list_that_cant_be_trusted_is_no_count() {
     assert_eq!(other_copies(Some(&[mine(10)]), 10, me), Some(0));
     assert_eq!(other_copies(Some(&[mine(10), mine(11), mine(12)]), 10, me), Some(2));
 }
+
+// The real list holds this process, so a healthy machine gets a count: were it None here, every
+// update would be held for good (docs/review-full.md, 152).
+#[cfg(windows)]
+#[test]
+fn the_real_count_can_be_had() {
+    assert!(vellum_lib::update::other_instances_now().is_some());
+}

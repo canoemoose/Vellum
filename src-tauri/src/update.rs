@@ -111,13 +111,14 @@ fn running_processes() -> Option<Vec<(u32, String)>> {
 #[cfg(windows)]
 #[tauri::command]
 pub async fn update_other_instances() -> Option<u32> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let me = std::env::current_exe().ok()?;
-        other_copies(running_processes().as_deref(), std::process::id(), &me)
-    })
-    .await
-    .ok()
-    .flatten()
+    tauri::async_runtime::spawn_blocking(other_instances_now).await.ok().flatten()
+}
+
+/// What update_other_instances answers, counted now (blocking).
+#[cfg(windows)]
+pub fn other_instances_now() -> Option<u32> {
+    let me = std::env::current_exe().ok()?;
+    other_copies(running_processes().as_deref(), std::process::id(), &me)
 }
 
 /// Only Windows' installer closes other running copies; elsewhere there's nothing to hold.
