@@ -10,7 +10,7 @@ import { type Op, opsFor } from "../markup/ops";
 import { fitText } from "../markup/textbox";
 import { rebase } from "../markup/history";
 import { type HandleId, dragHandle, handleAt, handleCursor, handles, hits, insideMarquee, moveBy, partAt, orthoFrom, rectPts, shapeBounds, simplify, snapAngle, squareFrom, turnOf } from "../markup/geometry";
-import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, newId, normRect } from "../markup/types";
+import { type Markup, type MarkupKind, type Pt, type Rect, type Style, type TextStyle, newId, normRect, sameStyle, sameTextStyle } from "../markup/types";
 import { type Draw, type DrawContext, type KindDef, type Shape, MIN_BOX_PX, aimsAtDrawing, pointLock } from "../markup/kinds/kind";
 import { defOf, kindOf } from "../markup/kinds";
 import { toolById, withPreset } from "../markup/tools";
@@ -487,6 +487,11 @@ export class MarkupTool {
       if (!sel.has(m.id) || defOf(m).fixed || (d && !d.editable(m))) return m;
       let next = { ...m, style: { ...m.style, ...patch } } as Markup;
       if (text && "textStyle" in next) next = { ...next, textStyle: { ...next.textStyle, ...text } };
+      // One that already looks like this is left exactly as it is: no undo step, not re-dated,
+      // the tab not dirtied (docs/review-full.md, 74). Per markup, so the rest of a selection
+      // still changes (65).
+      const sameText = !("textStyle" in next) || sameTextStyle((m as TypedMarkup).textStyle, next.textStyle);
+      if (sameStyle(m.style, next.style) && sameText) return m;
       const def = defOf(m);
       return touch(def.restyled ? def.restyled(m, next) : next);
     });

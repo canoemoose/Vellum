@@ -116,6 +116,26 @@ export const LINE_STYLE: Style = { stroke: RED, width: 1.5, fill: null, opacity:
 /** A style's fill opacity (styles saved before line and fill were split had only one). */
 export const fillOpacity = (s: Style): number => (typeof s.fillOpacity === "number" ? s.fillOpacity : s.opacity);
 
+/** Plain values (numbers, strings, arrays and objects of them) equal by value; a missing key is undefined. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  const ra = a as Record<string, unknown>, rb = b as Record<string, unknown>;
+  return [...new Set([...Object.keys(ra), ...Object.keys(rb)])].every((k) => sameValue(ra[k], rb[k]));
+}
+
+/**
+ * Two styles that look the same, each read as it's drawn (an older one's fill opacity, an
+ * arrow's default ends), so a restyle to what a markup already has is no change at all
+ * (docs/review-full.md, 74).
+ */
+export const sameStyle = (a: Style, b: Style): boolean =>
+  sameValue({ ...a, fillOpacity: fillOpacity(a), ends: arrowEnds(a) }, { ...b, fillOpacity: fillOpacity(b), ends: arrowEnds(b) });
+
+/** Two text styles that look the same, each with its settings filled in (docs/review-full.md, 74). */
+export const sameTextStyle = (a: TextStyle, b: TextStyle): boolean => sameValue(fullText(a), fullText(b));
+
 export const DEFAULT_TEXT: TextStyle = { size: 10, colour: BLACK, family: "helvetica", bold: false, italic: false, align: "left", underline: false, strike: false, spacing: 1.2 };
 
 let counter = 0;
