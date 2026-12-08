@@ -316,12 +316,17 @@ export function measureSpec(pm: PageMeasure, fmt: MeasureFormat, typicalMm: numb
 }
 
 /**
- * The /Measure entry for an area of `mm2` real square millimetres (null with no scale), in the
- * unit its label uses (formatArea): square millimetres below a square metre under Auto, so
- * other apps don't read a small area as "0.00 sq m". docs/review-full.md, 25.
+ * The /Measure entry for an area of `mm2` real square millimetres with a perimeter of
+ * `perimeterMm` (null with no scale), each in the unit its label uses: distances as a length's
+ * (formatLength), the area in m² or mm² (formatArea), so other apps don't read a small area
+ * as "0.00 sq m". docs/review-full.md, 25.
  */
-export function areaMeasureSpec(pm: PageMeasure, fmt: MeasureFormat, mm2: number | null): MeasureSpec {
-  if (pm.ratio === null || mm2 === null || isImperial(fmt) || areaUnit(mm2, fmt) === "m") return measureSpec(pm, fmt, Infinity);
-  // Lengths in millimetres too (/X is one unit); the area at the label's decimals.
-  return { ...measureSpec(pm, fmt, 0), areaPrecision: fmt.units === "auto" ? 10 ** sig3Decimals(mm2) : 10 ** fmt.decimals };
+export function areaMeasureSpec(pm: PageMeasure, fmt: MeasureFormat, mm2: number | null, perimeterMm: number | null): MeasureSpec {
+  if (pm.ratio === null || mm2 === null || perimeterMm === null || isImperial(fmt)) return measureSpec(pm, fmt, Infinity);
+  const spec = measureSpec(pm, fmt, perimeterMm);
+  const unit = areaUnit(mm2, fmt);
+  // /A's factor turns squares of /X's unit into the area's unit.
+  const factor = unit === spec.unit ? 1 : unit === "mm" ? 1e6 : 1e-6;
+  const decimals = fmt.units !== "auto" ? fmt.decimals : unit === "m" ? AUTO_DECIMALS : sig3Decimals(mm2);
+  return { ...spec, areaUnit: `sq ${unit}`, areaFactor: factor, areaPrecision: 10 ** decimals };
 }

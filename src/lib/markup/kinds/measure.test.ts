@@ -166,17 +166,27 @@ describe("area", () => {
     // A 0.5 m square at 1:100: 5 mm on paper, 0.25 m², labelled in mm² under Auto.
     const q = pt(5);
     const small = mk("measureArea", { vertices: [[0, 0], [q, 0], [q, q], [0, q]] });
-    expect(label(small)[0]).toBe("250000 mm²");
+    expect(label(small)).toEqual(["250000 mm²", "Perimeter 2.00 m"]);
     const ms = toSpec(small, A3).measure as MeasureSpec;
-    expect(ms.unit).toBe("mm");
-    // What another app reads: the area in user units, through /X squared, at the label's decimals.
+    expect(ms.areaUnit).toBe("sq mm");
+    // What another app reads: the area in user units, through /X squared and the area's factor,
+    // at the label's decimals.
     const value = q * q * ms.factor * ms.factor * (ms.areaFactor ?? 1);
     expect(value).toBeCloseTo(250000, 3);
     expect(ms.areaPrecision ?? ms.precision).toBe(1);
+    // Distances (the perimeter) stay in the unit their label uses.
+    expect(4 * q * ms.factor).toBeCloseTo(2, 9);
+    expect([ms.unit, ms.precision]).toEqual(["m", 100]);
+    // Smaller still, both in millimetres: 100 mm square.
+    const tiny = mk("measureArea", { vertices: [[0, 0], [pt(1), 0], [pt(1), pt(1)], [0, pt(1)]] });
+    expect(label(tiny)).toEqual(["10000 mm²", "Perimeter 400 mm"]);
+    const ts = toSpec(tiny, A3).measure as MeasureSpec;
+    expect([ts.unit, ts.precision, ts.areaUnit, ts.areaFactor ?? 1]).toEqual(["mm", 1, "sq mm", 1]);
+    expect(pt(1) * pt(1) * ts.factor * ts.factor).toBeCloseTo(10000, 3);
     // Always mm at its decimals; a large area stays in m² at Auto's two decimals.
     const mm = mk("measureArea", { vertices: [[0, 0], [q, 0], [q, q], [0, q]] }, 100, { fmt: { units: "mm", decimals: 1 } });
     expect(label(mm)[0]).toBe("250000.0 mm²");
-    expect(toSpec(mm, A3).measure).toMatchObject({ unit: "mm" });
+    expect(toSpec(mm, A3).measure).toMatchObject({ unit: "mm", areaUnit: "sq mm" });
     const mms = toSpec(mm, A3).measure as MeasureSpec;
     expect(mms.areaPrecision ?? mms.precision).toBe(10);
     expect(toSpec(m, A3).measure).toMatchObject({ unit: "m", precision: 100 });

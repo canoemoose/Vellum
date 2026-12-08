@@ -83,9 +83,9 @@ export const measureArea = defineKind<MeasureAreaMarkup>({
     spec.vertices = userPoints(f, m.vertices);
     spec.intent = "PolygonDimension";
     spec.contents = areaLabel(m).join(", ");
-    // In the unit the label uses (formatArea), m² or mm². docs/review-full.md, 25.
+    // In the units the label uses: m² or mm², and the perimeter's. docs/review-full.md, 25.
     const pm = pageMeasureOf(m);
-    spec.measure = areaMeasureSpec(pm, m.fmt, realMm2(polygonArea(m.vertices), pm));
+    spec.measure = areaMeasureSpec(pm, m.fmt, realMm2(polygonArea(m.vertices), pm), realMm(pathLength(m.vertices, true), pm));
   },
   bounds: (m) => pointsBounds(m.vertices),
   hits(m, p, t) {
