@@ -47,9 +47,21 @@ pub fn count_other_copies(processes: &[(u32, String)], me_pid: u32, me_path: &Pa
     processes.iter().filter(|(pid, path)| *pid != me_pid && norm(path) == me).count() as u32
 }
 
-/// Every process this user can query, with its exe path.
+/// Other copies of the exe at `me_path` in `processes`, or None when the list can't be trusted:
+/// it couldn't be had, or it doesn't hold this process itself (which can always see itself).
+/// None is not zero: the installer closes every other copy without asking, so a caller treats
+/// it as "there may be some" (docs/review-full.md, 152).
+pub fn other_copies(processes: Option<&[(u32, String)]>, me_pid: u32, me_path: &Path) -> Option<u32> {
+    let processes = processes?;
+    if !processes.iter().any(|(pid, _)| *pid == me_pid) {
+        return None;
+    }
+    Some(count_other_copies(processes, me_pid, me_path))
+}
+
+/// Every process this user can query, with its exe path; None if the list couldn't be taken.
 #[cfg(windows)]
-fn running_processes() -> Vec<(u32, String)> {
+fn running_processes() -> Option<Vec<(u32, String)>> {
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -61,16 +73,18 @@ fn running_processes() -> Vec<(u32, String)> {
     unsafe {
         let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
         if snap == INVALID_HANDLE_VALUE {
-            return out;
+            return None;
         }
         let mut e: PROCESSENTRY32W = std::mem::zeroed();
         e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-        if Process32FirstW(snap, &mut e) != 0 {
-            loop {
-                pids.push(e.th32ProcessID);
-                if Process32NextW(snap, &mut e) == 0 {
-                    break;
-                }
+        if Process32FirstW(snap, &mut e) == 0 {
+            CloseHandle(snap);
+            return None;
+        }
+        loop {
+            pids.push(e.th32ProcessID);
+            if Process32NextW(snap, &mut e) == 0 {
+                break;
             }
         }
         CloseHandle(snap);
@@ -87,24 +101,30 @@ fn running_processes() -> Vec<(u32, String)> {
             CloseHandle(h);
         }
     }
-    out
-}
-
-#[cfg(not(windows))]
-fn running_processes() -> Vec<(u32, String)> {
-    Vec::new()
+    Some(out)
 }
 
 /// Other running copies of this Vellum (windows started with --new-instance, benchmark runs).
-/// Zero if the answer can't be had: the update then goes ahead as it would have.
+/// Null if the answer can't be had: the front end then holds the update, as it does when
+/// others are open, rather than letting the installer close them unasked
+/// (docs/review-full.md, 152).
+#[cfg(windows)]
 #[tauri::command]
-pub async fn update_other_instances() -> u32 {
+pub async fn update_other_instances() -> Option<u32> {
     tauri::async_runtime::spawn_blocking(|| {
-        let Ok(me) = std::env::current_exe() else { return 0 };
-        count_other_copies(&running_processes(), std::process::id(), &me)
+        let me = std::env::current_exe().ok()?;
+        other_copies(running_processes().as_deref(), std::process::id(), &me)
     })
     .await
-    .unwrap_or(0)
+    .ok()
+    .flatten()
+}
+
+/// Only Windows' installer closes other running copies; elsewhere there's nothing to hold.
+#[cfg(not(windows))]
+#[tauri::command]
+pub async fn update_other_instances() -> Option<u32> {
+    Some(0)
 }
 
 /// The note's file: update-handover.json in Vellum's folder under LOCALAPPDATA (beside the

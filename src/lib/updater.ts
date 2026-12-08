@@ -7,7 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { getVersion } from "@tauri-apps/api/app";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import {
-  afterCheck, afterLater, handoverOrder, makeHandover, readHandover, readUpdate, sanitiseMemory, shouldAnnounce, shouldAutoCheck,
+  afterCheck, afterLater, blockedByOthers, handoverOrder, makeHandover, readHandover, readUpdate, sanitiseMemory, shouldAnnounce, shouldAutoCheck,
   type UpdateMemory, type UpdateState,
 } from "./shell/update";
 
@@ -182,7 +182,7 @@ export class Updater {
     const version = s.version;
     this.busy = true;
     try {
-      if (await this.blockedByOthers(version)) return;
+      if (await this.heldByOthers(version)) return;
       if (!this.downloaded) {
         let received = 0;
         let total: number | null = null;
@@ -200,7 +200,7 @@ export class Updater {
         return;
       }
       // Again: a window may have been opened while the download ran.
-      if (await this.blockedByOthers(version)) return;
+      if (await this.heldByOthers(version)) return;
       const open = this.opts.openFiles();
       // Best effort: an update that can't note the tabs still installs.
       await invoke<void>("update_save_handover", { json: JSON.stringify(makeHandover(open.paths, open.active, Date.now())) }).catch((e) =>
@@ -219,9 +219,10 @@ export class Updater {
   }
 
   /** The installer would close other Vellum windows without asking: say so instead. */
-  private async blockedByOthers(version: string): Promise<boolean> {
-    const others = await invoke<number>("update_other_instances").catch(() => 0);
-    if (others > 0) this.set({ kind: "blocked", version, others }, true);
-    return others > 0;
+  private async heldByOthers(version: string): Promise<boolean> {
+    const others = await invoke<number | null>("update_other_instances").catch(() => null);
+    const blocked = blockedByOthers(version, others);
+    if (blocked) this.set(blocked, true);
+    return blocked !== null;
   }
 }

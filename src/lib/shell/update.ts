@@ -182,9 +182,24 @@ export type UpdateState =
   | { kind: "downloading"; version: string; received: number; total: number | null }
   /** Downloaded; the installer is about to take over. */
   | { kind: "installing"; version: string }
-  /** Other Vellum windows are open; the installer would close them without asking. */
-  | { kind: "blocked"; version: string; others: number }
+  /**
+   * Other Vellum windows are open (null: there may be, the count couldn't be had); the
+   * installer would close them without asking.
+   */
+  | { kind: "blocked"; version: string; others: number | null }
   | { kind: "failed"; version: string };
+
+/**
+ * What the count of other Vellum windows (update_other_instances) means for an install: the
+ * blocked state to show, or null to go ahead. A count that couldn't be had (null, a failed call,
+ * anything but a whole number) isn't taken as none: the installer would close any other window
+ * without asking, unsaved markups and all (docs/review-full.md, 152).
+ */
+export function blockedByOthers(version: string, others: unknown): UpdateState | null {
+  const known = typeof others === "number" && Number.isInteger(others) && others >= 0;
+  if (known && others === 0) return null;
+  return { kind: "blocked", version, others: known ? others : null };
+}
 
 /** Download progress as a whole percentage, or null while the size isn't known. */
 export function progressPercent(received: number, total: number | null): number | null {
@@ -212,6 +227,7 @@ export function stateText(s: UpdateState, currentVersion: string): string | null
     case "installing":
       return `Installing Vellum ${s.version}. Vellum will restart.`;
     case "blocked":
+      if (s.others === null) return "Couldn't tell whether other Vellum windows are open. Close any others, then try again: updating would close them without asking.";
       return s.others === 1
         ? "Another Vellum window is open. Close it, then try again: updating would close it without asking."
         : `${s.others} other Vellum windows are open. Close them, then try again: updating would close them without asking.`;

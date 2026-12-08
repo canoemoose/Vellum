@@ -1,7 +1,7 @@
 // In-app updates: the release page address, counting other running copies, and the note of
 // open tabs kept across the restart.
 use std::path::Path;
-use vellum_lib::update::{count_other_copies, release_url, save_handover, take_handover};
+use vellum_lib::update::{count_other_copies, other_copies, release_url, save_handover, take_handover};
 
 #[test]
 fn the_tab_note_is_read_once_then_gone() {
@@ -51,4 +51,17 @@ fn alone_counts_none() {
     let me = Path::new(r"C:\Vellum\vellum.exe");
     assert_eq!(count_other_copies(&[(10, r"C:\Vellum\vellum.exe".to_string())], 10, me), 0);
     assert_eq!(count_other_copies(&[], 10, me), 0);
+}
+
+// docs/review-full.md, 152: a count that couldn't be had is not zero.
+#[test]
+fn a_list_that_cant_be_trusted_is_no_count() {
+    let me = Path::new(r"C:\Vellum\vellum.exe");
+    let mine = |pid: u32| (pid, r"C:\Vellum\vellum.exe".to_string());
+    assert_eq!(other_copies(None, 10, me), None);
+    // Without this process in it, the list missed something.
+    assert_eq!(other_copies(Some(&[]), 10, me), None);
+    assert_eq!(other_copies(Some(&[mine(11)]), 10, me), None);
+    assert_eq!(other_copies(Some(&[mine(10)]), 10, me), Some(0));
+    assert_eq!(other_copies(Some(&[mine(10), mine(11), mine(12)]), 10, me), Some(2));
 }

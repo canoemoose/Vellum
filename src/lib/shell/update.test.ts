@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  afterCheck, afterLater, CHECK_INTERVAL_MS, compareVersions, HANDOVER_MAX_AGE_MS, handoverOrder, isNewer, lastCheckedText,
+  afterCheck, afterLater, blockedByOthers, CHECK_INTERVAL_MS, compareVersions, HANDOVER_MAX_AGE_MS, handoverOrder, isNewer, lastCheckedText,
   makeHandover, NO_MEMORY, parseVersion, progressPercent, readHandover, readUpdate, sanitiseMemory, shouldAnnounce,
   shouldAutoCheck, stateText,
 } from "./update";
@@ -180,5 +180,23 @@ describe("words", () => {
     expect(lastCheckedText(at(2026, 10, 12, 23), at(2026, 10, 13, 1))).toBe("Last checked yesterday");
     expect(lastCheckedText(at(2026, 10, 1, 12), at(2026, 10, 13, 12))).toBe("Last checked 12 days ago");
     expect(lastCheckedText(at(2026, 10, 14, 12), at(2026, 10, 13, 12))).toBe("Last checked today");
+  });
+});
+
+describe("blockedByOthers (review 152)", () => {
+  it("no other windows: go ahead", () => {
+    expect(blockedByOthers("0.2.2", 0)).toBeNull();
+  });
+  it("other windows: blocked, with how many", () => {
+    expect(blockedByOthers("0.2.2", 2)).toEqual({ kind: "blocked", version: "0.2.2", others: 2 });
+  });
+  it("a count that couldn't be had is not none: blocked, number unknown", () => {
+    for (const bad of [null, undefined, -1, NaN, Infinity, 1.5, "2", {}]) {
+      expect(blockedByOthers("0.2.2", bad)).toEqual({ kind: "blocked", version: "0.2.2", others: null });
+    }
+  });
+  it("says so when it couldn't tell", () => {
+    const s = blockedByOthers("0.2.2", null)!;
+    expect(stateText(s, "0.2.1")).toMatch(/^Couldn't tell whether other Vellum windows are open/);
   });
 });
