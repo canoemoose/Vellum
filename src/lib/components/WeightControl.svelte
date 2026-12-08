@@ -76,7 +76,8 @@
     if (typed === null) return;
     const w = parseWeight(typed, p.min);
     typed = null;
-    if (w !== null && usable(w) && w !== p.value) p.onChange(w);
+    // Even the weight shown, the first selected markup's: the rest may differ (docs/review-full.md, 65).
+    if (w !== null && usable(w)) p.onChange(w);
   }
 
   function close() {

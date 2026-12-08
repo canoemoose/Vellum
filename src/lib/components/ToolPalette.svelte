@@ -108,7 +108,7 @@
             value={on ? p.tool : null}
             out="down"
             sample={flySample}
-            onChange={(id) => p.onTool(id)}
+            onChange={(id) => id !== p.tool && p.onTool(id)}
           >
             {#snippet trigger({ toggle, open })}
               <span class="split" class:on class:open>

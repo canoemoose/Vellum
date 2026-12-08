@@ -46,7 +46,9 @@
   function choose(k: K) {
     open = false;
     focusAnchor();
-    if (k !== p.value) p.onChange(k);
+    // Even the value shown: that's only the first of several selected, and the rest may differ.
+    // A change to what a markup already has changes nothing (docs/review-full.md, 65 and 74).
+    p.onChange(k);
   }
 
   function keys(e: KeyboardEvent) {

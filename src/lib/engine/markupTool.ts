@@ -1214,7 +1214,9 @@ export class MarkupTool {
   setSides(n: number): boolean {
     const d = this.doc;
     if (!d?.selection.size) return false;
-    const change = (m: Markup) => d.selection.has(m.id) && d.editable(m) && defOf(m).withSides && defOf(m).sides?.(m) != null;
+    // One that has n already is left alone: Sides can now be chosen at the first one's value, for
+    // the rest of a selection (docs/review-full.md, 65).
+    const change = (m: Markup) => d.selection.has(m.id) && d.editable(m) && defOf(m).withSides && defOf(m).sides?.(m) != null && defOf(m).sides?.(m) !== n;
     if (!this.markups.some(change)) return false;
     this.opts.onLift?.(this.markups.filter(change).map((m) => m.id));
     this.commit(this.markups.map((m) => (change(m) ? touch(defOf(m).withSides!(m, n)) : m)));

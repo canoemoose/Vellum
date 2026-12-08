@@ -214,6 +214,10 @@ describe("stage 6: a regular polygon dragged from the centre, with Sides [D11]",
       // With the tool out the bar shows Sides and changes what was just drawn.
       expect(barFor([subjectOfTool(tool)])!.sides).toBe(true);
       expect(t.selectedSides()).toBe(6);
+      // The sides it has already: no undo step, nothing re-dated (docs/review-full.md, 65).
+      const was = doc.markups[0];
+      expect(t.setSides(6)).toBe(false);
+      expect(doc.markups[0]).toBe(was);
       expect(t.setSides(4)).toBe(true);
       const after = regularOf(doc.markups[0])!;
       expect(after).toEqual({ ...before, sides: 4 });
