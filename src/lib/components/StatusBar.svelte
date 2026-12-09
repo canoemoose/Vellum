@@ -18,8 +18,10 @@
     onCalibrate?: (() => void) | null;
     /** The active file's "Edit file" lock is off (docs/edit-lock-brief.md, 3): a status, not a control. */
     unlocked?: boolean;
+    /** The selection is only annotations the file marks read-only (/F ReadOnly): a status. */
+    readOnly?: boolean;
   }
-  let { scaleText, scaleWarn = false, hint, notice = null, cursor, pageSize, onScale, measure = null, onCalibrate = null, unlocked = false }: Props = $props();
+  let { scaleText, scaleWarn = false, hint, notice = null, cursor, pageSize, onScale, measure = null, onCalibrate = null, unlocked = false, readOnly = false }: Props = $props();
 </script>
 
 <footer class="bar">
@@ -47,6 +49,9 @@
       File unlocked
     </span>
   {/if}
+  {#if readOnly}
+    <span class="ro" title="The file marks this annotation read-only: it can be selected but not changed, even with Edit file on.">Read-only annotation</span>
+  {/if}
   <span class="cursor num">{cursor}</span>
   <span class="size">{pageSize}</span>
   <!-- Measuring -->
@@ -64,6 +69,9 @@
     align-items: center;
     gap: 5px;
     color: var(--accent-text);
+    white-space: nowrap;
+  }
+  .ro {
     white-space: nowrap;
   }
   .bar {

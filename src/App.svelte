@@ -1866,6 +1866,12 @@
     return !!markupTool?.doc?.unlocked;
   });
 
+  /** The selection is only annotations the file marks read-only: the status bar says so. */
+  const readOnlyNow = $derived.by(() => {
+    void markVersion;
+    return !!markupTool?.selectionReadOnly;
+  });
+
   const active = $derived(activeTab(tabs));
   const hasDoc = $derived(!!active && active.status === "open" && ui.docId !== null);
   /** A PDF is showing: search, selection and links apply (images have no text). */
@@ -3290,6 +3296,7 @@
       onScale={openScale}
       {...measureBar}
       unlocked={unlockedNow}
+      readOnly={readOnlyNow}
     />
   {/if}
 </div>
