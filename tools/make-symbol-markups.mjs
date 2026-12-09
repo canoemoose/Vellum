@@ -47,13 +47,20 @@ const MATHS = "∞ √ ∑ ∏ ∫ ∂ ∇ ∠ ≈ ≠ ≡ ≤ ≥ ∝ ∈ ∉ �
 const ARROWS = "← ↑ → ↓ ↔ ⇐ ⇑ ⇒ ⇓ ⇔ ↵";
 const textBox = fitText({
   id: "sym-textbox", page: 0, kind: "text", rect: [40, 90, 470, 100], style: { ...defaultStyle("text"), stroke: RED }, meta,
-  text: `Greek: ${GREEK_UPPER}\n${GREEK_LOWER}\nMaths: ${MATHS}\nArrows: ${ARROWS}\nWinAnsi, in Helvetica: ± × ÷ ° µ ²; in neither: ✓`,
+  text: `Greek: ${GREEK_UPPER}\n${GREEK_LOWER}\nMaths: ${MATHS}\nArrows: ${ARROWS}\nWinAnsi, in Helvetica: ± × ÷ ° µ ²`,
   textStyle: { ...DEFAULT_TEXT, size: 11, colour: RED },
 });
 const boldBox = fitText({
   id: "sym-bold", page: 0, kind: "text", rect: [500, 90, 800, 100], style: { ...defaultStyle("text"), stroke: BLUE }, meta,
   text: "Bold italic Times, centred: span ≥ 3 m, Δh ≤ 25 mm, θ ≈ 30°",
   textStyle: { ...DEFAULT_TEXT, size: 12, colour: BLUE, family: "times", bold: true, italic: true, align: "center" },
+});
+// What neither font has, in a box of its own: Vellum draws a markup holding one on its overlay
+// (markupDoc.ts liftAlways), which would hide PDFium's drawing of the box above in Vellum.
+const tickBox = fitText({
+  id: "sym-neither", page: 0, kind: "text", rect: [40, 250, 300, 260], style: { ...defaultStyle("text"), stroke: RED }, meta,
+  text: "In neither font: a tick ✓, ř",
+  textStyle: { ...DEFAULT_TEXT, size: 11, colour: RED },
 });
 const callout = fitText({
   id: "sym-callout", page: 0, kind: "callout", tip: [520, 330], elbow: null, rect: [600, 260, 800, 270], style: { ...defaultStyle("callout"), stroke: RED }, meta,
@@ -68,7 +75,7 @@ const dimension = {
   scale: 100, userUnit: 1, fmt: { units: "m", decimals: 2 }, labelSize: 10, from: [60, 470], to: [380, 470], offset: 0, ends: "bar", font: "helvetica",
 };
 
-const markups = [textBox, boldBox, callout, stamp, dimension];
+const markups = [textBox, boldBox, tickBox, callout, stamp, dimension];
 const changes = changesFor([], markups, (m) => toSpec(m, frame));
 
 // A dimension's value is numbers and units, which WinAnsi has: the app never puts Symbol's
@@ -95,16 +102,17 @@ const label = (x, y, size, s) => `BT /F1 ${size} Tf ${x} ${H - y} Td (${esc(s)})
 const labels = [
   label(40, 30, 14, "Vellum: characters written in the standard Symbol font (0.2.2)"),
   label(40, 48, 8, "Made through Vellum's own spec builders and writer. Each coloured item is an annotation; the labels are page text."),
-  label(40, 60, 8, "Open in Acrobat, Foxit, PDF-XChange and Edge; then edit the red text box in one of them (add a word)."),
+  label(40, 60, 8, "Open in Acrobat, Foxit, PDF-XChange and Edge; then edit the top red text box in one of them (add a word)."),
   label(40, 84, 8, "1. Text box. Greek capitals Alpha to Omega, small alpha to omega (with final sigma), maths signs, arrows;"),
-  label(40, 220, 8, "   last line: plus-minus, times, divide, degree, micro, squared in Helvetica, then a tick that shows as \"?\"."),
-  label(500, 84, 8, "2. Bold italic Times text box, centred: Symbol's one face"),
+  label(40, 220, 8, "   last line: plus-minus, times, divide, degree, micro, squared, in Helvetica."),
+  label(40, 244, 8, "2. What neither font has: the tick and r-caron show as \"?\" in other apps (Vellum shows them)."),
+  label(500, 84, 8, "3. Bold italic Times text box, centred: Symbol's one face"),
   label(500, 130, 8, "   Reads: span >= 3 m, Delta h <= 25 mm, theta ~= 30 degrees"),
-  label(600, 250, 8, "3. Callout. Reads: Check Delta h <= 25 mm here;"),
+  label(600, 250, 8, "4. Callout. Reads: Check Delta h <= 25 mm here;"),
   label(600, 290, 8, "   Omega >= 4.7 k"),
-  label(560, 410, 8, "4. Text stamp. Reads: OMEGA CHECKED, then"),
+  label(560, 410, 8, "5. Text stamp. Reads: OMEGA CHECKED, then"),
   label(560, 425 + sh, 8, "   alpha = 0.5, beta >= 2, Delta t -> 0"),
-  label(60, 440, 8, `5. Dimension at 1:100. Its value reads: ${value}`),
+  label(60, 440, 8, `6. Dimension at 1:100. Its value reads: ${value}`),
   label(60, 452, 8, "   (Vellum never writes Symbol's characters in a dimension's value: forced in here, to show the same writing.)"),
 ];
 const pageContent = labels.join("\n") + "\n";
