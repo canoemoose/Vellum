@@ -318,6 +318,16 @@ describe("text markups never stack", () => {
     expect(marks()[0].style.stroke).toEqual([1, 0, 0]);
   });
 
+  it("takes off one read back from a saved file, its colour rounded there", async () => {
+    const { mark, marks } = await withLines(["Stage left rigging"]);
+    const picked: [number, number, number] = [123 / 255, 45 / 255, 200 / 255];
+    // As saved and read back: three decimals (markup/pdf.ts).
+    const saved = picked.map((c) => Math.round(c * 1000) / 1000) as [number, number, number];
+    await mark("highlight", 0, 5, { colour: saved });
+    await mark("highlight", 0, 5, { colour: picked });
+    expect(marks()).toHaveLength(0);
+  });
+
   it("merges in the new colour", async () => {
     const { mark, marks } = await withLines(["Stage left rigging"]);
     await mark("highlight", 0, 5);

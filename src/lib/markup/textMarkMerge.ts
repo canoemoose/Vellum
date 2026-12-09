@@ -73,7 +73,9 @@ function charsIn(l: TextLayer, a: number, b: number): Set<number> {
 }
 
 const sameSet = (a: Set<number>, b: Set<number>) => a.size === b.size && [...a].every((i) => b.has(i));
-const sameColour = (a: Style, b: Style) => a.opacity === b.opacity && a.stroke.every((v, i) => Math.abs(v - b.stroke[i]) < 1e-6);
+/** Within half a step of 255: a saved file keeps colours to three decimals (markup/pdf.ts). */
+const COLOUR_TOL = 0.5 / 255;
+const sameColour = (a: Style, b: Style) => Math.abs(a.opacity - b.opacity) < COLOUR_TOL && a.stroke.every((v, i) => Math.abs(v - b.stroke[i]) < COLOUR_TOL);
 
 /**
  * Runs of characters to mark for a set of them, in reading order: neighbours join across
