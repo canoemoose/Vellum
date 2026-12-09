@@ -7,7 +7,15 @@
 // They were measured from Windows' Arial, Times New Roman and Courier New, which were made to
 // the same widths as Helvetica, Times and Courier: the ASCII range matches Adobe's AFM files
 // exactly (checked), and the screen draws in those fonts, so screen and file wrap alike. Italic
-// Helvetica and every Courier share their upright widths, as in the AFMs. Pure.
+// Helvetica and every Courier share their upright widths, as in the AFMs.
+//
+// What WinAnsi lacks and the standard Symbol font has (Δ, Ω, ≥, ∞, √, the Greek alphabet; the
+// table is symbolFont.ts) is written in Symbol instead, so other apps show it rather than "?":
+// each line is split into runs of one font (`runs`), and Symbol's widths count in wrapping,
+// centring and right alignment. Symbol has one face, used whatever the text's (bold, italic).
+// What neither has is still "?" in the file (docs/0.2.2-scope.md, B and decision 9). Pure.
+
+import { SYMBOL_CHARS } from "./symbolFont";
 
 export type Family = "helvetica" | "times" | "courier";
 
@@ -135,15 +143,59 @@ const WIN: Record<number, number> = { 0x20ac: 0x80, 0x201a: 0x82, 0x192: 0x83, 0
 const ODD_SPACE = /[\t\v\f\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/g;
 export const plainSpaces = (s: string): string => s.replace(ODD_SPACE, " ");
 
+/** A character's WinAnsi byte, or null where WinAnsi hasn't got it. */
+function winByte(c: number): number | null {
+  if (c >= 0x20 && c <= 0x7e) return c;
+  if (c >= 0xa0 && c <= 0xff) return c;
+  return WIN[c] ?? null;
+}
+
 /** Text as WinAnsi bytes; characters it lacks become "?" (other scripts need an embedded font). */
 export function toWinAnsi(s: string): number[] {
   const out: number[] = [];
+  for (const ch of plainSpaces(s)) out.push(winByte(ch.codePointAt(0)!) ?? 0x3f);
+  return out;
+}
+
+/** Symbol's byte and width (1/1000 em) for each character it draws that WinAnsi lacks. */
+const SYMBOL = new Map<number, { byte: number; w: number }>(SYMBOL_CHARS.map(([cp, byte, w]) => [cp, { byte, w }]));
+
+/** The standard Symbol font in an appearance: Acrobat's resource name for it, and /BaseFont. */
+export const SYMBOL_FONT = { resource: "Symb", base: "Symbol" } as const;
+
+/** Whether `ch` is written in Symbol: WinAnsi lacks it and Symbol has it. */
+export function inSymbol(ch: string): boolean {
+  const c = ch.codePointAt(0)!;
+  return winByte(c) === null && SYMBOL.has(c);
+}
+
+/** One run of a line in one font: its text, its bytes in that font, and where it starts (points). */
+export interface Run {
+  symbol: boolean;
+  text: string;
+  bytes: number[];
+  at: number;
+}
+
+/**
+ * A line as runs of one font at `size`: the face's (WinAnsi, "?" for what neither font has)
+ * and Symbol's, each starting where the ones before it end. Tabs and odd spaces are plain
+ * spaces first, as in toWinAnsi.
+ */
+export function runs(s: string, size: number, face: Face = HELVETICA): Run[] {
+  const out: Run[] = [];
+  let at = 0;
   for (const ch of plainSpaces(s)) {
     const c = ch.codePointAt(0)!;
-    if (c >= 0x20 && c <= 0x7e) out.push(c);
-    else if (c >= 0xa0 && c <= 0xff) out.push(c);
-    else if (WIN[c] !== undefined) out.push(WIN[c]);
-    else out.push(0x3f);
+    const win = winByte(c);
+    const sym = win === null ? SYMBOL.get(c) : undefined;
+    const byte = sym ? sym.byte : (win ?? 0x3f);
+    const last = out[out.length - 1];
+    if (last && last.symbol === !!sym) {
+      last.text += ch;
+      last.bytes.push(byte);
+    } else out.push({ symbol: !!sym, text: ch, bytes: [byte], at });
+    at += ((sym ? sym.w : glyphWidth(byte, face)) * size) / 1000;
   }
   return out;
 }
@@ -165,10 +217,14 @@ export function glyphWidth(b: number, face: Face = HELVETICA): number {
   return b >= 0x20 && b <= 0xff ? t[b - 0x20] || t[0x3f - 0x20] : t[0x3f - 0x20];
 }
 
-/** Width of a string in points at `size`. */
+/** Width of a string in points at `size`, Symbol's characters at Symbol's widths. */
 export function textWidth(s: string, size: number, face: Face = HELVETICA): number {
   let w = 0;
-  for (const b of toWinAnsi(s)) w += glyphWidth(b, face);
+  for (const ch of plainSpaces(s)) {
+    const c = ch.codePointAt(0)!;
+    const win = winByte(c);
+    w += win !== null ? glyphWidth(win, face) : (SYMBOL.get(c)?.w ?? glyphWidth(0x3f, face));
+  }
   return (w * size) / 1000;
 }
 
@@ -205,8 +261,13 @@ export function wrap(text: string, max: number, size: number, face: Face = HELVE
 
 /** Escape text for a PDF literal string, as WinAnsi bytes. */
 export function pdfString(s: string): string {
+  return pdfBytes(toWinAnsi(s));
+}
+
+/** Escape bytes (a run's, in its own font) for a PDF literal string. */
+export function pdfBytes(bytes: readonly number[]): string {
   let out = "";
-  for (const b of toWinAnsi(s)) {
+  for (const b of bytes) {
     if (b === 0x28 || b === 0x29 || b === 0x5c) out += "\\" + String.fromCharCode(b);
     else if (b >= 0x20 && b <= 0x7e) out += String.fromCharCode(b);
     else out += "\\" + b.toString(8).padStart(3, "0");
@@ -236,6 +297,12 @@ export function fontResource(f: Face): string {
 export function cssFamily(f: Family): string {
   return f === "times" ? '"Times New Roman", Times, serif' : f === "courier" ? '"Courier New", Courier, monospace' : "Arial, Helvetica, sans-serif";
 }
+
+/**
+ * The screen font for Symbol's characters: Times New Roman, whose Greek and maths are drawn
+ * much as Symbol's (Symbol's Greek is a Times design), upright and regular as Symbol's one face.
+ */
+export const cssSymbolFont = (px: number): string => `${px}px ${cssFamily("times")}`;
 
 /** A canvas font string for a face at `px`. */
 export function cssFont(f: Face, px: number): string {

@@ -4,7 +4,7 @@
 
 import type { Pt, Rect } from "./types";
 import type { Op } from "./ops";
-import { baseFont, fontResource, pdfString } from "./fonts";
+import { SYMBOL_FONT, baseFont, fontResource, pdfBytes, runs } from "./fonts";
 // Stamps
 import { imageResName } from "./stamps";
 import { turnPt, turnedCorners } from "./turn"; // Stage 8
@@ -161,12 +161,25 @@ export function toContent(f: Frame, ops: Op[]): Content {
       const d = dirToUser(f, op.dir);
       const up = dirToUser(f, [op.dir[1], -op.dir[0]]);
       out.push("BT", `${rgb(op.colour)} rg`, `/${res} ${n(op.size)} Tf`);
+      let font = res;
       op.lines.forEach((line, i) => {
         // Line i starts i leadings "down" from the first, down being (-dir.y, dir.x) on the page.
         // Moved along the line by its alignment offset.
         const o = op.offsets[i] ?? 0;
         const u = toUser(f, op.origin[0] - op.dir[1] * i * op.leading + op.dir[0] * o, op.origin[1] + op.dir[0] * i * op.leading + op.dir[1] * o);
-        out.push(`${n(d[0])} ${n(d[1])} ${n(up[0])} ${n(up[1])} ${n(u[0])} ${n(u[1])} Tm`, `(${pdfString(line)}) Tj`);
+        out.push(`${n(d[0])} ${n(d[1])} ${n(up[0])} ${n(up[1])} ${n(u[0])} ${n(u[1])} Tm`);
+        // Run by run, switching to the standard Symbol font for what WinAnsi lacks and it has
+        // (fonts.ts runs; docs/0.2.2-scope.md, B): each Tj moves on by its own widths.
+        for (const r of runs(line, op.size, op.face)) {
+          const want = r.symbol ? SYMBOL_FONT.resource : res;
+          if (want !== font) {
+            out.push(`/${want} ${n(op.size)} Tf`);
+            font = want;
+          }
+          if (r.symbol) fonts[SYMBOL_FONT.resource] = SYMBOL_FONT.base;
+          out.push(`(${pdfBytes(r.bytes)}) Tj`);
+        }
+        if (!line) out.push("() Tj");
       });
       out.push("ET");
     }

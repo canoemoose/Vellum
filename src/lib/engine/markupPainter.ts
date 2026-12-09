@@ -1,10 +1,11 @@
 // Draws a markup's operations (src/lib/markup/ops.ts) on the canvas, through the viewer's page
 // transform (Viewer.setPainter). The same operations become the saved appearance stream, so
 // what's drawn here is what other apps show. Text is drawn in the Windows font with the same
-// widths as the PDF's (fonts.ts), so lines break in the same places.
+// widths as the PDF's (fonts.ts), so lines break in the same places; what the file writes in
+// the standard Symbol font is placed by Symbol's widths, a character at a time.
 
 import type { Op } from "../markup/ops";
-import { cssFont } from "../markup/fonts";
+import { cssFont, cssSymbolFont, runs, textWidth } from "../markup/fonts";
 import type { Rgb } from "../markup/types";
 import { pinScale } from "../markup/pin"; // Text markups
 // Stamps
@@ -74,14 +75,30 @@ export function paintOps(ctx: CanvasRenderingContext2D, ops: Op[], m: [number, n
       }
       ctx.fillStyle = css(op.colour);
       if (op.opacity !== undefined) ctx.globalAlpha = op.opacity; // Stage 8: a stamp's opacity
-      ctx.font = cssFont(op.face, op.size);
       ctx.textBaseline = "alphabetic";
       const ang = Math.atan2(op.dir[1], op.dir[0]);
+      const face = cssFont(op.face, op.size), symbol = cssSymbolFont(op.size);
       op.lines.forEach((line, i) => {
         ctx.save();
         ctx.translate(op.origin[0] - op.dir[1] * i * op.leading, op.origin[1] + op.dir[0] * i * op.leading);
         if (ang) ctx.rotate(ang);
-        ctx.fillText(line, op.offsets[i] ?? 0, 0);
+        const x0 = op.offsets[i] ?? 0;
+        // Run by run, as the file writes it (pdf.ts): what goes in the standard Symbol font is
+        // drawn a character at a time where Symbol's widths put it, so the rest of the line
+        // lands where it does in the file (docs/0.2.2-scope.md, B).
+        for (const r of runs(line, op.size, op.face)) {
+          if (!r.symbol) {
+            ctx.font = face;
+            ctx.fillText(r.text, x0 + r.at, 0);
+            continue;
+          }
+          ctx.font = symbol;
+          let x = x0 + r.at;
+          for (const ch of r.text) {
+            ctx.fillText(ch, x, 0);
+            x += textWidth(ch, op.size, op.face);
+          }
+        }
         ctx.restore();
       });
     }
