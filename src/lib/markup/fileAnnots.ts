@@ -86,7 +86,19 @@ export interface FileOrigin {
    * (reedit.ts ReEdit.sym): written by 0.2.2 or later. Only for an exact one.
    */
   symbol?: boolean;
+  /**
+   * Its /F has ReadOnly (bit 7): it can be selected but never changed, lifted or rewritten, locked
+   * or not (Matt, 9 December 2026: as Acrobat, Foxit and PDF-XChange do). AutoCAD puts one,
+   * invisible, over each piece of SHX text it exports as linework.
+   */
+  readOnly?: boolean;
 }
+
+/** /F ReadOnly. */
+export const READ_ONLY = 64;
+
+/** Whether an annotation's /F has ReadOnly. */
+export const isReadOnly = (flags: number | null | undefined): boolean => ((flags ?? 0) & READ_ONLY) !== 0;
 
 export interface FromFile {
   markup: Markup;
@@ -359,7 +371,7 @@ export function fromFile(p: PageAnnots, used: Set<string>, now = new Date().toIS
   for (const a of p.annots) {
     const id = idFor(a, p.page, used);
     used.add(id);
-    const origin: FileOrigin = { page: p.page, index: a.index, nm: a.nm, subtype: a.subtype, exact: false };
+    const origin: FileOrigin = { page: p.page, index: a.index, nm: a.nm, subtype: a.subtype, exact: false, ...(isReadOnly(a.flags) ? { readOnly: true } : {}) };
     const exact = a.vellum ? fromEntry(a, p.page, p.frame, id) : null;
     if (exact) {
       // Stage 7: a note's pin follows its pop-up, which another app may open or close without changing the note.

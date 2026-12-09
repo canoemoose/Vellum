@@ -557,3 +557,146 @@ describe("phase 7a leftovers", () => {
     expect(t.canPaste).toBe(false);
   });
 });
+
+describe("read-only annotations (/F 64)", () => {
+  // Matt, 9 December 2026: as Acrobat, Foxit and PDF-XChange do, one with the ReadOnly flag can
+  // be selected (its box, nothing else) but never changed, lifted or rewritten, locked or not.
+  // AutoCAD's "SHX Text" squares are the case met: invisible, no /AP, /Rect sometimes inverted.
+  function shx(index: number, nm: string | null = null): FileAnnot {
+    return {
+      ...annot(rect("shx", "AutoCAD SHX Text"), index, false, nm),
+      subtype: "Square", rect: [175, 35, 25, 52], flags: 64, colour: null, interior: null, borderWidth: 0, dash: null, inset: null,
+      contents: "LIGHTING BAR 1", author: "AutoCAD SHX Text",
+    };
+  }
+  /** On its box's left edge (user x 25, y 35 to 52: page y 348 to 365). */
+  const edge: [number, number] = [25, 356];
+
+  for (const unlocked of [false, true]) {
+    describe(unlocked ? "unlocked" : "locked", () => {
+      it("is selected by a click, with its box normalised, and no padlock or grips", async () => {
+        const asked: string[] = [];
+        const { doc, t, v } = await setup("Matt James", (id) => asked.push(id));
+        doc.unlocked = unlocked;
+        doc.adoptFile(read([shx(0)]));
+        const m = doc.markups[0];
+        expect(doc.files.get(m.id)?.readOnly).toBe(true);
+        expect(m.kind).toBe("rect");
+        expect((m as MarkupOf<"rect">).rect).toEqual([25, 348, 175, 365]);
+        click(t, v, edge);
+        expect([...doc.selection]).toEqual([m.id]);
+        expect(t.isReadOnly(m)).toBe(true);
+        expect(t.selectionReadOnly).toBe(true);
+        // Nothing to offer: no bar, no padlock to click.
+        expect(t.selectionLocked).toBe(true);
+        expect(t.selectedChangeable()).toEqual([]);
+        expect(t.hasPadlock(m)).toBe(false);
+        const at = t.lockBadgeAt(m)!;
+        t.down(at[0], at[1], 1, none);
+        t.up(at[0], at[1], none);
+        expect(asked).toEqual([]);
+        // A grip's place does nothing either: the top-left corner, pressed and pulled.
+        drag(t, v, [25, 348], [5, 330]);
+        expect(doc.byId(m.id)).toBe(m);
+        expect(asked).toEqual([]);
+      });
+
+      it("doesn't move when dragged, and asks nothing", async () => {
+        const asked: string[] = [];
+        const { doc, t, v, lifted } = await setup("Matt James", (id) => asked.push(id));
+        doc.unlocked = unlocked;
+        doc.adoptFile(read([shx(0)]));
+        const m = doc.markups[0];
+        drag(t, v, edge, [125, 200]);
+        expect(asked).toEqual([]);
+        expect(lifted.flat()).toEqual([]);
+        expect(doc.byId(m.id)).toBe(m);
+        expect([...doc.selection]).toEqual([m.id]);
+        expect(doc.history.canUndo).toBe(false);
+        // A double-click asks nothing either.
+        const [sx, sy] = scr(v, ...edge);
+        t.down(sx, sy, 2, none);
+        t.up(sx, sy, none);
+        expect(asked).toEqual([]);
+      });
+
+      it("can't be deleted, cut, copied, nudged, restyled or turned", async () => {
+        const { doc, t } = await setup();
+        doc.unlocked = unlocked;
+        doc.adoptFile(read([shx(0)]));
+        const m = doc.markups[0];
+        t.select([m.id]);
+        t.removeMarkup(m.id);
+        expect(t.deleteSelection(), "delete").toBe(false);
+        expect(t.nudge(10, 0), "nudge").toBe(false);
+        expect(t.restyle({ stroke: [0, 0, 1], width: 3 }), "restyle").toBe(false);
+        t.turnBy(90);
+        expect(t.copy(), "copy").toBe(false);
+        t.cut();
+        expect(doc.byId(m.id)).toBe(m);
+        expect(doc.history.canUndo).toBe(false);
+        expect(doc.dirty).toBe(false);
+      });
+
+      it("is left out of a marquee and select all", async () => {
+        const { doc, t, v } = await setup();
+        doc.unlocked = unlocked;
+        doc.adoptFile(read([shx(0)]));
+        const [ax, ay] = scr(v, 5, 330), [bx, by] = scr(v, 200, 380);
+        t.marqueeDown(ax, ay, none);
+        t.move(bx, by, none);
+        t.up(bx, by, none);
+        expect([...doc.selection]).toEqual([]);
+        t.selectAllOnPage(0);
+        expect([...doc.selection]).toEqual([]);
+      });
+
+      it("is never lifted, drawn on the overlay or written by a save", async () => {
+        const { doc } = await setup();
+        doc.unlocked = unlocked;
+        doc.adoptFile(read([shx(0)]));
+        const m = doc.markups[0];
+        expect(doc.toLift([m.id])).toEqual([]);
+        expect(doc.toLift()).toEqual([]);
+        expect(doc.hidden.size).toBe(0);
+        expect(doc.overlayDraws(m)).toBe(false);
+        // Even if something changed it behind the tool's back, a save leaves it alone.
+        doc.history.replace(doc.markups.map((x) => (x.id === m.id ? { ...x, style: { ...x.style, width: 2 } } : x)));
+        expect(doc.toLift()).toEqual([]);
+        expect(doc.changes()).toEqual([]);
+        doc.history.replace(doc.markups.filter((x) => x.id !== m.id));
+        expect(doc.changes()).toEqual([]);
+      });
+    });
+  }
+
+  it("stays read-only after a save reads the file again, found by /NM or by position", async () => {
+    const { doc, t, v } = await setup();
+    doc.adoptFile(read([shx(0, "shx-named"), shx(1)]));
+    t.setTool("rect");
+    drag(t, v, [300, 100], [350, 150]);
+    t.setTool("select");
+    const ids = doc.markups.filter((m) => doc.cameWithFile.has(m.id)).map((m) => m.id);
+    expect(ids).toEqual(["shx-named", "file-p0-a1"]);
+    doc.hideAfterSave();
+    doc.markSaved();
+    doc.reread([{ page: 0, frame: F, annots: [shx(0, "shx-named"), shx(1)] }]);
+    for (const id of ids) expect(doc.files.get(id)?.readOnly, id).toBe(true);
+    doc.unlocked = true;
+    expect(doc.editable(doc.byId("shx-named")!)).toBe(false);
+  });
+
+  it("covers your own Vellum markups too, and leaves the rest of a mixed selection free", async () => {
+    const { doc, t } = await setup();
+    doc.unlocked = true;
+    const mine = { ...annot(rect("mine", "Matt James"), 0), flags: 64 };
+    doc.adoptFile(read([mine, annot(rect("theirs", "Pat", 200), 1, false)]));
+    expect(doc.files.get("mine")?.exact).toBe(true);
+    expect(doc.editable(doc.byId("mine")!)).toBe(false);
+    t.select(["mine", "theirs"]);
+    expect(t.selectionReadOnly).toBe(false);
+    t.restyle({ stroke: [0, 0, 1] });
+    expect(doc.byId("theirs")!.style.stroke).toEqual([0, 0, 1]);
+    expect(doc.byId("mine")!.style.stroke).not.toEqual([0, 0, 1]);
+  });
+});

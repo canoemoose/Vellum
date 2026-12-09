@@ -260,9 +260,31 @@ export class MarkupTool {
     return new Set(this.selectedChangeable().map((m) => m.id));
   }
 
-  /** Whether markup `m` is selected but locked: it came with the file and the file is locked. */
+  /**
+   * Whether markup `m` can't be changed: it came with the file and the file is locked, or the
+   * file marks it read-only.
+   */
   isLocked(m: Markup): boolean {
     return !!this.doc && !this.doc.editable(m);
+  }
+
+  /** The file marks `m` read-only (/F ReadOnly): selectable, never changed, locked or not. */
+  isReadOnly(m: Markup): boolean {
+    return !!this.doc?.readOnly(m.id);
+  }
+
+  /**
+   * Its selection shows a padlock, which asks to unlock the file (brief, 2): locked, and not
+   * read-only (unlocking wouldn't make that one changeable).
+   */
+  hasPadlock(m: Markup): boolean {
+    return this.isLocked(m) && !this.isReadOnly(m);
+  }
+
+  /** The selection holds only annotations the file marks read-only (the status bar says so). */
+  get selectionReadOnly(): boolean {
+    const s = this.selected();
+    return s.length > 0 && s.every((m) => this.isReadOnly(m));
   }
 
   /** The selection holds only markups the lock keeps (the context bar has nothing to offer them). */
@@ -286,7 +308,7 @@ export class MarkupTool {
   /** The locked, selected markup whose padlock is under screen point (sx, sy). */
   private lockBadgeHit(sx: number, sy: number): Markup | null {
     for (const m of this.selected()) {
-      if (!this.isLocked(m)) continue;
+      if (!this.hasPadlock(m)) continue;
       const at = this.lockBadgeAt(m);
       if (at && Math.hypot(at[0] - sx, at[1] - sy) <= LOCK_PX + 2) return m;
     }
@@ -396,10 +418,12 @@ export class MarkupTool {
   /**
    * Copy the selection to the system clipboard, in Vellum's own format. Text markups belong to
    * the text they mark, and some annotations from the file can't be redrawn: neither is copied
-   * (pasted elsewhere they'd land on nothing). A signature goes as a reference only.
+   * (pasted elsewhere they'd land on nothing). Nor is one the file marks read-only: pasted, it
+   * would be Vellum's redrawing of it, not what the file shows (for AutoCAD's SHX text, a box
+   * over nothing). A signature goes as a reference only.
    */
   copy(): boolean {
-    const s = this.selected().filter((m) => !defOf(m).ofText && !defOf(m).fixed);
+    const s = this.selected().filter((m) => !defOf(m).ofText && !defOf(m).fixed && !this.isReadOnly(m));
     if (!s.length) return false;
     const { json, held } = toClip(s, this.session);
     this.held = held;
@@ -703,10 +727,11 @@ export class MarkupTool {
     }
     // Stage 6: a double-click on an edge of a shape of points adds a corner there.
     if (clicks === 2 && this.addCornerAt(hit, p)) return true;
-    // A double-click to type into one the lock keeps: it's selected, and the question asked.
+    // A double-click to type into one the lock keeps: it's selected, and the question asked
+    // (not for a read-only one, which unlocking wouldn't free).
     if (clicks === 2 && defOf(hit).typed && this.isLocked(hit)) {
       this.select([hit.id]);
-      this.opts.onUnlockAsk?.(hit.id);
+      if (!this.isReadOnly(hit)) this.opts.onUnlockAsk?.(hit.id);
       return true;
     }
     if (clicks === 2 && defOf(hit).typed) {
@@ -776,10 +801,11 @@ export class MarkupTool {
             const m = this.doc!.byId(id);
             return !!m && moveBy(m, 1, 1) !== m;
           });
+          // A read-only one (the file's flag) does nothing and asks nothing: unlocking wouldn't free it.
           const held = this.doc!.byId(g.id);
           if (held && this.isLocked(held)) {
             this.gesture = null;
-            this.opts.onUnlockAsk?.(held.id);
+            if (!this.isReadOnly(held)) this.opts.onUnlockAsk?.(held.id);
             return;
           }
           this.gesture = { kind: "move", page: g.page, start: g.start, before: g.before, ids, moved: true };
@@ -1401,9 +1427,10 @@ export class MarkupTool {
       if (x.id === editing) continue;
       ctx.strokeStyle = accent;
       ctx.lineWidth = 1;
-      // One the lock keeps: its box, dashed, and a padlock in place of grips (brief, 2).
+      // One the lock keeps: its box, dashed, and a padlock in place of grips (brief, 2). One the
+      // file marks read-only: its box only.
       if (this.isLocked(x)) {
-        paintLockedSelection(ctx, x, dev, accent, this.viewer.dpr);
+        paintLockedSelection(ctx, x, dev, accent, this.viewer.dpr, !this.isReadOnly(x));
         continue;
       }
       // Text markups: a markup with no grips (a text highlight, a note) shows its box instead.
@@ -1568,7 +1595,7 @@ function settle(m: Markup): Markup {
  * visible edge). Clicking the padlock asks to unlock the file. Device pixels; `dev` maps page
  * points to them. Placed as MarkupTool.lockBadgeAt places it in CSS px.
  */
-function paintLockedSelection(ctx: CanvasRenderingContext2D, x: Markup, dev: (p: Pt) => Pt, accent: string, dpr: number): void {
+function paintLockedSelection(ctx: CanvasRenderingContext2D, x: Markup, dev: (p: Pt) => Pt, accent: string, dpr: number, padlock = true): void {
   const b = shapeBounds(x);
   const pts = ([[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]] as Pt[]).map(dev);
   ctx.setLineDash([4, 3]);
@@ -1577,6 +1604,7 @@ function paintLockedSelection(ctx: CanvasRenderingContext2D, x: Markup, dev: (p:
   ctx.closePath();
   ctx.stroke();
   ctx.setLineDash([]);
+  if (!padlock) return;
   const r = LOCK_PX * dpr;
   const cx = Math.max(...pts.map((q) => q[0])) + (LOCK_OUT_PX + LOCK_PX) * dpr;
   const cy = Math.min(...pts.map((q) => q[1])) - (LOCK_OUT_PX + LOCK_PX) * dpr;
