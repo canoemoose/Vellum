@@ -620,9 +620,19 @@ export class MarkupTool {
 
   // ---------------------------------------------------------------- pointer
 
+  /**
+   * The last press selected (or, with Shift, unselected) a text markup and was passed on to the
+   * text tool: a link under it isn't followed on that click (engine/leftPress.ts).
+   */
+  get pressPickedTextMark(): boolean {
+    return this.textMarkPicked;
+  }
+  private textMarkPicked = false;
+
   /** Left button down. True if the markup tool takes the gesture. */
   down(sx: number, sy: number, clicks: number, mods: Mods): boolean {
     this.shiftHeld = mods.shift;
+    this.textMarkPicked = false;
     if (!this.doc) return false;
     // Rule 3: a click away from text being typed ends the typing and does nothing else.
     if (this.editing) {
@@ -683,8 +693,11 @@ export class MarkupTool {
     // Text markups: a press on a text markup selects it and goes on to text selection, so the
     // text under a highlight can still be selected and copied.
     if (defOf(hit).ofText) {
-      if (mods.shift && this.doc.selection.has(hit.id)) this.doc.selection.delete(hit.id);
+      const was = this.doc.selection.has(hit.id);
+      if (mods.shift && was) this.doc.selection.delete(hit.id);
       else this.select([hit.id], mods.shift);
+      // A link under it is followed only if it was selected already, and still is.
+      this.textMarkPicked = !(was && this.doc.selection.has(hit.id));
       this.redraw();
       return false;
     }

@@ -80,6 +80,7 @@
   import { markupPages } from "./lib/markup/listing";
   import { shapeBounds } from "./lib/markup/geometry";
   import { selectionEnd, selectionRanges } from "./lib/engine/textTool";
+  import { leftPressDown } from "./lib/engine/leftPress";
   import type { Quad } from "./lib/text/quads";
   import { type TextMarkVariant, textMarkStyle } from "./lib/markup/kinds/textmark";
   import PasswordDialog from "./lib/components/dialogs/PasswordDialog.svelte";
@@ -2834,11 +2835,7 @@
         hasDoc: () => hasDoc,
         // Markups first (handles, markups, drawing tools), then text and links, then a marquee.
         left: {
-          down: (x, y, clicks, mods) => {
-            if (pdfDoc && mt.down(x, y, clicks, mods)) return true;
-            if (textDoc && mt.tool === "select" && tt.pointerDown(x, y, clicks)) return true;
-            return pdfDoc && mt.marqueeDown(x, y, mods);
-          },
+          down: (x, y, clicks, mods) => leftPressDown(mt, tt, { markups: pdfDoc, text: textDoc }, x, y, clicks, mods),
           move: (x, y, mods) => {
             if (mt.active) mt.move(x, y, mods);
             else if (tt.active) tt.pointerMove(x, y);

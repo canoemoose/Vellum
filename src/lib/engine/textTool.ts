@@ -47,6 +47,8 @@ type Press = {
   x: number;
   y: number;
   link: TextLink | null;
+  /** Follow the link on a click (not when the press picked a text markup over it). */
+  follow: boolean;
   anchor: Caret | null;
   dragging: boolean;
 };
@@ -159,8 +161,11 @@ export class TextTool {
     return px / this.viewer.view.scale;
   }
 
-  /** Left button down. Returns true if the text tool takes the gesture. */
-  pointerDown(sx: number, sy: number, clicks: number): boolean {
+  /**
+   * Left button down. Returns true if the text tool takes the gesture. `follow` false: a click
+   * here doesn't follow a link (the press selected a text markup over it, engine/leftPress.ts).
+   */
+  pointerDown(sx: number, sy: number, clicks: number, follow = true): boolean {
     const pp = this.viewer.pagePointAt(sx, sy);
     this.press = null;
     if (!pp) {
@@ -171,7 +176,7 @@ export class TextTool {
     if (!e) {
       // Not loaded yet: fetch it, and treat the press as a possible selection start.
       void this.load(pp.page).then(() => this.resolvePress());
-      this.press = { sx, sy, page: pp.page, x: pp.x, y: pp.y, link: null, anchor: null, dragging: false };
+      this.press = { sx, sy, page: pp.page, x: pp.x, y: pp.y, link: null, follow, anchor: null, dragging: false };
       return true;
     }
     const idx = this.indexOf(e);
@@ -187,7 +192,7 @@ export class TextTool {
       return false;
     }
     const anchor = near !== null ? this.caretOn(e, pp.page, pp.x, pp.y) : null;
-    this.press = { sx, sy, page: pp.page, x: pp.x, y: pp.y, link, anchor, dragging: false };
+    this.press = { sx, sy, page: pp.page, x: pp.x, y: pp.y, link, follow, anchor, dragging: false };
     return true;
   }
 
@@ -239,7 +244,7 @@ export class TextTool {
     const p = this.press;
     this.press = null;
     if (!p || p.dragging) return;
-    if (p.link) {
+    if (p.link && p.follow) {
       this.follow(p.link);
       return;
     }
