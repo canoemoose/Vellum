@@ -103,6 +103,9 @@ pub struct AnnotRead {
 const NOT_MARKUPS: &[&str] = &["Popup", "Link", "Widget"];
 /// /F Hidden.
 const HIDDEN: i64 = 2;
+/// /F ReadOnly. Such an annotation is read (it can be selected) but never changed: the front
+/// end keeps it from every change, and the writer leaves it alone (writer.rs `apply`).
+pub const READ_ONLY: i64 = 64;
 
 /// Whether the reader passes over an annotation (never a markup): a pop-up, link or form
 /// field, one hidden by its own app, or a reply. The writer finds an annotation by /NM among

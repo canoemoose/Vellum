@@ -45,6 +45,8 @@ pub struct AnnotEntry {
     pub nm: Option<String>,
     /// The reader reads it as a markup (read::passed_over): what finding by /NM considers.
     pub read: bool,
+    /// Its /F has ReadOnly (read::READ_ONLY): a save never replaces, moves or deletes it.
+    pub read_only: bool,
 }
 
 pub struct Writer {
@@ -249,6 +251,7 @@ impl Writer {
                         let rect = d.get(b"Rect").ok().and_then(|o| self.resolve(o).as_array().ok()).is_some_and(|a| a.len() == 4);
                         subtype.is_some_and(|s| !super::read::passed_over(&String::from_utf8_lossy(s), flags, d.has(b"IRT"))) && rect
                     }),
+                    read_only: d.and_then(|d| d.get(b"F").ok()).and_then(|o| obj_f64(self.resolve(o))).is_some_and(|f| f as i64 & super::read::READ_ONLY != 0),
                 }
             })
             .collect())
@@ -740,6 +743,21 @@ impl Writer {
     }
 
     pub fn apply(&mut self, c: &Change) -> Result<(), String> {
+        // One the file marks read-only is never rewritten, moved or deleted (Matt, 9 December
+        // 2026). The front end never asks; this is the backstop.
+        let target = match c {
+            Change::Replace { spec } => Some((spec.page, spec.nm.as_str(), spec.at)),
+            Change::Delete { page, nm, at } | Change::Move { page, nm, at, .. } => Some((*page, nm.as_str(), *at)),
+            _ => None,
+        };
+        if let Some((page, nm, at)) = target {
+            if let Ok(i) = self.find(page, nm, at) {
+                if self.annots(page)?.get(i).is_some_and(|e| e.read_only) {
+                    eprintln!("[annot] page {} annotation {i}: read-only, left as it is", page + 1);
+                    return Ok(());
+                }
+            }
+        }
         match c {
             Change::Add { spec } => self.add(spec).map(|_| ()),
             Change::Replace { spec } => self.replace(spec).map(|_| ()),

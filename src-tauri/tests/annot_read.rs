@@ -389,3 +389,59 @@ fn an_annotation_with_a_utf8_nm_can_be_found_by_it_to_save() {
     let nms: Vec<Option<String>> = left.pages[0].annots.iter().map(|a| a.nm.clone()).collect();
     assert_eq!(nms, vec![Some("keep".to_string())]);
 }
+
+/// AutoCAD's SHX text as exported: linework on the page and, over it, an invisible /Square with
+/// /T (AutoCAD SHX Text), /F 64 (ReadOnly, no Print), /Border [0 0 0], the text as /Contents, no
+/// /AP, and an inverted /Rect. A second, ordinary square beside it.
+fn autocad_shx() -> Vec<u8> {
+    let mut doc = Document::load_mem(&blank()).unwrap();
+    let page = *doc.get_pages().values().next().unwrap();
+    let rect = |r: [f64; 4]| Object::Array(r.iter().map(|v| Object::Real(*v as f32)).collect());
+    let shx = doc.add_object(dictionary! {
+        "Type" => "Annot", "Subtype" => "Square", "Rect" => rect([175.0, 35.0, 25.0, 52.0]), "F" => 64,
+        "T" => Object::string_literal("AutoCAD SHX Text"), "Contents" => Object::string_literal("LIGHTING BAR 1"),
+        "Border" => vec![0.into(), 0.into(), 0.into()],
+    });
+    let plain = doc.add_object(dictionary! {
+        "Type" => "Annot", "Subtype" => "Square", "Rect" => rect([200.0, 100.0, 250.0, 150.0]), "F" => 4, "NM" => Object::string_literal("plain"),
+        "C" => vec![1.into(), 0.into(), 0.into()],
+    });
+    doc.get_object_mut(page).unwrap().as_dict_mut().unwrap().set("Annots", vec![shx.into(), plain.into()]);
+    let mut out = Vec::new();
+    doc.save_to(&mut out).unwrap();
+    out
+}
+
+#[test]
+fn a_read_only_annotation_is_read_with_its_flag_and_its_box_normalised() {
+    let r = read::read(&autocad_shx(), "").unwrap();
+    let a = &r.pages[0].annots;
+    assert_eq!(a.len(), 2, "read, not passed over: it can be selected");
+    assert_eq!(a[0].subtype, "Square");
+    assert_eq!(a[0].flags, 64);
+    assert_eq!(a[0].rect, [25.0, 35.0, 175.0, 52.0]);
+    assert_eq!(a[0].border_width, Some(0.0));
+    assert_eq!(a[0].contents.as_deref(), Some("LIGHTING BAR 1"));
+    assert_eq!(a[0].author.as_deref(), Some("AutoCAD SHX Text"));
+}
+
+#[test]
+fn a_save_never_rewrites_moves_or_deletes_a_read_only_annotation() {
+    let bytes = autocad_shx();
+    let spec = AnnotSpec { page: 0, nm: "vellum-shx".into(), subtype: "Square".into(), rect: [25.0, 35.0, 175.0, 52.0], at: Some(0), ..full("x") };
+    for change in [
+        Change::Replace { spec: spec.clone() },
+        Change::Move { page: 0, nm: String::new(), at: Some(0), dx: 10.0, dy: 10.0, modified: None },
+        Change::Delete { page: 0, nm: String::new(), at: Some(0) },
+    ] {
+        // Beside a change to the ordinary one, which still goes through.
+        let out = annot::apply(bytes.clone(), "", &[change, Change::Delete { page: 0, nm: "plain".into(), at: None }]).unwrap();
+        let a = &read::read(&out, "").unwrap().pages[0].annots;
+        assert_eq!(a.len(), 1);
+        assert_eq!(a[0].flags, 64);
+        assert_eq!(a[0].nm, None);
+        assert_eq!(a[0].rect, [25.0, 35.0, 175.0, 52.0]);
+        assert_eq!(a[0].border_width, Some(0.0));
+        assert_eq!(a[0].colour, None);
+    }
+}
