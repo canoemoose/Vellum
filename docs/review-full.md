@@ -4,7 +4,7 @@ Everything the review before 0.2.0 didn't read ([review-0.2.0.md](review-0.2.0.m
 at `33f46e9` (0.2.0 plus the Ctrl+wheel fix). Scope, areas and what counted as a finding:
 [review-full-brief.md](review-full-brief.md). **Fixed in 0.2.1 (built 28 to 30 November 2026, released
 1 December): items 1 to 20 (the Patch table's last column), 27, and of
-those carried over, 131 to 133 and 135 to 143. Nothing else has been fixed: the rest is the
+those carried over, 131 to 133 and 135 to 143. **Built on the `0.2.2` branch (9 December, not released): 21 to 23, 25, 28, 31, 35, 36, 38, 39 (in 0.2.1, found later), 46, 47, 59, 60, 64 to 68, 74, 81, 84, 90, 103, 145, 147 to 149, 152, and the rest of 135 and 141.** Nothing else has been fixed: the rest is the
 list.**
 Comments in the code may point here by item number once fixes go in, so the numbers stay.
 
@@ -90,11 +90,11 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 
 | # | What | Where | Sure? |
 |---|---|---|---|
-| 21 | A callout's filled or dot end saves with the background's opacity, not the line's: one `/GS0` serves the whole markup and the last value wins. | `pdf.ts:127-132` | confirmed |
-| 22 | Vellum's own italic and bold-italic font names (`/HeOb`, `/TiBI`, `/CoOb`) are misread when a box is read back from its keys (after another app changed it); editing it then rewrites the wrong face. | `fileAnnots.ts:170-178` | confirmed (the regexes) |
-| 23 | A Vellum text box grows 1 to 2 pt a side each time it is read back from its keys: it writes no `/RD`, so the padded `/Rect` is taken as the box. | `kinds/text.ts:38`, `fileAnnots.ts:267` | reported |
+| 21 | ~~A callout's filled or dot end saves with the background's opacity, not the line's: one `/GS0` serves the whole markup and the last value wins.~~ **Built 9 December** on the `0.2.2` branch, `cd1adf8` ([0.2.2-scope.md](0.2.2-scope.md), A). | `pdf.ts:127-132` | confirmed |
+| 22 | ~~Vellum's own italic and bold-italic font names (`/HeOb`, `/TiBI`, `/CoOb`) are misread when a box is read back from its keys (after another app changed it); editing it then rewrites the wrong face.~~ **Built 9 December** on the `0.2.2` branch, `66f8259` ([0.2.2-scope.md](0.2.2-scope.md), A). | `fileAnnots.ts:170-178` | confirmed (the regexes) |
+| 23 | ~~A Vellum text box grows 1 to 2 pt a side each time it is read back from its keys: it writes no `/RD`, so the padded `/Rect` is taken as the box.~~ **Built 9 December** on the `0.2.2` branch, `cd9b448` ([0.2.2-scope.md](0.2.2-scope.md), A). | `kinds/text.ts:38`, `fileAnnots.ts:267` | reported |
 | 24 | A text box drops leading spaces when drawn and saved ("  - item"). | `fonts.ts:176-180` | confirmed |
-| 25 | A small area saved with Auto units reads "0.00 sq m" in other apps: `/Measure` is written in m² whatever unit the label uses. | `kinds/measureArea.ts:87` | plausible |
+| 25 | ~~A small area saved with Auto units reads "0.00 sq m" in other apps: `/Measure` is written in m² whatever unit the label uses.~~ **Built 9 December** on the `0.2.2` branch, `f84901a` ([0.2.2-scope.md](0.2.2-scope.md), A). | `kinds/measureArea.ts:87` | plausible |
 | 26 | A level or upright dimension jumps to the mirror side when one end is dragged past the other. | `kinds/measureLength.ts:317-323` | plausible |
 | 27 | ~~Gradients in notes ("FALL 1:40") can be taken as the scale (the rest of 13).~~ **Built 29 November**, `821d509`, on the `0.2.1` branch (0.2.1 scope, L1): a ratio next to "ramp", "fall", "slope", "gradient", "pitch" and the like is not a scale; a labelled scale keeps a gradient word after it (`13f47ed`). Shown. | `scale.rs` `gradient_near` | confirmed |
 
@@ -102,17 +102,17 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 
 | # | What | Where | Sure? |
 |---|---|---|---|
-| 28 | Switching to another app ends the typing in a text box or note; a new empty box disappears; back in Vellum, Backspace deletes the whole box and Ctrl+V pastes onto the page. | `TextEditor.svelte:67`, `NoteLayer.svelte:245` | plausible |
+| 28 | ~~Switching to another app ends the typing in a text box or note; a new empty box disappears; back in Vellum, Backspace deletes the whole box and Ctrl+V pastes onto the page.~~ **Built 9 December** on the `0.2.2` branch, `e163f5b` ([0.2.2-scope.md](0.2.2-scope.md), A). | `TextEditor.svelte:67`, `NoteLayer.svelte:245` | plausible |
 | 29 | Every new text box or callout leaves a doubled undo state: the second Ctrl+Z does nothing. | `markupTool.ts:1015-1018`, `1212-1227` | confirmed |
 | 30 | Ctrl+S, Ctrl+P, Ctrl+W and F1 do nothing while typing in a text box (every keydown is stopped). Other fields let them through. | `TextEditor.svelte:68` | confirmed |
-| 31 | Keys pressed during a drag aren't held off: Ctrl+Z is silently cancelled by the next move, Delete is undone, Ctrl+Tab drops the gesture with no undo step. | `App.svelte:2354-2413`, `markupTool.ts:134-142` | reported |
+| 31 | ~~Keys pressed during a drag aren't held off: Ctrl+Z is silently cancelled by the next move, Delete is undone, Ctrl+Tab drops the gesture with no undo step.~~ **Built 9 December** on the `0.2.2` branch, `660a6a7` ([0.2.2-scope.md](0.2.2-scope.md), A). | `App.svelte:2354-2413`, `markupTool.ts:134-142` | reported |
 | 32 | Ctrl+C copies nothing when a highlight is selected and so is the text under it. | `App.svelte:2361`, `markupTool.ts:349` | confirmed |
 | 33 | Arrow-key nudge goes the wrong way on a turned view when the middle of the view is in the gap between pages. | `markupTool.ts:524-529` | confirmed |
 | 34 | More than 24 different pictures on screen at once (stamps, signatures, photos): decode, evict, repaint, for ever. | `stampImages.ts:10`, `31-36` | plausible |
-| 35 | Paste works out its target before the clipboard read returns; a tab switch in between pastes into the new tab at the old tab's page. | `markupTool.ts:442-470` | reported |
-| 36 | Crop grips keep working after the file is locked again. | `markupTool.ts:588-595` | confirmed |
+| 35 | ~~Paste works out its target before the clipboard read returns; a tab switch in between pastes into the new tab at the old tab's page.~~ **Built 9 December** on the `0.2.2` branch, `39e91ea` ([0.2.2-scope.md](0.2.2-scope.md), A). | `markupTool.ts:442-470` | reported |
+| 36 | ~~Crop grips keep working after the file is locked again.~~ **Built 9 December** on the `0.2.2` branch, `d95039c` ([0.2.2-scope.md](0.2.2-scope.md), A). | `markupTool.ts:588-595` | confirmed |
 | 37 | Thumbnails and the mini map can keep a grey box where a picture is, until some markup changes. | `stampImages.ts:15-20`, `Thumbnails.svelte:76-82` | reported |
-| 38 | Highlight or copy across many pages reads the document that is active when each wait ends: a tab switch part way marks up, or copies from, the other drawing. | `textTool.ts:365-415`, `App.svelte:1231-1241` | plausible |
+| 38 | ~~Highlight or copy across many pages reads the document that is active when each wait ends: a tab switch part way marks up, or copies from, the other drawing.~~ **Built 9 December** on the `0.2.2` branch, `7050f1f` ([0.2.2-scope.md](0.2.2-scope.md), A). | `textTool.ts:365-415`, `App.svelte:1231-1241` | plausible |
 | 39 | ~~A click on a grip without moving records an empty undo step and marks the file changed (the harmless half of 20).~~ **Built 28 November** with item 20 (`eaf6dd6`), found 8 December. | `markupTool.ts:742-748` | confirmed |
 
 ### Viewer engine
@@ -130,8 +130,8 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 
 | # | What | Where | Sure? |
 |---|---|---|---|
-| 46 | Opening an image has no decode limit: a crafted header, or a real 1200 dpi A0 scan, fails an allocation and closes the app with every tab, instead of showing "couldn't open". | `imagedoc.rs:73` | confirmed |
-| 47 | A crafted JPEG inside a PDF allocates for its header's size before the size check runs. | `pdfium_swap.rs:742-744` | confirmed (the order) |
+| 46 | ~~Opening an image has no decode limit: a crafted header, or a real 1200 dpi A0 scan, fails an allocation and closes the app with every tab, instead of showing "couldn't open".~~ **Built 9 December** on the `0.2.2` branch, `a1db82b` ([0.2.2-scope.md](0.2.2-scope.md), A). | `imagedoc.rs:73` | confirmed |
+| 47 | ~~A crafted JPEG inside a PDF allocates for its header's size before the size check runs.~~ **Built 9 December** on the `0.2.2` branch, `4b32935` ([0.2.2-scope.md](0.2.2-scope.md), A). | `pdfium_swap.rs:742-744` | confirmed (the order) |
 | 48 | Previews of password-protected PDFs are stored on disk unencrypted. | `docs.rs:129`, `previewcache.rs:100` | confirmed |
 | 49 | A failure starting PDFium (TEMP full, antivirus holding the DLL copy) is remembered for the life of the process: every later open fails until restart. | `pdfium.rs:303-312` | confirmed |
 | 50 | Bookmarks and link targets land at the wrong height on pages whose crop box doesn't start at 0, as well as the known rotated case. Both use page height minus y. | `pdfium.rs:835-842`, `text.rs:223-228` | confirmed (code) |
@@ -153,8 +153,8 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 
 | # | What | Where | Sure? |
 |---|---|---|---|
-| 59 | The password, Signatures, Manage stamps and Calibrate dialogs don't count as modal: once focus leaves the box (a click on the scrim, or the password field going busy), Delete, Ctrl+Z and Ctrl+Tab act on the drawing behind. After a second wrong password the field isn't re-selected, so that's when it happens. | `App.svelte:2301`, `PasswordDialog.svelte:18-21` | confirmed |
-| 60 | Closing the last tab leaves the markup tool attached to it: Undo stays enabled and changes a closed document. | `App.svelte:1879-1881` | confirmed |
+| 59 | ~~The password, Signatures, Manage stamps and Calibrate dialogs don't count as modal: once focus leaves the box (a click on the scrim, or the password field going busy), Delete, Ctrl+Z and Ctrl+Tab act on the drawing behind. After a second wrong password the field isn't re-selected, so that's when it happens.~~ **Built 9 December** on the `0.2.2` branch, `478b92b` ([0.2.2-scope.md](0.2.2-scope.md), A). | `App.svelte:2301`, `PasswordDialog.svelte:18-21` | confirmed |
+| 60 | ~~Closing the last tab leaves the markup tool attached to it: Undo stays enabled and changes a closed document.~~ **Built 9 December** on the `0.2.2` branch, `0b8a49e` ([0.2.2-scope.md](0.2.2-scope.md), A). | `App.svelte:1879-1881` | confirmed |
 | 61 | A dropped folder or non-PDF opens as an error tab, one per file; a deleted file stays in Open recent. The helpers for both (`isOpenablePath`, `removeRecent`) exist and are never called. | `App.svelte:2665`, `platform.ts:58`, `format.ts:31` | confirmed |
 | 62 | Three commands do slow work on the UI thread: a big export freezes the window per page, and Show in Explorer on a share that has gone offline freezes it for the network timeout. | `lib.rs:165`, `174`, `shell.rs:121` | confirmed |
 | 63 | Uninstalling leaves `%LOCALAPPDATA%\Vellum` behind with the stored page previews of the user's drawings, even with "Delete the application data" ticked. | `installer-hooks.nsh:62-70` | plausible; not run |
@@ -163,16 +163,16 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 
 | # | What | Where | Sure? |
 |---|---|---|---|
-| 64 | With several arrows selected, changing Head overwrites every arrow's tail with the first one's. | `PropertiesStrip.svelte:150-154` | confirmed |
-| 65 | With several markups selected, choosing the value the first one already has does nothing to the rest. | `PopChoice.svelte:49`, `WeightControl.svelte:79` | confirmed |
-| 66 | A weight typed after pressing Enter lands on whichever markup is clicked next. | `WeightControl.svelte:96-102` | plausible |
-| 67 | Clicking the custom-colour swatch to close the picker closes it and opens it again. | `PropertiesStrip.svelte:173-179`, `ColourPicker.svelte:107-109` | reported |
-| 68 | The colour picker stays open while the keyboard changes the selection, then recolours the new one. | `ColourPicker.svelte:110-115` | reported |
+| 64 | ~~With several arrows selected, changing Head overwrites every arrow's tail with the first one's.~~ **Built 9 December** on the `0.2.2` branch, `2964743` ([0.2.2-scope.md](0.2.2-scope.md), A). | `PropertiesStrip.svelte:150-154` | confirmed |
+| 65 | ~~With several markups selected, choosing the value the first one already has does nothing to the rest.~~ **Built 9 December** on the `0.2.2` branch, `abfaf79` ([0.2.2-scope.md](0.2.2-scope.md), A). | `PopChoice.svelte:49`, `WeightControl.svelte:79` | confirmed |
+| 66 | ~~A weight typed after pressing Enter lands on whichever markup is clicked next.~~ **Built 9 December** on the `0.2.2` branch, `60a4624` ([0.2.2-scope.md](0.2.2-scope.md), A). | `WeightControl.svelte:96-102` | plausible |
+| 67 | ~~Clicking the custom-colour swatch to close the picker closes it and opens it again.~~ **Built 9 December** on the `0.2.2` branch, `1f372c8` ([0.2.2-scope.md](0.2.2-scope.md), A). | `PropertiesStrip.svelte:173-179`, `ColourPicker.svelte:107-109` | reported |
+| 68 | ~~The colour picker stays open while the keyboard changes the selection, then recolours the new one.~~ **Built 9 December** on the `0.2.2` branch, `6630b7c` ([0.2.2-scope.md](0.2.2-scope.md), A). | `ColourPicker.svelte:110-115` | reported |
 | 70 | A note's hover box runs off the bottom and the left of the drawing area. | `NoteLayer.svelte:290` | confirmed |
 | 71 | The Markups list's dates go wrong after midnight: "now" is taken once, when the list mounts. | `MarkupsList.svelte:33` | confirmed |
 | 72 | Four drags don't handle a lost pointer capture: the style bar's grip, the mini map, the scrollbars, and tabs in the title bar. After one, plain hovering carries on the drag. The sidebar divider already guards this. | `PropertiesStrip.svelte:207-218`, `MiniMap.svelte:362-377`, `CanvasScrollbars.svelte:74-96`, `TitleBar.svelte:169-194` | confirmed (no handler); trigger as reported |
 | 73 | The mini map can stay up when it shouldn't, after it unmounts under the pointer. | `MiniMap.svelte:357-360` | reported |
-| 74 | A weight-slider drag released where it started records an empty undo step. | `WeightControl.svelte:68-73` | reported |
+| 74 | ~~A weight-slider drag released where it started records an empty undo step.~~ **Built 9 December** on the `0.2.2` branch, `4b3fea5` ([0.2.2-scope.md](0.2.2-scope.md), A). | `WeightControl.svelte:68-73` | reported |
 
 ### Window chrome and dialogs
 
@@ -189,10 +189,10 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 | # | What | Where | Sure? |
 |---|---|---|---|
 | 80 | A failed signature delete shows its error and wipes it in the same breath (the refresh clears it). Failures deleting unreadable ones are never shown. | `SignaturesDialog.svelte:95-116` | confirmed |
-| 81 | Renaming one of your own text stamps to a wording that exists, or to a built-in one, silently deletes a stamp with its colour and second line. Adding a duplicate silently does nothing. | `StampsDialog.svelte:69-75`, `stamps.ts:459-471` | confirmed |
+| 81 | ~~Renaming one of your own text stamps to a wording that exists, or to a built-in one, silently deletes a stamp with its colour and second line. Adding a duplicate silently does nothing.~~ **Built 9 December** on the `0.2.2` branch, `de1d02d` ([0.2.2-scope.md](0.2.2-scope.md), A). | `StampsDialog.svelte:69-75`, `stamps.ts:459-471` | confirmed |
 | 82 | The field-token input can show something other than what's kept: Esc empties the box but not the value; a refused rename leaves the field blank. | `FieldInput.svelte:86-93`, `205-214` | confirmed |
 | 83 | A deleted text or image stamp stays armed, and a deleted text stamp is armed again on the next launch. Signatures handle this; stamps don't. | `StampsDialog.svelte:104-115`, `App.svelte:956-963` | confirmed |
-| 84 | Save can store an imported signature in the previous ink, if pressed before the recolour finishes. | `SignaturePad.svelte:295` | plausible |
+| 84 | ~~Save can store an imported signature in the previous ink, if pressed before the recolour finishes.~~ **Built 9 December** on the `0.2.2` branch, `1021bf5` ([0.2.2-scope.md](0.2.2-scope.md), A). | `SignaturePad.svelte:295` | plausible |
 | 85 | A recolour that finishes after the dialog closed leaves the signature's picture in a blob URL that is never revoked. | `SignaturePad.svelte:96-113` | plausible |
 | 86 | In the stamp grid, Esc always closes the whole grid, even from a field or its menu. | `StampGrid.svelte:124-131` | confirmed |
 | 87 | Errors in Manage stamps are never cleared by a later success. | `StampsDialog.svelte:51-57` | confirmed |
@@ -203,7 +203,7 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 |---|---|---|---|
 | 88 | Stop does nothing during "Preparing…", in Vector quality, or for a greyscale or black-lines Save as PDF. A print stopped while preparing still prints in full: the flag is cleared when sending starts and read only in the raster band loop. | `gdi.rs:437`, `610`, `rasterpdf.rs:35-62` | confirmed |
 | 89 | Two-sided with Reverse, or with copies Vellum makes itself, puts the wrong sheets back to back. | `gdi.rs:472-485` | confirmed (the order) |
-| 90 | Pages > Area: the tabs stay clickable while the dialog is hidden, so the area can come from another document. | `PrintDialog.svelte:309-321`, `sources.ts:28-30` | reported |
+| 90 | ~~Pages > Area: the tabs stay clickable while the dialog is hidden, so the area can come from another document.~~ **Built 9 December** on the `0.2.2` branch, `18c1387` ([0.2.2-scope.md](0.2.2-scope.md), A). | `PrintDialog.svelte:309-321`, `sources.ts:28-30` | reported |
 | 91 | Manual layout's "Printer minimum" margins are fixed when first worked out and don't follow a change of printer, or a layout remembered from another one. | `ManualLayout.svelte:100-114`, `245-260` | reported |
 | 92 | A manual layout on a paper the printer doesn't have: the preview shows the whole sheet, the printer prints the middle of it. No warning. | `ManualLayout.svelte:240-242`, `gdi.rs:487-491` | plausible |
 | 93 | N-up with To scale: the note says "prints at exactly 1:100" from the first page while a bigger page on the same sheet is shrunk silently. | `auto.ts:246-249`, `380-410` | confirmed |
@@ -221,7 +221,7 @@ A few lines each. Any that turns out not to be small goes to the backlog.
 | 100 | The notices file ships no licence text for five crates in the exe (`webview2-com`, `webview2-com-sys`, `alloc-stdlib` twice, `selectors`), and doesn't list the Rust standard library. MIT and BSD ask for the text. | `make-notices.mjs:122-123` | confirmed |
 | 101 | No cargo step uses `--locked`: a `Cargo.toml` change committed without its lock file would ship crate versions nobody built here. | `release.yml:46`, `ci.yml:40` | confirmed |
 | 102 | The checkout leaves the job's write token in `.git/config` for every later step. One line: `persist-credentials: false`. | `release.yml:24` | confirmed |
-| 103 | `build-site.mjs --out` is guarded by a string prefix, then deleted recursively: `--out ../Vellum-old`, `--out site` or `--out src` all pass. | `build-site.mjs:246`, `258` | confirmed |
+| 103 | ~~`build-site.mjs --out` is guarded by a string prefix, then deleted recursively: `--out ../Vellum-old`, `--out site` or `--out src` all pass.~~ **Built 9 December** on the `0.2.2` branch, `b355cda` ([0.2.2-scope.md](0.2.2-scope.md), A). | `build-site.mjs:246`, `258` | confirmed |
 | 104 | `fetch-pdfium.mjs` skips the download whenever a DLL is present, whatever its version: after a version bump, local builds and the licences script quietly use the old one. CI isn't affected. | `fetch-pdfium.mjs:26-29` | confirmed |
 | 105 | The release exe carries the build machine's checkout path as a last place to look for `pdfium.dll`. Put it behind a debug-only condition. | `pdfium.rs:921` | confirmed |
 | 106 | The release workflow's version check passes if the script's "am I the main module" test is ever false. | `set-version.mjs:86` | plausible |
@@ -276,24 +276,24 @@ once read), **0.2.2**, or **not placed**.
 | 132 | ~~Recovery is written for the tab in front only, a second after a change.~~ **Built 29 November**, `3d735e9`: each tab has its own wait and its own record. Confirmed by reading: a change then a tab switch within the second wrote nothing for the changed tab. Sorted into 0.2.1 (a crash then loses those markups). Tests only. | `App.svelte` `scheduleRecovery` | confirmed (reading) | 0.2.1 |
 | 133 | ~~Two recovery offers on one launch may collide in `ask()`.~~ **Built 29 November**, `b6246fe`: a question asked while another is up waits its turn. Read: opening files one at a time (items 2 to 5) already keeps two offers apart, except in the moment after a password is entered; `ask()` replaced the question on screen, whose answer never came, so its record was kept and then written over by the next one for that file. Sorted into 0.2.1. Tests only. | `App.svelte` `ask` | confirmed (reading) | 0.2.1 |
 | 134 | After a failed commit, some edited annotations are drawn twice until the next save. Confirmed by reading (29 November): `hideAfterSave` runs before the commit, so after a failure the original file is reopened and an edited annotation from it is hidden by an `/NM` it doesn't have there. Display only: nothing is written wrongly. | `App.svelte` `writeSave`, `markupDoc.ts` `hideAfterSave` | confirmed (reading) | 0.2.2 (sorted 29 November: can't lose work or change a file) |
-| 135 | ~~**"Save a copy" does nothing** if the reopen after a failed commit also fails.~~ **Built 29 November**, `829cdc1`: the copy is written from the frames the failed save fetched; if one is missing, it says which page and why. Save a copy stays on in the menu and on Ctrl+Shift+S for such a tab (`69cba8c`). Tests only. Left: closing the tab still offers Save, which can't work there (0.2.2). | `App.svelte` `writeSave`, Save a copy | confirmed | 0.2.1 |
+| 135 | ~~**"Save a copy" does nothing** if the reopen after a failed commit also fails.~~ **Built 29 November**, `829cdc1`: the copy is written from the frames the failed save fetched; if one is missing, it says which page and why. Save a copy stays on in the menu and on Ctrl+Shift+S for such a tab (`69cba8c`). Tests only. ~~Left: closing the tab still offers Save, which can't work there.~~ **Built 9 December** (0.2.2 branch, `3d3e132`): it offers Save a copy instead. | `App.svelte` `writeSave`, Save a copy | confirmed | 0.2.1 |
 | 136 | ~~A `.vellum-save-*.tmp` file is left beside the drawing after a crash mid-save.~~ **Built 28 November**, `2459d2d`. Tests only. | `annot/mod.rs` `clear_stale_temps` | reported | 0.2.1 |
 | 137 | ~~Ctrl+S pressed twice isn't guarded.~~ **Built 28 November**, `c67b9cc`. Tests only. | `shell/limiter.ts` `single` | reported | 0.2.1 |
 | 138 | ~~No checks that a markup's numbers are finite (a NaN would block every save with an obscure error).~~ **Done 28 November**, `a88faa7`, with item 7, which was a source of one. | `shell/save.ts` `nonFiniteMarkup` | reported | 0.2.1 |
 | 139 | ~~**Text from other apps is decoded as Latin-1**, not PDFDocEncoding.~~ **Built 29 November**, `5a62e87`; the writer now decodes as the reader does. Shown. | `annot/read.rs` | confirmed | 0.2.1 |
 | 140 | ~~A UTF-8 `/NM` fails the save.~~ **Built 29 November**, `5a62e87` (with 139: the writer's own decoder had no UTF-8 branch), test `63aac57`. Confirmed: an annotation whose `/NM` is its id is found by name, and the save failed with "no annotation". Sorted into 0.2.1. Shown. | `annot/writer.rs` | confirmed | 0.2.1 |
-| 141 | ~~**Deleting an annotation leaves its `/IRT` replies** behind.~~ **Built 29 November**, `6c6b997`: replies, and replies to them, go with it, with their pop-ups. Shown. Left: a reply written inline in `/Annots` (no object number; against the standard) stays (0.2.2). | `annot/writer.rs` | confirmed | 0.2.1 |
+| 141 | ~~**Deleting an annotation leaves its `/IRT` replies** behind.~~ **Built 29 November**, `6c6b997`: replies, and replies to them, go with it, with their pop-ups. Shown. ~~Left: a reply written inline in `/Annots` (no object number; against the standard) stays.~~ **Built 9 December** (0.2.2 branch, `1c00112`). | `annot/writer.rs` | confirmed | 0.2.1 |
 | 142 | ~~A second pop-up can be written for an annotation.~~ **Built 29 November**, `b213696`. Not handled already, as the scope thought: a pop-up that names its note as `/Parent` with no `/Popup` back got a second one beside it on a redraw. Sorted into 0.2.1. Shown. | `annot/writer.rs` `write_popup` | confirmed | 0.2.1 |
 | 143 | ~~**A dimension changed in another app loses its own `/Measure`.**~~ **Built 29 November**, `5affe15`: another app's dimension, which has no scale of its own in Vellum (item 1), keeps the file's `/Measure` when redrawn; one given a scale by hand gets Vellum's. Its `/Contents` is still Vellum's value. Shown. | `annot/writer.rs`, `annot/measure.rs` | confirmed | 0.2.1 |
 | 144 | Annotation positions after a rebuilt (repaired) save are assumed to keep their order. **Not shown, 29 November**: tests (`1f57492`) delete by position through a rebuilt save on a broken file, plain and with an appended update that rewrote `/Annots`; lopdf's repair (where positions are read) and PDFium's rewrite (where they are applied) agree, and the order holds after. Left here, not struck: a file the two repair differently could still exist. | `annot/mod.rs` `prepare`, `markupDoc.ts` `reread` | checked (tests) | not placed (nothing to fix) |
-| 145 | Baking a signature or stamp assumes balanced `q`/`Q` in the page's content. | `annot/bake.rs` | reported | not placed |
+| 145 | ~~Baking a signature or stamp assumes balanced `q`/`Q` in the page's content.~~ **Built 9 December** on the `0.2.2` branch, `f995f18` ([0.2.2-scope.md](0.2.2-scope.md), A). | `annot/bake.rs` | reported | not placed |
 | 146 | A baked picture's soft mask has no `/Interpolate`. | `annot/image.rs` | reported | not placed |
-| 147 | A stamp of only `{author}`, with no author set, prints "{AUTHOR}". | `markup/stamps.ts` | reported | 0.2.2 |
-| 148 | Toggling a stamp's date line re-dates the main line. | `markup/stamps.ts` | reported | 0.2.2 |
-| 149 | A stamp's separator tidy-up eats dashes in file names. | `markup/stamps.ts` | reported | not placed |
+| 147 | ~~A stamp of only `{author}`, with no author set, prints "{AUTHOR}".~~ **Built 9 December** on the `0.2.2` branch, `16758b9` ([0.2.2-scope.md](0.2.2-scope.md), A). | `markup/stamps.ts` | reported | 0.2.2 |
+| 148 | ~~Toggling a stamp's date line re-dates the main line.~~ **Built 9 December** on the `0.2.2` branch, `e8b7769` ([0.2.2-scope.md](0.2.2-scope.md), A). | `markup/stamps.ts` | reported | 0.2.2 |
+| 149 | ~~A stamp's separator tidy-up eats dashes in file names.~~ **Built 9 December** on the `0.2.2` branch, `2cca007` ([0.2.2-scope.md](0.2.2-scope.md), A). | `markup/stamps.ts` | reported | not placed |
 | 150 | A turned crop can ask for a 4x buffer. | signature and stamp import; not located | reported | not placed |
 | 151 | HEIC orientation may be applied twice. One portrait iPhone photo settles it; Matt saw one come in upright through the signature import on 14 November ([signatures-backend.md](signatures-backend.md)), before this doubt was raised. | `signature/import.rs`, `signature/wic.rs` | reported | not placed |
-| 152 | Updater: the count of other open Vellum windows is taken as zero when it can't be read. | `update.rs`, `shell/update.ts` | reported | not placed |
+| 152 | ~~Updater: the count of other open Vellum windows is taken as zero when it can't be read.~~ **Built 9 December** on the `0.2.2` branch, `9d30a3c` ([0.2.2-scope.md](0.2.2-scope.md), A). | `update.rs`, `shell/update.ts` | reported | not placed |
 | 153 | Updater: a failed install says "Nothing has changed" even if the installer had started. | `shell/update.ts` | reported | 0.2.2 |
 | 154 | Updater: a retry downloads the update again. | `update.rs`, `shell/update.ts` | reported | not placed |
 | 155 | Updater: the unsaved-markups question comes after the download, not before. | `shell/update.ts`, `App.svelte` | reported | 0.2.2 |

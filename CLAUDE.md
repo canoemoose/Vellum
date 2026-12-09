@@ -10,11 +10,13 @@ Svelte 5 + TypeScript. Released: 0.2.1 (1 December 2026), from `main`.
   1 to 130 are the full code review of 26 November 2026; 131 to 161 are what the review before
   0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
   outstanding in it: cite the numbers, not that file). Items 1 to 20, 39, 136 to 138 and part
-  2's 27, 131 to 133 and 135 to 143 are fixed in 0.2.1; the
-  rest are not fixed. Read it before working in an area.
+  2's 27, 131 to 133 and 135 to 143 are fixed in 0.2.1; those struck "Built 9 December" are
+  fixed on the `0.2.2` branch (not released); the rest are not fixed. Read it before working
+  in an area.
 - **In progress: 0.2.2 and 0.2.3**, scoped in [docs/0.2.2-scope.md](docs/0.2.2-scope.md) (the
   review's remaining small items, Symbol in the save, the roadmap's tweaks). 0.2.2 is its
-  sections A and B, built on the `0.2.2` branch.
+  sections A and B: built on the `0.2.2` branch (9 December), waiting for Matt to try it.
+  0.2.3 (C to J) not started.
 - 0.2.1 (the review's patch items and the rest of the roadmap's trust and bugs list) was
   released on 1 December 2026. Its scope is
   [docs/0.2.1-scope.md](docs/0.2.1-scope.md), parts 1 and 2; what was left over went to
@@ -71,6 +73,11 @@ and [docs/release-pipeline-scope.md](docs/release-pipeline-scope.md).
   install would. Settings is everything remembered in the web view; previews is the stored
   page previews; library is saved signatures and stamps (can't be undone). The same three are
   under Help > About > Reset… (`src-tauri/src/reset.rs`, `src/lib/shell/reset.ts`).
+- `node tools/make-symbol-markups.mjs [out.pdf]`: write `test-files/symbol-markups.pdf`, a
+  text box, callout, text stamp and dimension with Greek, maths signs and arrows written in
+  the standard Symbol font through the app's own spec builders and writer (cargo example
+  `apply-changes`; needs cargo, so `source ~/.vellum-toolchain/env.sh` on the GNU machine).
+  `node tools/make-symbol-table.mjs` regenerates `src/lib/markup/symbolFont.ts`.
 - `node tools/make-gradient-sheet.mjs`: write `test-files/gradient-notes.pdf`, three A3 sheets
   with gradients as ratios in their notes ("RAMP 1:12"), each saying what scale Vellum should
   find (the scale reader's gradient rule, `scale.rs` `gradient_near`).

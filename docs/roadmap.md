@@ -164,7 +164,8 @@ patch", whatever its number ends up being.
 section is kept for the reasoning. Matt split it in two: **0.2.2** is the review's faults that
 can lose work, change a file or act on the wrong document (the scope's section A), with Symbol
 in the save (B); **0.2.3** is everything else below and the review's other small items (C to
-J). The dialog and tooltip look waits for a design talk.
+J). The dialog and tooltip look waits for a design talk. **0.2.2 built 9 December** on the
+`0.2.2` branch (the scope's "Run 1"), waiting for Matt to try it; 0.2.3 not started.
 
 The loose ends, rounded up, with whatever small things the full review turns up. Each is small;
 anything that turns out not to be goes back to the backlog.
