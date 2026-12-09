@@ -175,14 +175,14 @@ export class Updater {
    * close, note the open tabs, then hand over to the installer. On Windows the installer
    * step ends this process; the installer starts the new version afterwards.
    */
-  async install(): Promise<void> {
+  async install(anyway = false): Promise<void> {
     const u = this.update;
     const s = this.state;
     if (this.busy || !u || !(s.kind === "available" || s.kind === "blocked" || s.kind === "failed")) return;
     const version = s.version;
     this.busy = true;
     try {
-      if (await this.heldByOthers(version)) return;
+      if (await this.heldByOthers(version, anyway)) return;
       if (!this.downloaded) {
         let received = 0;
         let total: number | null = null;
@@ -200,7 +200,7 @@ export class Updater {
         return;
       }
       // Again: a window may have been opened while the download ran.
-      if (await this.heldByOthers(version)) return;
+      if (await this.heldByOthers(version, anyway)) return;
       const open = this.opts.openFiles();
       // Best effort: an update that can't note the tabs still installs.
       await invoke<void>("update_save_handover", { json: JSON.stringify(makeHandover(open.paths, open.active, Date.now())) }).catch((e) =>
@@ -218,10 +218,13 @@ export class Updater {
     }
   }
 
-  /** The installer would close other Vellum windows without asking: say so instead. */
-  private async heldByOthers(version: string): Promise<boolean> {
+  /**
+   * The installer would close other Vellum windows without asking: say so instead. `anyway`:
+   * the user was told the count couldn't be had and chose to go ahead.
+   */
+  private async heldByOthers(version: string, anyway: boolean): Promise<boolean> {
     const others = await invoke<number | null>("update_other_instances").catch(() => null);
-    const blocked = blockedByOthers(version, others);
+    const blocked = blockedByOthers(version, others, anyway);
     if (blocked) this.set(blocked, true);
     return blocked !== null;
   }

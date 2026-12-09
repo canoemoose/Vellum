@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  afterCheck, afterLater, blockedByOthers, CHECK_INTERVAL_MS, compareVersions, HANDOVER_MAX_AGE_MS, handoverOrder, isNewer, lastCheckedText,
+  afterCheck, afterLater, blockedByOthers, canUpdateAnyway, CHECK_INTERVAL_MS, compareVersions, HANDOVER_MAX_AGE_MS, handoverOrder, isNewer, lastCheckedText,
   makeHandover, NO_MEMORY, parseVersion, progressPercent, readHandover, readUpdate, sanitiseMemory, shouldAnnounce,
   shouldAutoCheck, stateText,
 } from "./update";
@@ -195,8 +195,22 @@ describe("blockedByOthers (review 152)", () => {
       expect(blockedByOthers("0.2.2", bad)).toEqual({ kind: "blocked", version: "0.2.2", others: null });
     }
   });
-  it("says so when it couldn't tell", () => {
+  it("says so when it couldn't tell, and that updating anyway closes any others unsaved", () => {
     const s = blockedByOthers("0.2.2", null)!;
-    expect(stateText(s, "0.2.1")).toMatch(/^Couldn't tell whether other Vellum windows are open/);
+    expect(stateText(s, "0.2.1")).toBe("Couldn't tell whether other Vellum windows are open. Updating will close any others without saving.");
+  });
+  // Matt, 9 December: other copies are rare (one window takes every launch's file unless it's
+  // started with --new-instance), so a count that can't be had warns and lets him go ahead.
+  it("updating anyway goes ahead when the count couldn't be had", () => {
+    for (const bad of [null, undefined, NaN, "2"]) expect(blockedByOthers("0.2.2", bad, true)).toBeNull();
+  });
+  it("updating anyway is still held when other windows are known to be open", () => {
+    expect(blockedByOthers("0.2.2", 1, true)).toEqual({ kind: "blocked", version: "0.2.2", others: 1 });
+    expect(blockedByOthers("0.2.2", 0, true)).toBeNull();
+  });
+  it("offers updating anyway only when it couldn't tell", () => {
+    expect(canUpdateAnyway(blockedByOthers("0.2.2", null)!)).toBe(true);
+    expect(canUpdateAnyway(blockedByOthers("0.2.2", 2)!)).toBe(false);
+    expect(canUpdateAnyway({ kind: "failed", version: "0.2.2" })).toBe(false);
   });
 });

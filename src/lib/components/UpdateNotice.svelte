@@ -2,18 +2,20 @@
   // The update notice: a small card in the top-right of the document area, never a dialog.
   // It announces a new version, shows the download, and answers a manual check. What it says
   // and when it appears is decided in shell/update.ts and updater.ts; this only draws it.
-  import { progressPercent, stateText, type UpdateState } from "../shell/update";
+  import { canUpdateAnyway, progressPercent, stateText, type UpdateState } from "../shell/update";
   import CloseButton from "./CloseButton.svelte";
 
   interface Props {
     state: UpdateState;
     currentVersion: string;
     onInstall: () => void;
+    /** Install though the other Vellum windows couldn't be counted (docs/review-full.md, 152). */
+    onInstallAnyway: () => void;
     onNotes: () => void;
     onLater: () => void;
     onDismiss: () => void;
   }
-  let { state: s, currentVersion, onInstall, onNotes, onLater, onDismiss }: Props = $props();
+  let { state: s, currentVersion, onInstall, onInstallAnyway, onNotes, onLater, onDismiss }: Props = $props();
 
   const text = $derived(stateText(s, currentVersion));
   const percent = $derived(s.kind === "downloading" ? progressPercent(s.received, s.total) : null);
@@ -45,6 +47,11 @@
         <button type="button" class="btn small primary" onclick={onInstall}>Install and restart</button>
         <button type="button" class="btn small" onclick={onNotes}>What's new</button>
         <button type="button" class="btn small ghost" onclick={onLater}>Later</button>
+      </div>
+    {:else if canUpdateAnyway(s)}
+      <div class="row">
+        <button type="button" class="btn small primary" onclick={onInstallAnyway}>Update anyway</button>
+        <button type="button" class="btn small ghost" onclick={onLater}>Cancel</button>
       </div>
     {:else if s.kind === "blocked" || s.kind === "failed"}
       <div class="row">

@@ -3141,6 +3141,7 @@
         state={update.state}
         currentVersion={update.currentVersion}
         onInstall={() => void updater.install()}
+        onInstallAnyway={() => void updater.install(true)}
         onNotes={() => updater.openNotes().catch((e) => notify(userMessage(e, "open the release notes")))}
         onLater={() => updater.later()}
         onDismiss={() => updater.dismiss()}

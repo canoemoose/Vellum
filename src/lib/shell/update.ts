@@ -193,12 +193,20 @@ export type UpdateState =
  * What the count of other Vellum windows (update_other_instances) means for an install: the
  * blocked state to show, or null to go ahead. A count that couldn't be had (null, a failed call,
  * anything but a whole number) isn't taken as none: the installer would close any other window
- * without asking, unsaved markups and all (docs/review-full.md, 152).
+ * without asking, unsaved markups and all (docs/review-full.md, 152). With `anyway` (the user
+ * chose "Update anyway" after being told), an unknown count goes ahead; a known one still holds.
+ * Other copies are rare: one window takes every launch's file unless one is started with
+ * --new-instance (Matt, 9 December 2026).
  */
-export function blockedByOthers(version: string, others: unknown): UpdateState | null {
+export function blockedByOthers(version: string, others: unknown, anyway = false): UpdateState | null {
   const known = typeof others === "number" && Number.isInteger(others) && others >= 0;
-  if (known && others === 0) return null;
+  if (known ? others === 0 : anyway) return null;
   return { kind: "blocked", version, others: known ? others : null };
+}
+
+/** Whether the notice offers "Update anyway": only when the count couldn't be had. */
+export function canUpdateAnyway(s: UpdateState): boolean {
+  return s.kind === "blocked" && s.others === null;
 }
 
 /** Download progress as a whole percentage, or null while the size isn't known. */
@@ -227,7 +235,7 @@ export function stateText(s: UpdateState, currentVersion: string): string | null
     case "installing":
       return `Installing Vellum ${s.version}. Vellum will restart.`;
     case "blocked":
-      if (s.others === null) return "Couldn't tell whether other Vellum windows are open. Close any others, then try again: updating would close them without asking.";
+      if (s.others === null) return "Couldn't tell whether other Vellum windows are open. Updating will close any others without saving.";
       return s.others === 1
         ? "Another Vellum window is open. Close it, then try again: updating would close it without asking."
         : `${s.others} other Vellum windows are open. Close them, then try again: updating would close them without asking.`;
