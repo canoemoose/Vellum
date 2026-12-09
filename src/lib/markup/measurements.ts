@@ -163,7 +163,8 @@ export const newScaleWatch = (): ScaleWatch => ({ ratios: new Map(), released: n
  * change it) until a scale is changed by hand in this session under them. A change by hand is
  * `userSig` differing from the last pass; the measurements it releases are those on pages whose
  * ratio moved since then. Title blocks arriving, a page borrowing page 1's while its own is
- * read, or a scale remembered on another machine and missing here, release nothing.
+ * read, or a scale remembered on another machine and missing here, release nothing. One the
+ * file marks read-only (`readOnly`) is never re-valued.
  * docs/review-full.md, 1. `watch` is updated in place.
  */
 export function followScales(
@@ -172,6 +173,7 @@ export function followScales(
   userSig: string,
   pageOf: (page: number) => PageMeasure,
   cameWithFile: (id: string) => boolean,
+  readOnly: (id: string) => boolean = () => false,
 ): { markups: Markup[]; changed: number } {
   const ratios = new Map<number, number | null>();
   for (const m of markups) if (isMeasurement(m) && !ratios.has(m.page)) ratios.set(m.page, pageOf(m.page).ratio);
@@ -183,7 +185,8 @@ export function followScales(
   }
   watch.userSig = userSig;
   for (const [p, r] of ratios) watch.ratios.set(p, r);
-  return revalue(markups, null, pageOf, (m) => !cameWithFile(m.id) || watch.released.has(m.id));
+  // One the file marks read-only is never re-valued (Matt, 9 December 2026).
+  return revalue(markups, null, pageOf, (m) => !readOnly(m.id) && (!cameWithFile(m.id) || watch.released.has(m.id)));
 }
 
 /**

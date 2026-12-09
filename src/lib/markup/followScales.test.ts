@@ -118,3 +118,23 @@ describe("measurements from the file (review 1)", () => {
     expect(scaleOf(doc, "ours")).toBe(50);
   });
 });
+
+describe("a read-only measurement from the file (/F 64)", () => {
+  it("is never re-valued, even when a scale is changed by hand under it", () => {
+    const doc = new MarkupDoc();
+    doc.frames.set(0, F);
+    doc.adoptFile(fromFile({ page: 0, frame: F, annots: [{ ...annot(len("fixed", 50), 0, true), flags: 64 }, annot(len("x", 50), 1, true)] } as PageAnnots, new Set()));
+    const w = newScaleWatch();
+    const passRo = (sig: string, ratio: number) => {
+      const pageOf = (): PageMeasure => ({ ratio, userUnit: 1 });
+      setMeasureSource({ page: pageOf, format: () => fmt, labelSize: () => 8 });
+      const r = followScales(doc.markups, w, sig, pageOf, (id) => doc.cameWithFile.has(id), (id) => !!doc.files.get(id)?.readOnly);
+      if (r.markups !== doc.markups) doc.history.replace(r.markups);
+      return r.changed;
+    };
+    passRo("none", 500);
+    expect(passRo("manual 100", 100)).toBe(1);
+    expect(scaleOf(doc, "x")).toBe(100);
+    expect(scaleOf(doc, "fixed")).toBeUndefined();
+  });
+});

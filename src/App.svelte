@@ -712,7 +712,7 @@
     untrack(() => {
       let watch = scaleWatch.get(t.id);
       if (!watch) scaleWatch.set(t.id, (watch = newScaleWatch()));
-      const r = followScales(t.marks.markups, watch, userSig, (p) => pageMeasure(t, p), (id) => t.marks.cameWithFile.has(id));
+      const r = followScales(t.marks.markups, watch, userSig, (p) => pageMeasure(t, p), (id) => t.marks.cameWithFile.has(id), (id) => t.marks.readOnly(id));
       r.markups = resolveAuto(r.markups, units); // Imperial (stage 5 [A9])
       const before = scaleSeen.get(t.id);
       scaleSeen.set(t.id, sig);
