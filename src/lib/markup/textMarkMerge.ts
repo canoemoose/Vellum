@@ -8,8 +8,12 @@
 // Per page, against the markups of the same variant there that may be changed:
 // - nothing of the selection marked: a new markup, as before;
 // - the selection is exactly one markup's characters, same colour: that markup goes (a toggle);
-// - the selection adds nothing to the one markup it touches: nothing changes, unless the colour
-//   differs (then that markup takes the new colour);
+//   in another colour, that markup takes the new colour;
+// - the selection is inside one markup, fewer than all its characters (9 December 2026, Matt):
+//   the selected characters come off it. What's left is split into runs in reading order: the
+//   first keeps the markup's id, place in the list, author and style; each further run is a new
+//   markup like it, placed after it. In another colour the selected characters then become one
+//   markup of their own in the new colour, after those. Never stacked;
 // - otherwise: the markups it touches become one, over every character of theirs and the
 //   selection's, in the new colour. It keeps the first one's id, place in the list and author.
 // Pure.
@@ -18,6 +22,7 @@ import type { Markup, Pt, Style } from "./types";
 import { type TextLayer, boxOf, hasBox, textOf } from "../text/layer";
 import { lineQuads } from "../text/quads";
 import { insidePolygon } from "./shape";
+import { newId } from "./base";
 import { type MarkQuad, type TextMarkMarkup, type TextMarkVariant, textMarksFrom } from "./kinds/textmark";
 
 /** One page's part of a text selection: its layer and the character range [a, b). */
@@ -80,7 +85,8 @@ const sameColour = (a: Style, b: Style) => Math.abs(a.opacity - b.opacity) < COL
 /**
  * Runs of characters to mark for a set of them, in reading order: neighbours join across
  * anything between them that doesn't count (spaces, line breaks), so a markup over two words
- * covers the space between, as a selection would.
+ * covers the space between, as a selection would. A character that counts but isn't in the set
+ * (one taken off a markup, say) is never joined across: the run breaks there.
  */
 function runsOf(l: TextLayer, chars: Set<number>): [number, number][] {
   const idx = [...chars].sort((x, y) => x - y);
@@ -137,17 +143,44 @@ export function planTextMarks(
     for (const t of touching) for (const i of t.chars) all.add(i);
     const keep = touching[0];
     if (touching.length === 1 && all.size === keep.chars.size) {
-      // Nothing more to mark.
-      if (sameColour(keep.m.style, style)) {
-        if (sameSet(sel, keep.chars)) {
-          next = next.filter((m) => m.id !== keep.m.id);
-          changed = true;
-        } else select.push(keep.m.id);
+      // Nothing more to mark: the selection is all inside one markup.
+      const same = sameColour(keep.m.style, style);
+      const newStyle: Style = { ...keep.m.style, stroke: [...style.stroke], opacity: style.opacity };
+      if (sameSet(sel, keep.chars)) {
+        if (same) next = next.filter((m) => m.id !== keep.m.id);
+        else {
+          const recoloured: TextMarkMarkup = { ...keep.m, style: newStyle, meta: { ...keep.m.meta, modified: now } };
+          next = next.map((m) => (m.id === keep.m.id ? recoloured : m));
+          select.push(keep.m.id);
+        }
+        changed = true;
         continue;
       }
-      const recoloured: TextMarkMarkup = { ...keep.m, style: { ...keep.m.style, stroke: [...style.stroke], opacity: style.opacity }, meta: { ...keep.m.meta, modified: now } };
-      next = next.map((m) => (m.id === keep.m.id ? recoloured : m));
-      select.push(keep.m.id);
+      // Part of it: those characters come off, and what's left stays in pieces.
+      const rest = new Set([...keep.chars].filter((i) => !sel.has(i)));
+      const pieces = runsOf(l, rest).map(([x, y], k): TextMarkMarkup => ({
+        ...keep.m,
+        ...(k ? { id: newId(), meta: { ...keep.m.meta, created: now, modified: now } } : { meta: { ...keep.m.meta, modified: now } }),
+        quads: lineQuads(l, x, y),
+        text: textOf(l, x, y).trim(),
+        style: { ...keep.m.style },
+      }));
+      if (!same) {
+        // The selected characters in the new colour, as one markup of their own.
+        const runs = runsOf(l, sel);
+        const [made] = textMarksFrom(
+          [{ page, quads: runs.flatMap(([x, y]) => lineQuads(l, x, y)), text: runs.map(([x, y]) => textOf(l, x, y).trim()).join(" ") }],
+          variant,
+          newStyle,
+          author,
+          now,
+        );
+        if (made) {
+          pieces.push(made);
+          select.push(made.id);
+        }
+      }
+      next = next.flatMap((m) => (m.id === keep.m.id ? pieces : [m]));
       changed = true;
       continue;
     }

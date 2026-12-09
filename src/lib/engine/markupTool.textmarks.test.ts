@@ -299,22 +299,63 @@ describe("text markups never stack", () => {
     expect(marks().map((m) => m.text)).toEqual(["left"]);
   });
 
-  it("leaves a markup alone for a selection inside it; a new colour recolours it", async () => {
-    const { t, doc, mark, marks } = await withLines(["Stage left rigging"]);
-    await mark("highlight", 0, 10);
-    const was = marks()[0];
-    await mark("highlight", 6, 10);
-    expect(doc.markups[0]).toBe(was);
+  it("takes a selection inside a markup off it in its colour, splitting what's left", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"]);
+    const theirs = textMarksFrom([{ page: 0, quads: [[[100, 100], [208, 100], [100, 110], [208, 110]]], text: "" }], "highlight", textMarkStyle("highlight"), "Other")[0];
+    t.addMarkups([theirs]);
+    await mark("underline", 0, 5); // another variant, after it in the list: untouched
+    const under = marks()[1];
+    await mark("highlight", 6, 10); // "left"
+    expect(marks().map((m) => [m.variant, m.text])).toEqual([["highlight", "Stage"], ["highlight", "rigging"], ["underline", "Stage"]]);
+    const [first, rest] = marks();
+    // The first piece is the markup itself, in its place; the rest a new one like it.
+    expect(first.id).toBe(theirs.id);
+    expect(rest.id).not.toBe(theirs.id);
+    expect(rest.meta.author).toBe("Other");
+    expect(rest.style).toEqual(theirs.style);
+    expect(first.quads).toEqual([[[100, 100], [130, 100], [100, 110], [130, 110]]]);
+    expect(rest.quads).toEqual([[[166, 100], [208, 100], [166, 110], [208, 110]]]);
+    expect(marks()[2]).toBe(under);
+    expect(t.selected()).toHaveLength(0);
+    // One undo step puts it back whole.
     t.undo();
-    expect(marks()).toHaveLength(0); // no step was taken for nothing
-    t.redo();
+    expect(marks().map((m) => m.text)).toEqual(["", "Stage"]);
+    expect(marks()[0]).toBe(theirs);
+  });
+
+  it("takes an end off a markup, keeping one piece; across lines too", async () => {
+    const { mark, marks } = await withLines(["Stage left", "Truss and motors"]);
+    await mark("strike", 0, 27);
+    const id = marks()[0].id;
+    await mark("strike", 0, 6); // "Stage" and the space after
+    expect(marks().map((m) => [m.id, m.text])).toEqual([[id, "left\nTruss and motors"]]);
+    await mark("strike", 6, 17); // "left", the break, "Truss "
+    expect(marks().map((m) => m.text)).toEqual(["and motors"]);
+    expect(marks()[0].id).toBe(id);
+    expect(marks()[0].quads).toHaveLength(1);
+  });
+
+  it("gives only the selection inside a markup a new colour, never stacked", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 18);
+    const was = marks()[0];
     await mark("highlight", 6, 10, { colour: [0, 1, 0] });
-    expect(marks()).toHaveLength(1);
-    expect(marks()[0].style.stroke).toEqual([0, 1, 0]);
-    expect(marks()[0].text).toBe("Stage left");
+    expect(marks().map((m) => [m.text, m.style.stroke])).toEqual([
+      ["Stage", was.style.stroke],
+      ["rigging", was.style.stroke],
+      ["left", [0, 1, 0]],
+    ]);
+    expect(marks()[0].id).toBe(was.id);
+    const piece = marks()[2];
+    expect(piece.quads).toEqual([[[136, 100], [160, 100], [136, 110], [160, 110]]]);
+    expect(piece.style.opacity).toBe(textMarkStyle("highlight").opacity);
+    expect(t.selected().map((m) => m.id)).toEqual([piece.id]);
+    t.undo();
+    expect(marks()).toEqual([was]);
     // The exact text in another colour: recoloured, not taken off.
-    await mark("highlight", 0, 10, { colour: [1, 0, 0] });
+    await mark("highlight", 0, 18, { colour: [1, 0, 0] });
     expect(marks()).toHaveLength(1);
+    expect(marks()[0].id).toBe(was.id);
     expect(marks()[0].style.stroke).toEqual([1, 0, 0]);
   });
 

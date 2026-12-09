@@ -312,7 +312,7 @@ export class MarkupTool {
 
   /**
    * Mark a text selection's pages with one variant: a new markup, or the same variant's markups
-   * there grown, merged, recoloured or (the exact text again) taken off; never one stacked on
+   * there grown, merged, recoloured, split or (the exact text again) taken off; never one stacked on
    * another (markup/textMarkMerge.ts). One undo step for every page; what's made or changed is
    * selected.
    */
