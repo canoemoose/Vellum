@@ -78,6 +78,9 @@ and [docs/release-pipeline-scope.md](docs/release-pipeline-scope.md).
   the standard Symbol font through the app's own spec builders and writer (cargo example
   `apply-changes`; needs cargo, so `source ~/.vellum-toolchain/env.sh` on the GNU machine).
   `node tools/make-symbol-table.mjs` regenerates `src/lib/markup/symbolFont.ts`.
+- `cd src-tauri && cargo run --example protect -- <in.pdf> <out.pdf> [password]`: write a
+  password-protected copy of a PDF (password "vellum" unless given), for trying the password
+  dialog. `test-files/protected.pdf` is `gradient-notes.pdf` made this way.
 - `node tools/make-gradient-sheet.mjs`: write `test-files/gradient-notes.pdf`, three A3 sheets
   with gradients as ratios in their notes ("RAMP 1:12"), each saying what scale Vellum should
   find (the scale reader's gradient rule, `scale.rs` `gradient_near`).
