@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { type Markup, defaultStyle } from "./types";
 import { toSpec } from "./spec";
-import { REEDIT_VERSION, readReedit, reeditEntry } from "./reedit";
+import { REEDIT_VERSION, readReedit, reeditEntry, reeditSymbol } from "./reedit";
 import type { Frame } from "./pdf";
 
 const A4: Frame = { quarterTurns: 0, bbox: [0, 0, 595, 842] };
@@ -18,6 +18,13 @@ describe("the re-edit entry", () => {
     expect(e.v).toBe(REEDIT_VERSION);
     expect(e.m).toBe(spec.modified);
     expect(e.markup).toEqual(box);
+  });
+
+  it("says its appearance writes Symbol's characters in Symbol; one from before 0.2.2 doesn't", () => {
+    expect(reeditSymbol(reeditEntry(box))).toBe(true);
+    expect(reeditSymbol(JSON.stringify({ v: REEDIT_VERSION, m: "D:20261115103000Z", markup: box }))).toBe(false);
+    expect(reeditSymbol("{not json")).toBe(false);
+    expect(reeditSymbol(null)).toBe(false);
   });
 
   it("reads back to the markup while /M matches", () => {

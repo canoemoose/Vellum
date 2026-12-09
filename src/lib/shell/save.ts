@@ -1,7 +1,7 @@
 // Wording and keys for saving markups. Pure. The decisions behind the warnings are in
 // docs/editing-scope.md ("Decisions made", 14 November 2026).
 
-import { outsideWinAnsi } from "../markup/fonts";
+import { unwritable } from "../markup/fonts";
 import type { Markup } from "../markup/base";
 import { kindOf } from "../markup/kinds";
 
@@ -162,19 +162,20 @@ export function withBakes<C extends { op: string; spec?: { nm: string } }>(chang
 const UNDRAWN_TEXT = new Set(["Text", "Highlight", "Underline", "StrikeOut", "Squiggly"]);
 
 /**
- * What to ask before a save that draws text WinAnsi can't hold (Δ, Ω, ≥, CJK): other PDF apps
- * show those as "?" in the markup, though its /Contents (and Vellum) keep them, so whoever
- * saves never sees it (fonts.ts toWinAnsi; docs/review-0.2.0.md, 12). Null when there's
- * nothing to ask.
+ * What to ask before a save that draws text neither WinAnsi nor the standard Symbol font can
+ * hold (a tick, ř, CJK; Δ, Ω and ≥ are written in Symbol since 0.2.2): other PDF apps show
+ * those as "?" in the markup, though its /Contents (and Vellum) keep them, so whoever saves
+ * never sees it (fonts.ts unwritable; docs/review-0.2.0.md, 12; docs/0.2.2-scope.md, B, D3).
+ * Null when there's nothing to ask.
  */
 export function winAnsiWarning(changes: readonly { op: string; spec?: { subtype: string; contents?: string | null } }[], drawn: readonly string[] = []): string | null {
   const chars: string[] = [];
   for (const c of changes) {
     if ((c.op !== "add" && c.op !== "replace" && c.op !== "bake") || !c.spec?.contents || UNDRAWN_TEXT.has(c.spec.subtype)) continue;
-    for (const ch of outsideWinAnsi(c.spec.contents)) if (!chars.includes(ch)) chars.push(ch);
+    for (const ch of unwritable(c.spec.contents)) if (!chars.includes(ch)) chars.push(ch);
   }
   // Text drawn with no /Contents to read it from: a text stamp's filled-in fields (stampTexts).
-  for (const s of drawn) for (const ch of outsideWinAnsi(s)) if (!chars.includes(ch)) chars.push(ch);
+  for (const s of drawn) for (const ch of unwritable(s)) if (!chars.includes(ch)) chars.push(ch);
   if (!chars.length) return null;
   const shown = chars.slice(0, 5).join(" ") + (chars.length > 5 ? " …" : "");
   return `Other PDF apps will show ${shown} as "?" in your markups. Vellum goes on showing ${chars.length > 1 ? "them" : "it"} as typed.`;
@@ -254,7 +255,7 @@ export function saveFirstQuestion(
 export function unshownChars(markups: readonly Markup[]): string[] {
   const out: string[] = [];
   const add = (s: string) => {
-    for (const ch of outsideWinAnsi(s)) if (!out.includes(ch)) out.push(ch);
+    for (const ch of unwritable(s)) if (!out.includes(ch)) out.push(ch);
   };
   for (const m of markups) {
     if (m.kind === "note" || m.kind === "textmark") continue;
@@ -265,7 +266,7 @@ export function unshownChars(markups: readonly Markup[]): string[] {
   return out;
 }
 
-/** The properties bar's tip for them: "Other PDF apps will show Δ Ω as "?"". */
+/** The properties bar's tip for them: "Other PDF apps will show ✓ ř as "?"". */
 export function unshownTip(chars: readonly string[]): string {
   const shown = chars.slice(0, 5).join(" ") + (chars.length > 5 ? " …" : "");
   return `Other PDF apps will show ${shown} as "?". Vellum goes on showing ${chars.length > 1 ? "them" : "it"} as typed.`;

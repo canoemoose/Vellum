@@ -16,12 +16,18 @@ export interface ReEdit {
   m: string;
   /** The markup, as its kind keeps it (kinds/kind.ts, saved). */
   markup: unknown;
+  /**
+   * 1: its appearance writes what WinAnsi lacks and the standard Symbol font has (Δ, ≥) in
+   * Symbol (fonts.ts runs). Absent from entries written before 0.2.2, whose appearances have "?"
+   * for them. Not a new version: older readers ignore it, as they should.
+   */
+  sym?: 1;
 }
 
 /** The entry for a markup. */
 export function reeditEntry(m: Markup): string {
   const def = defOf(m);
-  const e: ReEdit = { v: REEDIT_VERSION, m: pdfDate(m.meta.modified), markup: def.saved ? def.saved(m) : m };
+  const e: ReEdit = { v: REEDIT_VERSION, m: pdfDate(m.meta.modified), markup: def.saved ? def.saved(m) : m, sym: 1 };
   return JSON.stringify(e);
 }
 
@@ -38,5 +44,15 @@ export function readReedit(raw: string | null | undefined, annotM: string | null
     return e.markup;
   } catch {
     return null;
+  }
+}
+
+/** Whether an entry says its appearance writes Symbol's characters in Symbol (ReEdit.sym). */
+export function reeditSymbol(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  try {
+    return (JSON.parse(raw) as Partial<ReEdit>).sym === 1;
+  } catch {
+    return false;
   }
 }

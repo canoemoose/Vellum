@@ -98,10 +98,26 @@ describe("reading the file in", () => {
     const { doc } = await setup();
     const box = (id: string, text: string) => ({ id, page: 0, kind: "text", rect: [100, 100, 220, 140], text, textStyle: { size: 10, colour: [0, 0, 0] }, style: defaultStyle("text"), meta: meta("Matt James") }) as Markup;
     // Another app's (not exact) stays PDFium's, as does plain text.
-    doc.adoptFile(read([annot(box("plain", "25 °C ± 2"), 0), annot(box("delta", "Δ ≥ 5"), 1), annot(box("theirs", "Ω"), 2, false)]));
+    // Saved since 0.2.2, Δ and ≥ are in Symbol in its appearance (docs/0.2.2-scope.md, B):
+    // PDFium draws them. A tick still only "?": lifted.
+    doc.adoptFile(read([annot(box("plain", "25 °C ± 2"), 0), annot(box("delta", "Δ ≥ 5"), 1), annot(box("theirs", "Ω"), 2, false), annot(box("tick", "Done ✓"), 3)]));
+    expect(doc.toLift()).toEqual([{ page: 0, nms: ["tick"], indices: [] }]);
+    expect(doc.overlayDraws(doc.byId("delta")!)).toBe(false);
+    expect(doc.overlayDraws(doc.byId("plain")!)).toBe(false);
+  });
+
+  it('still lifts Δ in a markup saved before Symbol, whose appearance has "?" for it', async () => {
+    const { doc } = await setup();
+    const box = (id: string, text: string) => ({ id, page: 0, kind: "text", rect: [100, 100, 220, 140], text, textStyle: { size: 10, colour: [0, 0, 0] }, style: defaultStyle("text"), meta: meta("Matt James") }) as Markup;
+    const old = (m: Markup, index: number): FileAnnot => {
+      const a = annot(m, index);
+      const e = JSON.parse(a.vellum!);
+      delete e.sym; // as 0.2.1 wrote it
+      return { ...a, vellum: JSON.stringify(e) };
+    };
+    doc.adoptFile(read([old(box("delta", "Δ ≥ 5"), 0), old(box("plain", "25 °C"), 1)]));
     expect(doc.toLift()).toEqual([{ page: 0, nms: ["delta"], indices: [] }]);
     expect(doc.overlayDraws(doc.byId("delta")!)).toBe(true);
-    expect(doc.overlayDraws(doc.byId("plain")!)).toBe(false);
   });
 });
 

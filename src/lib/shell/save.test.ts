@@ -101,8 +101,8 @@ describe("unlocking Edit file", () => {
 describe("text other PDF apps can't show (review 0.2.0, 12)", () => {
   const add = (subtype: string, contents: string) => ({ op: "add", spec: { subtype, contents } });
   it("names the characters a save would draw as ? for other apps", () => {
-    expect(winAnsiWarning([add("FreeText", "Δ 5 mm ≥ 3 → Ø ✓ Δ")])).toBe('Other PDF apps will show Δ ≥ → ✓ as "?" in your markups. Vellum goes on showing them as typed.');
-    expect(winAnsiWarning([add("FreeText", "Δ")])).toContain("showing it as typed");
+    expect(winAnsiWarning([add("FreeText", "Δ 5 mm ✓ ≥ 3 → Ø ★ ✓")])).toBe('Other PDF apps will show ✓ ★ as "?" in your markups. Vellum goes on showing them as typed.');
+    expect(winAnsiWarning([add("FreeText", "✓")])).toContain("showing it as typed");
     expect(outsideWinAnsi("Café £5 – “ok” ½")).toEqual([]);
   });
   it("says nothing for plain text, or for text that's never drawn (a note, a highlight's comment)", () => {
@@ -110,7 +110,11 @@ describe("text other PDF apps can't show (review 0.2.0, 12)", () => {
     expect(winAnsiWarning([add("Text", "Δ"), add("Highlight", "Ω"), { op: "delete" }])).toBeNull();
   });
   it("keeps the list short", () => {
-    expect(winAnsiWarning([add("FreeText", "αβγδεζ")])).toContain("α β γ δ ε …");
+    expect(winAnsiWarning([add("FreeText", "ЖЗИЙКЛ")])).toContain("Ж З И Й К …");
+  });
+  it("says nothing for what the standard Symbol font writes: Greek, maths, arrows (0.2.2 scope, B, D3)", () => {
+    expect(winAnsiWarning([add("FreeText", "Δ = 12 mm, R = 4.7 kΩ; αβγδεζ ≥ ≤ ≠ ≈ ∞ √ ∑ ∠ → ⇒")])).toBeNull();
+    expect(winAnsiWarning([add("Line", "Δ = 11.29 m")])).toBeNull();
   });
 });
 

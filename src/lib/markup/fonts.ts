@@ -210,6 +210,15 @@ export function outsideWinAnsi(s: string): string[] {
   return out;
 }
 
+/**
+ * The characters in `s` neither WinAnsi nor the standard Symbol font has, which the file can
+ * only write as "?" (a tick, ř, CJK), each once, in order: what the "?" warnings name
+ * (docs/0.2.2-scope.md, B, D3).
+ */
+export function unwritable(s: string): string[] {
+  return outsideWinAnsi(s).filter((ch) => !inSymbol(ch));
+}
+
 /** Width of a WinAnsi byte in 1/1000 em. */
 export function glyphWidth(b: number, face: Face = HELVETICA): number {
   const t = table(face);

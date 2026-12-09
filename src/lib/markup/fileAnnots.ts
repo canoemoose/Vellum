@@ -9,7 +9,7 @@ import { type LineEnd, type Markup, type MarkupKind, type Pt, type Rect, type Rg
 import { type Face, type Family, fontResource } from "./fonts";
 import { type Frame, toPage } from "./pdf";
 import { LE } from "./annotation";
-import { readReedit } from "./reedit";
+import { readReedit, reeditSymbol } from "./reedit";
 import { KINDS, defOf, kindOf } from "./kinds";
 import type { MarkQuad, TextMarkVariant } from "./kinds/textmark";
 import { textMarkStyle } from "./kinds/textmark";
@@ -81,6 +81,11 @@ export interface FileOrigin {
   subtype: string;
   /** Vellum wrote it and nobody has changed it since: it came back exactly as drawn. */
   exact: boolean;
+  /**
+   * Its appearance writes what WinAnsi lacks in the standard Symbol font, where Symbol has it
+   * (reedit.ts ReEdit.sym): written by 0.2.2 or later. Only for an exact one.
+   */
+  symbol?: boolean;
 }
 
 export interface FromFile {
@@ -359,7 +364,7 @@ export function fromFile(p: PageAnnots, used: Set<string>, now = new Date().toIS
     if (exact) {
       // Stage 7: a note's pin follows its pop-up, which another app may open or close without changing the note.
       if (exact.kind === "note" && typeof a.popupOpen === "boolean" && a.popupOpen !== !!exact.pinned) exact.pinned = a.popupOpen;
-      out.push({ markup: exact, origin: { ...origin, exact: true } });
+      out.push({ markup: exact, origin: { ...origin, exact: true, symbol: reeditSymbol(a.vellum) } });
       continue;
     }
     const created = parsePdfDate(a.created) ?? parsePdfDate(a.modified) ?? now;

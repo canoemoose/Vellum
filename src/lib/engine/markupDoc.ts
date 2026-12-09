@@ -15,7 +15,7 @@ import { type Frame, toUser } from "../markup/pdf";
 import { type Change, toSpec } from "../markup/spec";
 import { type FileOrigin, type FromFile, type PageAnnots, freeToEdit } from "../markup/fileAnnots";
 import { readReedit } from "../markup/reedit";
-import { outsideWinAnsi } from "../markup/fonts";
+import { outsideWinAnsi, unwritable } from "../markup/fonts";
 
 /** What to hide on one page: by /NM where the annotation's /NM is its id, else by position. */
 export interface PageLift {
@@ -193,12 +193,14 @@ export class MarkupDoc {
   /**
    * Lifted as soon as it's read, of Vellum's own: notes, which the overlay keeps a fixed size
    * on screen and PDFium doesn't; and text with characters the saved appearance can only draw
-   * as "?" (fonts.ts toWinAnsi), which the overlay draws as typed.
+   * as "?", which the overlay draws as typed. Since 0.2.2 that's only what neither WinAnsi nor
+   * the standard Symbol font has (fonts.ts unwritable); a markup saved before it has "?" for
+   * everything WinAnsi lacks (FileOrigin.symbol tells them apart). docs/0.2.2-scope.md, B.
    */
   private liftAlways(m: Markup, o: FileOrigin): boolean {
     if (!o.exact) return false;
     const text = (m as { text?: unknown }).text;
-    return m.kind === "note" || (typeof text === "string" && outsideWinAnsi(text).length > 0);
+    return m.kind === "note" || (typeof text === "string" && (o.symbol ? unwritable(text) : outsideWinAnsi(text)).length > 0);
   }
 
   /**

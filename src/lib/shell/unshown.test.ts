@@ -9,14 +9,16 @@ const meta = { author: "T", created: "2026-11-28T00:00:00Z", modified: "2026-11-
 const box = (text: string, kind = "textbox") => ({ id: kind, page: 0, kind, text, meta }) as unknown as Markup;
 
 describe("unshownChars", () => {
-  it("finds what a text box or callout draws that WinAnsi lacks, each once", () => {
-    expect(unshownChars([box("Ø 25 ≥ 20 ΔT Δ")])).toEqual(["≥", "Δ"]);
+  it("finds what a text box or callout draws that neither WinAnsi nor Symbol has, each once", () => {
+    expect(unshownChars([box("Ø 25 ✓ ≥ 20 ΔT ★ ✓")])).toEqual(["✓", "★"]);
+    // Symbol writes these since 0.2.2 (docs/0.2.2-scope.md, B, D3).
+    expect(unshownChars([box("Ø 25 ≥ 20 ΔT Δ, αβγ ∞ √ → ≈")])).toEqual([]);
     expect(unshownChars([box("Door D01 été – 50%", "callout")])).toEqual([]);
   });
 
   it("leaves out notes and text markups, whose text isn't drawn, and counts a text stamp's lines", () => {
     expect(unshownChars([box("Δ", "note"), box("Δ", "textmark")])).toEqual([]);
-    const stamp = { id: "s", page: 0, kind: "stamp", content: { type: "text", label: "APPROVED", sub: "Dvořák" }, meta } as unknown as Markup;
+    const stamp = { id: "s", page: 0, kind: "stamp", content: { type: "text", label: "APPROVED Ω", sub: "Dvořák, Δ" }, meta } as unknown as Markup;
     expect(unshownChars([stamp])).toEqual(["ř"]);
   });
 
