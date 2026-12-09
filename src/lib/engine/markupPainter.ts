@@ -5,7 +5,7 @@
 // the standard Symbol font is placed by Symbol's widths, a character at a time.
 
 import type { Op } from "../markup/ops";
-import { cssFont, cssSymbolFont, runs, textWidth } from "../markup/fonts";
+import { cssFont, cssSymbolFont, runs, textWidth, unwritable } from "../markup/fonts";
 import type { Rgb } from "../markup/types";
 import { pinScale } from "../markup/pin"; // Text markups
 // Stamps
@@ -86,14 +86,18 @@ export function paintOps(ctx: CanvasRenderingContext2D, ops: Op[], m: [number, n
         // Run by run, as the file writes it (pdf.ts): what goes in the standard Symbol font is
         // drawn a character at a time where Symbol's widths put it, so the rest of the line
         // lands where it does in the file (docs/0.2.2-scope.md, B).
+        // A character neither font has is "?" in the file but drawn as typed here, in whatever
+        // width the screen's font gives it, so what follows it moves along by the difference.
+        let shift = 0;
         for (const r of runs(line, op.size, op.face)) {
           if (!r.symbol) {
             ctx.font = face;
-            ctx.fillText(r.text, x0 + r.at, 0);
+            ctx.fillText(r.text, x0 + r.at + shift, 0);
+            if (unwritable(r.text).length) shift += ctx.measureText(r.text).width - textWidth(r.text, op.size, op.face);
             continue;
           }
           ctx.font = symbol;
-          let x = x0 + r.at;
+          let x = x0 + r.at + shift;
           for (const ch of r.text) {
             ctx.fillText(ch, x, 0);
             x += textWidth(ch, op.size, op.face);

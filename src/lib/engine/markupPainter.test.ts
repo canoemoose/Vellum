@@ -8,10 +8,10 @@ import type { TextOp } from "../markup/ops";
 import { HELVETICA, textWidth } from "../markup/fonts";
 
 /** A canvas that records what text it was asked to draw, where, and in what font. */
-function recorder() {
+function recorder(measure: (t: string) => number = () => 0) {
   const drawn: [string, number, string][] = [];
   const ctx = new Proxy(
-    { font: "", fillText: (t: string, x: number) => drawn.push([t, x, ctx.font]) } as Record<string, unknown> & { font: string },
+    { font: "", fillText: (t: string, x: number) => drawn.push([t, x, ctx.font]), measureText: (t: string) => ({ width: measure(t) }) } as Record<string, unknown> & { font: string },
     { get: (o, k) => (k in o ? o[k as string] : () => {}), set: (o, k, v) => ((o[k as string] = v), true) },
   );
   return { ctx: ctx as unknown as CanvasRenderingContext2D, drawn };
@@ -34,6 +34,16 @@ describe("painting text", () => {
     expect(drawn[1][2]).not.toMatch(/bold|italic/);
     expect(drawn[0][2]).toContain("Arial");
     expect(drawn[3][2]).toContain("Arial");
+  });
+
+  it("moves Symbol's characters along when a character neither font has is drawn wider than its '?'", () => {
+    // "✓" is "?" in the file (5.56 at 10 pt) but the screen draws the tick, here 9 wide.
+    const { ctx, drawn } = recorder((t) => (t === "✓ " ? 9 + 2.78 : 0));
+    paintOps(ctx, [op("✓ ΔT")], [1, 0, 0, 1, 0, 0]);
+    expect(drawn.map((d) => d[0])).toEqual(["✓ ", "Δ", "T"]);
+    const shift = 9 - 5.56;
+    expect(drawn[1][1]).toBeCloseTo(textWidth("? ", 10) + shift);
+    expect(drawn[2][1]).toBeCloseTo(textWidth("? ", 10) + 6.12 + shift);
   });
 
   it("draws a line without them in one go, as before", () => {
