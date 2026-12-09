@@ -204,6 +204,11 @@ of its own yet.
 
 ## Other
 
+- **While a print area is being picked, block what isn't the page** (Matt, 9 December 2026,
+  "one to think about"): Print > Pages > Area hides the print dialog so a box can be dragged,
+  and meanwhile the tabs, menus and toolbars stay live. 0.2.2 made a box dragged on another
+  tab refuse with a message (item 90); blocking everything but the page and the ways of
+  moving round it would stop it happening at all. Not decided.
 - **Printing on real printers**: every test print goes through a real Windows driver,
   Microsoft Print to PDF, and is checked to 1 pt (`tests/print_gdi.rs`, in each quality,
   vector included), but none has gone to a physical printer, and there won't be one to try
