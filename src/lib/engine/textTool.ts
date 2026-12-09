@@ -11,6 +11,7 @@ import { CharIndex, LineIndex, fitHighlight, lineRange, rangeRects, wordRange } 
 import { type Caret, type Selection, isEmpty, joinPages, ordered, rangeOnPage, selectedPages } from "../text/selection";
 import { followableUrl, linkAt } from "../text/links";
 import { type Quad, lineQuads } from "../text/quads"; // Text markups
+import type { PageRange } from "../markup/textMarkMerge";
 
 interface Entry {
   layer: TextLayer;
@@ -420,6 +421,26 @@ export async function selectionLines(tool: TextTool): Promise<SelectionLines[]> 
     if (!r) continue;
     const quads = lineQuads(e.layer, r[0], r[1]);
     if (quads.length) out.push({ page, quads, text: textOf(e.layer, r[0], r[1]).trim() });
+  }
+  return out;
+}
+
+/**
+ * The selection's pages with their layers and character ranges, for marking up against what's
+ * already marked (markup/textMarkMerge.ts). Pages whose text can't be read are left out.
+ */
+export async function selectionRanges(tool: TextTool): Promise<PageRange[]> {
+  const s = tool.selection;
+  if (!s || isEmpty(s)) return [];
+  const [a, b] = ordered(s);
+  const id = tool.docId; // fixed: the tab may change while pages are read (docs/review-full.md, 38)
+  if (id === null) return [];
+  const out: PageRange[] = [];
+  for (let page = a.page; page <= b.page; page++) {
+    const e = await tool.load(page, id);
+    if (!e) continue;
+    const r = rangeOnPage(s, page, e.layer.n);
+    if (r) out.push({ page, layer: e.layer, a: r[0], b: r[1] });
   }
   return out;
 }

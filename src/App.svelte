@@ -79,9 +79,9 @@
   import NoteLayer from "./lib/components/NoteLayer.svelte";
   import { markupPages } from "./lib/markup/listing";
   import { shapeBounds } from "./lib/markup/geometry";
-  import { selectionEnd, selectionLines } from "./lib/engine/textTool";
+  import { selectionEnd, selectionRanges } from "./lib/engine/textTool";
   import type { Quad } from "./lib/text/quads";
-  import { type TextMarkVariant, textMarkStyle, textMarksFrom } from "./lib/markup/kinds/textmark";
+  import { type TextMarkVariant, textMarkStyle } from "./lib/markup/kinds/textmark";
   import PasswordDialog from "./lib/components/dialogs/PasswordDialog.svelte";
   import ScaleDialog from "./lib/components/dialogs/ScaleDialog.svelte";
   import PropertiesDialog from "./lib/components/dialogs/PropertiesDialog.svelte";
@@ -1281,18 +1281,20 @@
     return { x: Math.max(...xs) + 4, y: Math.max(...ys) + 6 };
   });
 
-  /** Mark up the selected text: one markup per page, selected so the bar can restyle it. */
+  /**
+   * Mark up the selected text: one markup per page, selected so the bar can restyle it. Over a
+   * markup of the same variant it grows, merges or comes off instead (markup/textMarkMerge.ts).
+   */
   async function markText(variant: TextMarkVariant) {
     const tt = textTool;
     const mt = markupTool;
     if (!tt || !mt || !pdfDoc || !tt.hasSelection) return;
     const id = tt.docId;
-    const lines = await selectionLines(tt);
+    const pages = await selectionRanges(tt);
     if (textTool !== tt || markupTool !== mt || tt.docId !== id) return; // the tab changed: docs/review-full.md, 38
+    if (!pages.length) return;
     const style = settings.textMarks[variant] ?? textMarkStyle(variant);
-    const marks = textMarksFrom(lines, variant, style, settings.markup.author ?? author);
-    if (!marks.length) return;
-    mt.addMarkups(marks);
+    mt.markText(pages, variant, style, settings.markup.author ?? author);
     tt.clear();
   }
 

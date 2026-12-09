@@ -19,6 +19,8 @@ import { centredOn, fromClip, keptOn, newSession, toClip } from "../markup/clip"
 import { DEFAULT_SIDES, regularFromDrag, regularVertices } from "../markup/regular";
 import { addCorner, canRemoveCorner, cornerOfGrip, removeCorner } from "../markup/corners";
 import { topMiddle, turnPt } from "../markup/turn"; // Stage 8
+import { type PageRange, planTextMarks } from "../markup/textMarkMerge"; // Text markups
+import type { TextMarkVariant } from "../markup/kinds/textmark";
 import { canCrop, cropHandles, dragCrop, faded, uncropped } from "../markup/kinds/stamp"; // Cropping
 
 export { fitText, refitText } from "../markup/textbox";
@@ -306,6 +308,20 @@ export class MarkupTool {
     if (!this.doc || !ms.length) return;
     this.commit([...this.markups, ...ms]);
     this.select(ms.map((m) => m.id));
+  }
+
+  /**
+   * Mark a text selection's pages with one variant: a new markup, or the same variant's markups
+   * there grown, merged, recoloured or (the exact text again) taken off; never one stacked on
+   * another (markup/textMarkMerge.ts). One undo step for every page; what's made or changed is
+   * selected.
+   */
+  markText(pages: PageRange[], variant: TextMarkVariant, style: Style, author: string): void {
+    const d = this.doc;
+    if (!d || !pages.length) return;
+    const plan = planTextMarks(this.markups, pages, variant, style, author, (m) => d.editable(m));
+    if (plan.changed) this.commit(plan.next);
+    this.select(plan.select);
   }
 
   /** Change one markup (by id) as one undo step, stamping its modification time. */

@@ -5,9 +5,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StubRenderer, doc as stubDoc, installFakes, openViewer, stubCanvas } from "./testkit";
 import { Viewer } from "./viewer";
-import { TextTool, selectionEnd, selectionLines } from "./textTool";
+import { TextTool, selectionEnd, selectionLines, selectionRanges } from "./textTool";
 import type { TextLayer } from "../text/layer";
-import { textMarkStyle, textMarksFrom } from "../markup/kinds/textmark";
+import { type MarkQuad, type TextMarkVariant, textMarkStyle, textMarksFrom } from "../markup/kinds/textmark";
 import { MarkupTool, type Mods } from "./markupTool";
 import { MarkupDoc } from "./markupDoc";
 import { type Markup, type MarkupOf, defaultStyle, DEFAULT_TEXT } from "../markup/types";
@@ -204,6 +204,164 @@ describe("text markups from a selection", () => {
     expect((doc.markups[0] as MarkupOf<"textmark">).quads).toEqual((m as MarkupOf<"textmark">).quads);
     t.deleteSelection();
     expect(doc.markups).toHaveLength(0);
+  });
+});
+
+describe("text markups never stack", () => {
+  /** Lines of text, each at x 100, 12 pt apart from y 100; 6 x 10 pt per character, "\n" between. */
+  function linesLayer(lines: string[]): TextLayer {
+    const text = lines.join("\n");
+    const n = text.length;
+    const boxes = new Float32Array(n * 4);
+    const flags = new Uint8Array(n);
+    let line = 0, col = 0;
+    for (let i = 0; i < n; i++) {
+      if (text[i] === "\n") {
+        line++;
+        col = 0;
+        continue;
+      }
+      boxes.set([100 + 6 * col, 100 + 12 * line, 106 + 6 * col, 110 + 12 * line], i * 4);
+      flags[i] = 2;
+      col++;
+    }
+    return { n, codes: Uint32Array.from([...text].map((c) => c.codePointAt(0)!)), boxes, flags, links: [] };
+  }
+  class LinesRenderer extends StubRenderer {
+    constructor(private pages: string[][]) {
+      super(stubDoc(pages.map(() => ({ w: 600, h: 400 }))));
+      this.auto = true;
+    }
+    async textLayer(_docId: number, page: number): Promise<TextLayer> {
+      return linesLayer(this.pages[page]);
+    }
+  }
+  async function withLines(...pages: string[][]) {
+    const r = new LinesRenderer(pages);
+    const v = new Viewer(stubCanvas(), {}, r);
+    v.resize(800, 600, 1);
+    await v.open("C:/x/doc.pdf", undefined, r);
+    v.setZoom(1);
+    const tt = new TextTool(v, { openUrl: () => {} });
+    const doc = new MarkupDoc();
+    const t = new MarkupTool(v, { styleFor: (k) => defaultStyle(k), textStyle: () => DEFAULT_TEXT, author: () => "Tester", onChange: () => {} });
+    t.attach(doc);
+    /** Select [a, b) on a page (or on to `to`) and mark it, as the app does. */
+    const mark = async (variant: TextMarkVariant, a: number, b: number, opts: { page?: number; to?: { page: number; index: number }; colour?: [number, number, number] } = {}) => {
+      const page = opts.page ?? 0;
+      tt.selection = { anchor: { page, index: a }, focus: opts.to ?? { page, index: b } };
+      const style = { ...textMarkStyle(variant), ...(opts.colour ? { stroke: opts.colour } : {}) };
+      t.markText(await selectionRanges(tt), variant, style, "Tester");
+    };
+    const marks = () => doc.markups as MarkupOf<"textmark">[];
+    return { tt, t, doc, mark, marks };
+  }
+
+  it("grows a markup over more of the text: one markup, one undo step", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 5);
+    const first = marks()[0];
+    expect(first.text).toBe("Stage");
+    await mark("highlight", 3, 10);
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].id).toBe(first.id);
+    expect(marks()[0].text).toBe("Stage left");
+    expect(marks()[0].quads).toHaveLength(1);
+    expect(marks()[0].quads[0][0]).toEqual([100, 100]);
+    expect(marks()[0].quads[0][1]).toEqual([160, 100]);
+    expect(t.selected().map((m) => m.id)).toEqual([first.id]);
+    t.undo();
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].text).toBe("Stage");
+  });
+
+  it("merges every markup the selection touches into one, over lines, in reading order", async () => {
+    const { t, mark, marks } = await withLines(["Stage left", "Truss and motors"]);
+    await mark("underline", 0, 5); // "Stage"
+    await mark("underline", 17, 20); // "and"
+    expect(marks()).toHaveLength(2);
+    await mark("underline", 3, 18); // "ge left", the break, "Truss a"
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].text).toBe("Stage left\nTruss and");
+    expect(marks()[0].quads).toHaveLength(2);
+    t.undo();
+    expect(marks().map((m) => m.text)).toEqual(["Stage", "and"]);
+  });
+
+  it("takes a markup off when exactly its text is marked again in its colour", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("strike", 6, 10);
+    // The same characters with the space after: spaces don't count.
+    await mark("strike", 6, 11);
+    expect(marks()).toHaveLength(0);
+    expect(t.selected()).toHaveLength(0);
+    t.undo();
+    expect(marks().map((m) => m.text)).toEqual(["left"]);
+  });
+
+  it("leaves a markup alone for a selection inside it; a new colour recolours it", async () => {
+    const { t, doc, mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 10);
+    const was = marks()[0];
+    await mark("highlight", 6, 10);
+    expect(doc.markups[0]).toBe(was);
+    t.undo();
+    expect(marks()).toHaveLength(0); // no step was taken for nothing
+    t.redo();
+    await mark("highlight", 6, 10, { colour: [0, 1, 0] });
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].style.stroke).toEqual([0, 1, 0]);
+    expect(marks()[0].text).toBe("Stage left");
+    // The exact text in another colour: recoloured, not taken off.
+    await mark("highlight", 0, 10, { colour: [1, 0, 0] });
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].style.stroke).toEqual([1, 0, 0]);
+  });
+
+  it("merges in the new colour", async () => {
+    const { mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 5);
+    await mark("highlight", 0, 10, { colour: [0, 1, 0] });
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].style.stroke).toEqual([0, 1, 0]);
+    expect(marks()[0].style.opacity).toBe(textMarkStyle("highlight").opacity);
+  });
+
+  it("keeps each variant to itself: an underline under a highlight is a second markup", async () => {
+    const { mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 10);
+    await mark("underline", 0, 10);
+    expect(marks().map((m) => m.variant)).toEqual(["highlight", "underline"]);
+  });
+
+  it("leaves a markup the file's lock keeps, and makes a new one beside it", async () => {
+    const { doc, mark, marks } = await withLines(["Stage left rigging"]);
+    await mark("highlight", 0, 5);
+    const kept = marks()[0];
+    vi.spyOn(doc, "editable").mockImplementation((m) => m.id !== kept.id);
+    await mark("highlight", 0, 5);
+    expect(marks()).toHaveLength(2);
+    expect(marks()[0]).toBe(kept);
+  });
+
+  it("works page by page, as one undo step", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"], ["Truss and motors"]);
+    await mark("highlight", 0, 5);
+    await mark("highlight", 3, 0, { to: { page: 1, index: 5 } });
+    expect(marks().map((m) => [m.page, m.text])).toEqual([[0, "Stage left rigging"], [1, "Truss"]]);
+    t.undo();
+    expect(marks().map((m) => [m.page, m.text])).toEqual([[0, "Stage"]]);
+  });
+
+  it("merges with a markup another app wrote, its quads in round order", async () => {
+    const { t, mark, marks } = await withLines(["Stage left rigging"]);
+    const round: MarkQuad = [[100, 100], [130, 100], [130, 110], [100, 110]];
+    const theirs = textMarksFrom([{ page: 0, quads: [round], text: "" }], "highlight", textMarkStyle("highlight"), "Other")[0];
+    t.addMarkups([theirs]);
+    await mark("highlight", 0, 10);
+    expect(marks()).toHaveLength(1);
+    expect(marks()[0].id).toBe(theirs.id);
+    expect(marks()[0].text).toBe("Stage left");
   });
 });
 
