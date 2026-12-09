@@ -272,6 +272,22 @@ describe("the lock", () => {
     click(t, v, [325, 300]);
     expect([...doc.selection]).toEqual([id]);
   });
+
+  it("keeps the Symbol flag of a saved markup when the file is read again", async () => {
+    const { doc, t, v } = await setup("");
+    t.setTool("rect");
+    drag(t, v, [300, 300], [350, 350]);
+    const id = doc.markups[0].id;
+    doc.hideAfterSave();
+    doc.markSaved();
+    const a = annot(doc.byId(id)!, 0);
+    const sym = { ...a, vellum: JSON.stringify({ ...JSON.parse(a.vellum!), sym: 1 }) };
+    doc.reread([{ page: 0, frame: F, annots: [sym] }]);
+    expect(doc.files.get(id)?.symbol).toBe(true);
+    // By position too (no /NM).
+    doc.reread([{ page: 0, frame: F, annots: [{ ...sym, nm: null }] }]);
+    expect(doc.files.get(id)?.symbol).toBe(true);
+  });
 });
 
 describe("lifting", () => {

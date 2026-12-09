@@ -15,7 +15,7 @@ import type { Markup } from "../markup/types";
 import { type Frame, toUser } from "../markup/pdf";
 import { type Change, toSpec } from "../markup/spec";
 import { type FileOrigin, type FromFile, type PageAnnots, freeToEdit, isReadOnly } from "../markup/fileAnnots";
-import { readReedit } from "../markup/reedit";
+import { readReedit, reeditSymbol } from "../markup/reedit";
 import { outsideWinAnsi, unwritable } from "../markup/fonts";
 
 /** What to hide on one page: by /NM where the annotation's /NM is its id, else by position. */
@@ -292,13 +292,15 @@ export class MarkupDoc {
     const pageOf = new Map(this.saved.map((m) => [m.id, m.page]));
     const next = new Map<string, FileOrigin>();
     const exact = (a: PageAnnots["annots"][number]) => !!a.vellum && readReedit(a.vellum, a.modified) !== null;
+    // Its Symbol runs (sym: 1), or liftAlways takes it for one PDFium can't draw. docs/0.2.2-scope.md, B.
+    const sym = (a: PageAnnots["annots"][number]) => exact(a) && reeditSymbol(a.vellum);
     for (const p of pages) {
       const matched = new Set<string>();
       const rest: PageAnnots["annots"] = [];
       for (const a of p.annots) {
         if (a.nm && pageOf.get(a.nm) === p.page && !matched.has(a.nm)) {
           matched.add(a.nm);
-          next.set(a.nm, { page: p.page, index: a.index, nm: a.nm, subtype: a.subtype, exact: exact(a), ...(isReadOnly(a.flags) ? { readOnly: true } : {}) });
+          next.set(a.nm, { page: p.page, index: a.index, nm: a.nm, subtype: a.subtype, exact: exact(a), ...(isReadOnly(a.flags) ? { readOnly: true } : {}), ...(sym(a) ? { symbol: true } : {}) });
         } else rest.push(a);
       }
       const old = [...this.files].filter(([id, o]) => o.page === p.page && saved.has(id) && !matched.has(id)).sort((x, y) => x[1].index - y[1].index);
@@ -306,6 +308,8 @@ export class MarkupDoc {
         const a = rest[i];
         if (!a) return;
         const n: FileOrigin = { ...o, index: a.index, nm: a.nm, subtype: a.subtype, exact: exact(a) };
+        if (sym(a)) n.symbol = true;
+        else delete n.symbol;
         if (isReadOnly(a.flags)) n.readOnly = true;
         else delete n.readOnly;
         next.set(id, n);
