@@ -18,7 +18,8 @@
 // - The widths: the advance widths of Windows' Symbol (C:\Windows\Fonts\symbol.ttf), scaled to
 //   1/1000 em. Like Arial's for Helvetica (fonts.ts), they were made to Adobe's Symbol metrics;
 //   checked against the AFM values the trial used (spikes/symbol-font: Delta 612, Omega 768,
-//   greaterequal, lessequal and notequal 549).
+//   greaterequal, lessequal and notequal 549), and src-tauri/tests/symbol_font.rs checks every
+//   one against how far PDFium's own Symbol advances.
 //
 // Left out: private-use code points (Symbol's bracket and brace pieces, the sans-serif and serif
 // copyright, registered and trademark signs, the Apple logo), which nobody types.

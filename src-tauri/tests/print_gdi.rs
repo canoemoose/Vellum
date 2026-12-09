@@ -145,3 +145,82 @@ fn reports_capabilities_and_margins() {
     let m = gdi::margins(PRINTER, Some(a4), false).unwrap();
     assert!(m.left < 1.0 && m.top < 1.0 && m.right < 1.0 && m.bottom < 1.0, "{m:?}");
 }
+
+/// A saved markup's Δ, written in the standard Symbol font, comes out of a real print as Δ, not
+/// "?" (docs/0.2.2-scope.md, B, D5): composed, printed in vector quality to Microsoft Print to
+/// PDF, and the printed page compared with the composed one and with a "?" in its place.
+#[test]
+fn a_symbol_character_prints_as_itself() {
+    if !printer_present() {
+        println!("SKIP: {PRINTER} is not installed");
+        return;
+    }
+    use vellum_lib::annot::spec::Appearance;
+    use vellum_lib::annot::{self, AnnotSpec, Change};
+    // A 60 pt Δ (Symbol byte 0x44) or Helvetica "?" in a FreeText's appearance, as fonts.ts writes a run.
+    let saved = |res: &str, text: &str| {
+        let r = [100.0, 600.0, 300.0, 700.0];
+        let mut appearance = Appearance { ops: format!("BT 0 0 0 rg /{res} 60 Tf 1 0 0 1 150 620 Tm ({text}) Tj ET"), bbox: r, ..Default::default() };
+        appearance.fonts.insert("Helv".into(), "Helvetica".into());
+        appearance.fonts.insert("Symb".into(), "Symbol".into());
+        let spec = AnnotSpec { page: 0, nm: "t".into(), subtype: "FreeText".into(), rect: r, appearance, ..Default::default() };
+        annot::apply(make_pdf(vec![page(A4.0, A4.1, &[])]), "", &[Change::Add { spec }]).unwrap()
+    };
+    let job = |tag: &str, bytes: &[u8]| -> Job {
+        let (id, path) = open_fixture(tag, bytes);
+        serde_json::from_value(json!({ "sheets": [{ "w": A4.0, "h": A4.1, "items": [
+            { "docId": id, "page": 0, "path": path, "srcW": A4.0, "srcH": A4.1, "x": 0, "y": 0, "scale": 1 }]}]}))
+        .unwrap()
+    };
+    let composed = |j: Job| {
+        let info = jobs().compose(pdfium(), j).unwrap();
+        let b = jobs().bytes(info.job_id).unwrap();
+        jobs().release(info.job_id);
+        b
+    };
+    let delta = saved("Symb", "D");
+    let reference = composed(job("gdi-symbol-ref", &delta));
+    let question = composed(job("gdi-symbol-q", &saved("Helv", "?")));
+
+    let info = jobs().compose(pdfium(), job("gdi-symbol", &delta)).unwrap();
+    let out = temp_dir("gdi").join("out-symbol.pdf");
+    let _ = std::fs::remove_file(&out);
+    let o = SendOptions {
+        printer: PRINTER.into(),
+        copies: 1,
+        collate: true,
+        duplex: Default::default(),
+        colour: ColourMode::Colour,
+        black_sensitivity: vellum_lib::print::job::BLACK_LINES_SENSITIVITY,
+        quality: Quality::Vector,
+        paper: None,
+        tray_by_size: false,
+        bin: None,
+        reverse: false,
+        title: "Vellum print test symbol".into(),
+        output_file: Some(out.to_string_lossy().into_owned()),
+    };
+    jobs().send(pdfium(), info.job_id, &o, |_, _| {}).unwrap();
+    jobs().release(info.job_id);
+    let printed = Arc::new(wait_for_file(&out));
+
+    // The glyph's area, y down, at 4 px per point: (140, 120)-(220, 240) on the page.
+    let area = |bytes: Arc<Vec<u8>>| -> Vec<bool> {
+        let (px, w, _) = render_pdf_page(bytes, 0, A4.0, A4.1, 4.0);
+        let mut v = Vec::new();
+        for y in 480..960 {
+            for x in 560..880 {
+                let i = ((y * w + x) * 4) as usize;
+                v.push(px[i].min(px[i + 1]).min(px[i + 2]) < 128);
+            }
+        }
+        v
+    };
+    let (p, r, q) = (area(printed), area(reference), area(question));
+    let inked = p.iter().filter(|x| **x).count();
+    let differ = |a: &[bool], b: &[bool]| a.iter().zip(b).filter(|(x, y)| x != y).count();
+    let (to_delta, to_question) = (differ(&p, &r), differ(&p, &q));
+    println!("symbol print: {inked} ink pixels, {to_delta} differ from the composed delta, {to_question} from a question mark");
+    assert!(inked > 2000, "the printed glyph has {inked} ink pixels");
+    assert!(to_delta * 4 < to_question, "printed glyph: {to_delta} pixels off the composed delta, {to_question} off a question mark");
+}
