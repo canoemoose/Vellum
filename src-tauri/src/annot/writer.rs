@@ -468,7 +468,10 @@ impl Writer {
             let fill = a.fill_opacity.or(a.opacity).unwrap_or(1.0);
             res.set("ExtGState", dictionary! { "GS0" => dictionary! { "Type" => "ExtGState", "CA" => real(line), "ca" => real(fill) } });
         }
-        // Standard fonts, so nothing is embedded; WinAnsi, as the operators' strings are.
+        // Standard fonts, so nothing is embedded; WinAnsi, as the operators' strings are, except
+        // Symbol: the characters WinAnsi lacks (Δ, ≥) are written through it by its own built-in
+        // encoding (Δ is byte 0x44), which /WinAnsiEncoding would replace (docs/0.2.2-scope.md,
+        // B; src/lib/markup/fonts.ts).
         let mut fonts = a.fonts.clone();
         if a.font {
             fonts.entry("Helv".into()).or_insert_with(|| "Helvetica".into());
@@ -476,10 +479,11 @@ impl Writer {
         if !fonts.is_empty() {
             let mut fd = Dictionary::new();
             for (name, base) in &fonts {
-                fd.set(
-                    name.as_bytes().to_vec(),
-                    dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => Object::Name(base.as_bytes().to_vec()), "Encoding" => "WinAnsiEncoding" },
-                );
+                let mut f = dictionary! { "Type" => "Font", "Subtype" => "Type1", "BaseFont" => Object::Name(base.as_bytes().to_vec()) };
+                if base != "Symbol" {
+                    f.set("Encoding", "WinAnsiEncoding");
+                }
+                fd.set(name.as_bytes().to_vec(), f);
             }
             res.set("Font", fd);
         }

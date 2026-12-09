@@ -173,6 +173,52 @@ fn recovery_keys_are_kept_to_safe_names() {
     }
 }
 
+/// The fonts of the first annotation's normal appearance on the first page, or (`baked`) of
+/// the form a bake drew into it.
+fn appearance_fonts(out: &[u8], baked: bool) -> lopdf::Dictionary {
+    let doc = lopdf::Document::load_mem(out).unwrap();
+    let page = *doc.get_pages().get(&1).unwrap();
+    let pd = doc.get_dictionary(page).unwrap();
+    let form = if baked {
+        let res = match pd.get(b"Resources").unwrap() {
+            lopdf::Object::Reference(id) => doc.get_dictionary(*id).unwrap(),
+            o => o.as_dict().unwrap(),
+        };
+        let xo = res.get(b"XObject").unwrap().as_dict().unwrap();
+        xo.iter().last().unwrap().1.as_reference().unwrap()
+    } else {
+        let annots = match pd.get(b"Annots").unwrap() {
+            lopdf::Object::Reference(id) => doc.get_object(*id).unwrap().as_array().unwrap().clone(),
+            o => o.as_array().unwrap().clone(),
+        };
+        let annot = doc.get_dictionary(annots[0].as_reference().unwrap()).unwrap();
+        annot.get(b"AP").unwrap().as_dict().unwrap().get(b"N").unwrap().as_reference().unwrap()
+    };
+    let stream = doc.get_object(form).unwrap().as_stream().unwrap();
+    stream.dict.get(b"Resources").unwrap().as_dict().unwrap().get(b"Font").unwrap().as_dict().unwrap().clone()
+}
+
+/// Characters WinAnsi lacks go through the standard Symbol font, which must keep its own
+/// encoding (Δ is byte 0x44 in it): with /WinAnsiEncoding, 0x44 would ask Symbol for "D",
+/// which it hasn't got. Saved and baked alike (docs/0.2.2-scope.md, B, D2).
+#[test]
+fn the_symbol_font_keeps_its_own_encoding() {
+    let mut spec = square(0, "t", [10.0, 10.0, 160.0, 40.0]);
+    spec.appearance.ops = "BT 0 0 0 rg 1 0 0 1 20 20 Tm /Helv 12 Tf (span ) Tj /Symb 12 Tf (\\263 D) Tj ET".into();
+    spec.appearance.fonts.insert("Helv".into(), "Helvetica".into());
+    spec.appearance.fonts.insert("Symb".into(), "Symbol".into());
+    for baked in [false, true] {
+        let change = if baked { Change::Bake { spec: spec.clone() } } else { Change::Add { spec: spec.clone() } };
+        let out = annot::apply(blank(), "", &[change]).unwrap();
+        let fonts = appearance_fonts(&out, baked);
+        let sym = fonts.get(b"Symb").unwrap().as_dict().unwrap();
+        assert_eq!(sym.get(b"BaseFont").unwrap().as_name().unwrap(), b"Symbol");
+        assert!(sym.get(b"Encoding").is_err(), "baked {baked}: Symbol has no /Encoding");
+        let helv = fonts.get(b"Helv").unwrap().as_dict().unwrap();
+        assert_eq!(helv.get(b"Encoding").unwrap().as_name().unwrap(), b"WinAnsiEncoding", "baked {baked}");
+    }
+}
+
 #[test]
 fn appearances_name_the_standard_fonts_they_use() {
     let mut spec = square(0, "t", [10.0, 10.0, 160.0, 40.0]);
