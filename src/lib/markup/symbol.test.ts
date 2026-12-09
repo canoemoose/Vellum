@@ -16,7 +16,7 @@ const meta = { author: "", created: "2026-12-09T12:00:00.000Z", modified: "2026-
 const box = (text: string, t: Partial<TextStyle> = {}, kind: "text" | "callout" = "text"): Markup =>
   ({
     id: "t", page: 0, kind, rect: [100, 100, 400, 160], text, textStyle: { ...DEFAULT_TEXT, ...t }, style: defaultStyle(kind), meta,
-    ...(kind === "callout" ? { tip: [50, 50], knee: null } : {}),
+    ...(kind === "callout" ? { tip: [50, 50], elbow: null } : {}),
   }) as unknown as Markup;
 const bold: Face = { family: "helvetica", bold: true, italic: false };
 const byte = (ch: string) => SYMBOL_CHARS.find((e) => e[0] === ch.codePointAt(0))?.[1];

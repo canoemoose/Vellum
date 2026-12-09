@@ -163,21 +163,22 @@ fn make_symbol_page(bytes: &[u8], size: f64, x: f64, y: f64) -> Vec<u8> {
 }
 
 /// Every width in the table is what PDFium's Symbol advances by: two of each glyph in a row,
-/// at 1000 pt, are their width apart.
+/// at 1000 pt, are their width apart. And PDFium reads each byte back as one of the characters
+/// the table writes with it (its own glyph list, independent of the one the table came from).
 #[test]
 fn the_table_has_pdfiums_symbol_widths() {
     let t = table();
     assert!(t.len() > 100, "table has {} entries", t.len());
-    let mut seen = std::collections::BTreeMap::new();
-    for (_, b, w) in &t {
-        seen.insert(*b, *w);
+    let mut seen: std::collections::BTreeMap<u8, (u32, Vec<u32>)> = std::collections::BTreeMap::new();
+    for (cp, b, w) in &t {
+        seen.entry(*b).or_insert((*w, Vec::new())).1.push(*cp);
     }
-    let pages: Vec<(u8, u32, Vec<u8>)> = seen.iter().map(|(b, w)| (*b, *w, make_symbol_page(&[*b, *b], 1000.0, 0.0, 0.0))).collect();
+    let pages: Vec<(u8, u32, Vec<u32>, Vec<u8>)> = seen.into_iter().map(|(b, (w, cps))| (b, w, cps, make_symbol_page(&[b, b], 1000.0, 0.0, 0.0))).collect();
     let wrong: Vec<String> = pdfium()
         .run_on_worker(move |ctx| {
             let p = ctx.bindings();
             let mut wrong = Vec::new();
-            for (b, w, pdf) in &pages {
+            for (b, w, cps, pdf) in &pages {
                 unsafe {
                     let doc = p.FPDF_LoadMemDocument64(pdf, None);
                     assert!(!doc.is_null());
@@ -189,6 +190,14 @@ fn the_table_has_pdfiums_symbol_widths() {
                     let got = (x1 - x0).round() as i64;
                     if !ok || (got - *w as i64).abs() > 1 {
                         wrong.push(format!("byte 0x{b:02x}: table {w}, PDFium {got} ({n} chars)"));
+                    }
+                    let u = if n >= 1 { p.FPDFText_GetUnicode(text, 0) } else { 0 };
+                    // Symbol's "mu" reads back as the micro sign, the glyph list's first value for it;
+                    // WinAnsi has that one, so it stays in the text's own font, and the table writes
+                    // the Greek letter (U+03BC) with this byte.
+                    let micro = *b == 0x6d && u == 0xb5;
+                    if !cps.contains(&u) && !micro {
+                        wrong.push(format!("byte 0x{b:02x}: table U+{:04X}, PDFium reads U+{u:04X}", cps[0]));
                     }
                     p.FPDFText_ClosePage(text);
                     p.FPDF_ClosePage(page);
