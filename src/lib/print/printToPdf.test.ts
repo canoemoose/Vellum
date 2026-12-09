@@ -63,7 +63,7 @@ describe("printing to Microsoft Print to PDF (Rust, tests/print_gdi.rs)", () => 
       }
       if (out.code !== 0) console.error(out.text.slice(-4000));
       expect(out.code).toBe(0);
-      expect(out.text).toMatch(/test result: ok\. 4 passed/);
+      expect(out.text).toMatch(/test result: ok\. 5 passed/);
     },
     30 * 60 * 1000,
   );
