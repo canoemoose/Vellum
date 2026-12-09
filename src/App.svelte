@@ -1217,7 +1217,7 @@
     const ms = d?.markups ?? [];
     const css = (c: [number, number, number]) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
     return {
-      pages: markupPages(ms, d ? (m) => !d.editable(m) : undefined),
+      pages: markupPages(ms, d ? (m) => !d.editable(m) : undefined, d ? (m) => d.readOnly(m.id) : undefined),
       selected: new Set(d?.selection ?? []),
       colours: new Map(ms.map((m) => [m.id, css(m.style.stroke)])),
       editable: !!pdfDoc,

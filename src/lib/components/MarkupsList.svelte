@@ -43,7 +43,7 @@
           <button
             type="button"
             class="pick"
-            title={r.tip + (r.locked ? " (in the file: switch on Edit file to change it)" : "")}
+            title={r.tip + (r.readOnly ? " (read-only)" : r.locked ? " (in the file: switch on Edit file to change it)" : "")}
             aria-current={p.selected.has(r.id)}
             onclick={() => p.onPick(r.id)}
             oncontextmenu={(e) => {

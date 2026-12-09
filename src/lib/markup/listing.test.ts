@@ -25,6 +25,13 @@ describe("markupPages", () => {
     expect(pages[1].rows.map((r) => r.id)).toEqual([c.id, e.id, a.id]);
   });
 
+  it("marks a row read-only apart from locked", () => {
+    const a = rect(0, 0, 0);
+    const b = rect(0, 10, 10);
+    const rows = markupPages([a, b], () => true, (m) => m.id === b.id)[0].rows;
+    expect(rows.map((r) => [r.locked, r.readOnly])).toEqual([[true, false], [true, true]]);
+  });
+
   it("is empty with no markups", () => {
     expect(markupPages([])).toEqual([]);
   });
