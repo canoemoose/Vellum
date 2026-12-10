@@ -204,6 +204,7 @@ of its own yet.
 
 ## Other
 
+- **The eyedropper ("Pick from screen") does nothing on WebView2 158** (Matt, 10 December 2026, installed 0.2.1). `EyeDropper.open()` rejects with AbortError within 0 to 1 ms, on a fresh profile and with `--disable-field-trial-config` too, so not the November experiment fault. A known WebView2 regression since 158.0.4370.33 (157 worked): https://github.com/MicrosoftEdge/WebView2Feedback/issues/5825. Options: wait for Microsoft's fix (the runtime updates itself); meanwhile say so when it cancels in under ~50 ms rather than nothing happening; if it isn't fixed, a native picker (capture the screen, an overlay, the pixel under the click) in Rust. Decide which.
 - **The floating properties bar let a click through to the drawing once** (Matt, 10 December, seen on 9 December, steps not remembered). Not reproduced. If it happens again: which markup, which control on the bar, and what happened underneath (a markup placed, deselected, a text selection).
 - **While a print area is being picked, block what isn't the page** (Matt, 9 December 2026,
   "one to think about"): Print > Pages > Area hides the print dialog so a box can be dragged,
