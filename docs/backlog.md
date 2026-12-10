@@ -204,6 +204,7 @@ of its own yet.
 
 ## Other
 
+- **The floating properties bar let a click through to the drawing once** (Matt, 10 December, seen on 9 December, steps not remembered). Not reproduced. If it happens again: which markup, which control on the bar, and what happened underneath (a markup placed, deselected, a text selection).
 - **While a print area is being picked, block what isn't the page** (Matt, 9 December 2026,
   "one to think about"): Print > Pages > Area hides the print dialog so a box can be dragged,
   and meanwhile the tabs, menus and toolbars stay live. 0.2.2 made a box dragged on another
