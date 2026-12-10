@@ -276,10 +276,11 @@ weeks of daily use will have covered a lot of it.
   recovery record (R9, item 132); and the Symbol font trial file (D).~~ **Done 30 November**
   (M1, M3 and L3 changed after he tried them, and tried again), and ~~a gradient note not
   taken as the scale (L1)~~ **Done 30 November**, on a test drawing made for it.
-- **0.2.2: built and tested** (9 December 2026, on the `0.2.2` branch, not released; where to
-  click: [0.2.2-scope.md](0.2.2-scope.md), "Run 1: for Matt to try"): the Symbol test file in
+- ~~**0.2.2: built and tested** (9 December 2026; where to click:
+  [0.2.2-scope.md](0.2.2-scope.md), "Run 1: for Matt to try"): the Symbol test file in
   other apps, and eleven quick checks of the fixes a test can't show (drags, the colour
-  picker, switching apps while typing, dialogs, the print area, stamps).
+  picker, switching apps while typing, dialogs, the print area, stamps).~~ **Done 9 December**
+  (Matt); released 10 December.
 
 ## From the code reviews
 

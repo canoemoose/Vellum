@@ -4,7 +4,7 @@ Everything the review before 0.2.0 didn't read ([review-0.2.0.md](review-0.2.0.m
 at `33f46e9` (0.2.0 plus the Ctrl+wheel fix). Scope, areas and what counted as a finding:
 [review-full-brief.md](review-full-brief.md). **Fixed in 0.2.1 (built 28 to 30 November 2026, released
 1 December): items 1 to 20 (the Patch table's last column), 27, and of
-those carried over, 131 to 133 and 135 to 143. **Built on the `0.2.2` branch (9 December, not released): 21 to 23, 25, 28, 31, 35, 36, 38, 39 (in 0.2.1, found later), 46, 47, 59, 60, 64 to 68, 74, 81, 84, 90, 103, 145, 147 to 149, 152, and the rest of 135 and 141.** Nothing else has been fixed: the rest is the
+those carried over, 131 to 133 and 135 to 143. **Fixed in 0.2.2 (built 9 December, released 10 December): 21 to 23, 25, 28, 31, 35, 36, 38, 39 (in 0.2.1, found later), 46, 47, 59, 60, 64 to 68, 74, 81, 84, 90, 103, 145, 147 to 149, 152, and the rest of 135 and 141.** Nothing else has been fixed: the rest is the
 list.**
 Comments in the code may point here by item number once fixes go in, so the numbers stay.
 

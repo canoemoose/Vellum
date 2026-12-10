@@ -1,7 +1,7 @@
 # Vellum
 
 Fast PDF/image viewer for CAD drawings, with markup, measuring, signatures and stamps. Tauri 2 +
-Svelte 5 + TypeScript. Released: 0.2.1 (1 December 2026), from `main`.
+Svelte 5 + TypeScript. Released: 0.2.2 (10 December 2026), from `main`.
 
 - What isn't built or checked yet: [docs/backlog.md](docs/backlog.md), the one list. Each entry
   links to the scope that covers it. The order, release by release:
@@ -11,12 +11,12 @@ Svelte 5 + TypeScript. Released: 0.2.1 (1 December 2026), from `main`.
   0.2.0 left unfixed ([docs/review-0.2.0.md](docs/review-0.2.0.md) itself has nothing
   outstanding in it: cite the numbers, not that file). Items 1 to 20, 39, 136 to 138 and part
   2's 27, 131 to 133 and 135 to 143 are fixed in 0.2.1; those struck "Built 9 December" are
-  fixed on the `0.2.2` branch (not released); the rest are not fixed. Read it before working
+  fixed in 0.2.2; the rest are not fixed. Read it before working
   in an area.
-- **In progress: 0.2.2 and 0.2.3**, scoped in [docs/0.2.2-scope.md](docs/0.2.2-scope.md) (the
-  review's remaining small items, Symbol in the save, the roadmap's tweaks). 0.2.2 is its
-  sections A and B: built on the `0.2.2` branch (9 December), waiting for Matt to try it.
-  0.2.3 (C to J) not started.
+- **Next: 0.2.3**, scoped in [docs/0.2.2-scope.md](docs/0.2.2-scope.md), sections C to J (the
+  review's remaining small items, the roadmap's tweaks, and Matt's additions of 9 December:
+  P3 to P4, N4 to N7). Not started; P4 (the Highlighter marking text) to be decided first.
+  0.2.2 (its sections A and B, and Symbol in the save) was released on 10 December 2026.
 - 0.2.1 (the review's patch items and the rest of the roadmap's trust and bugs list) was
   released on 1 December 2026. Its scope is
   [docs/0.2.1-scope.md](docs/0.2.1-scope.md), parts 1 and 2; what was left over went to
